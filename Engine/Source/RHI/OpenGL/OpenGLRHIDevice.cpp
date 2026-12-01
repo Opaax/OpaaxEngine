@@ -110,7 +110,14 @@ namespace Opaax
 
     OpenGLRHIDevice::~OpenGLRHIDevice()
     {
-        // What still lives frees nothing from now on.
+        // What still lives was not released before the renderer shut down: it frees nothing from now on.
+        if (m_Lifetime.GetLiveCount() > 0)
+        {
+            OPAAX_LOG(LogOpenGLRHIDevice, Error,
+                      "Leak at device end: {} texture(s) or target(s) ({} writable) still alive when the render device "
+                      "is destroyed: what holds them must let go before the renderer shuts down; their GL objects "
+                      "are left to the context", m_Lifetime.GetLiveCount(), m_Lifetime.GetWritableCount());
+        }
         m_Lifetime.End();
 
         glDeleteSamplers(1, &m_ProjectSampler);

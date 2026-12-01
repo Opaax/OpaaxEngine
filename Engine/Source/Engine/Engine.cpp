@@ -94,6 +94,9 @@ namespace Opaax
     void Engine::RegisterNativeSubsystems()
     {
         m_Subsystems.Add<EngineEventBus>();
+
+        // Before the renderer: it shuts down after it, so the renderer can destroy what was released
+        // while its device lives.
         m_Subsystems.Add<ResourceManager>();
         m_Subsystems.Add<InputManager>();
 

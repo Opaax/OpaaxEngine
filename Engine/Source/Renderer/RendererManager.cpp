@@ -235,6 +235,10 @@ namespace Opaax
         m_MaterialShaders.reset();
         m_ShaderAssetCache.clear();
 
+        // What was released and not destroyed yet (the worlds' at teardown, the editor's, the caches
+        // above) goes now, while the device it was made on lives: no frame runs again to collect it.
+        OpaaxApplication::GetAppService<IEngine>().GetResources().CollectReleased();
+
         m_RenderSystem.reset(); // waits idle, then tears down
         m_Surface = nullptr;
     }

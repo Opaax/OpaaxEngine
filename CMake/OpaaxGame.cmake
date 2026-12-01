@@ -121,8 +121,9 @@ endfunction()
 #
 # A CTest test per automation script <dir>/*.json (relative to the calling folder), named
 # <Name>.<Script>: the game's runtime plays it (--exec) and fails when a check fails
-# (Docs/Automation.md). The answers and screenshots go to <build>/<Name>Results, and the saves the
-# scripts make to <build>/<Name>Results/User (--user-dir), never the project's own. They run on the
+# (Docs/Automation.md), or when a resource or a GPU texture is still held at quit (a "Leak at"
+# line). The answers and screenshots go to <build>/<Name>Results, and the saves the scripts make
+# to <build>/<Name>Results/User (--user-dir), never the project's own. They run on the
 # fake online store (--online fake), never a real one, even where one is installed. They open a
 # window, so they need a display: labelled "feature" (`ctest -LE feature` leaves them out). Built
 # with OPAAX_BUILD_TESTS. The scripts of <dir>/Dev run only in a dev build (they use dev-only
@@ -156,7 +157,7 @@ function(opaax_add_game_feature_tests InName InDir)
                                    --user-dir "${lResults}/User" --online fake
                  WORKING_DIRECTORY "${lResults}")
         set_tests_properties(${InName}.${lFeature} PROPERTIES LABELS feature TIMEOUT 120
-                             FAIL_REGULAR_EXPRESSION "Leak at flush")
+                             FAIL_REGULAR_EXPRESSION "Leak at flush;Leak at device end")
     endforeach()
 endfunction()
 
