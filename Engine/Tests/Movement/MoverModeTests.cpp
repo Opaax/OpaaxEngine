@@ -336,3 +336,51 @@ TEST_CASE("MoverComponent: BuildCapsule puts the caps a RADIUS in from each end"
     CHECK(lSquat.Center1.y == doctest::Approx(0.f));
     CHECK(lSquat.Center2.y == doctest::Approx(0.f));
 }
+
+TEST_CASE("MoverComponent: a Horizontal capsule lies along x, a radius in from each end")
+{
+    MoverComponent lMover;
+    lMover.Axis   = EMoverAxis::Horizontal;
+    lMover.Height = 70.f;
+    lMover.Radius = 18.f;
+
+    const MoverCapsule lCapsule = lMover.BuildCapsule();
+
+    // Half-length 35 minus radius 18 = 17 each way along x.
+    CHECK(lCapsule.Center1.x == doctest::Approx(-17.f));
+    CHECK(lCapsule.Center2.x == doctest::Approx(17.f));
+    CHECK(lCapsule.Center1.y == doctest::Approx(0.f));
+    CHECK(lCapsule.Center2.y == doctest::Approx(0.f));
+    CHECK(lCapsule.Radius == doctest::Approx(18.f));
+
+    // Too short for its radius: a circle, lying or not.
+    lMover.Height = 30.f;
+    const MoverCapsule lSquat = lMover.BuildCapsule();
+    CHECK(lSquat.Center1.x == doctest::Approx(0.f));
+    CHECK(lSquat.Center2.x == doctest::Approx(0.f));
+    CHECK(lSquat.Center1.y == doctest::Approx(0.f));
+    CHECK(lSquat.Center2.y == doctest::Approx(0.f));
+}
+
+TEST_CASE("MoverComponent: HalfExtents is the capsule's box, swapped when it lies")
+{
+    MoverComponent lStanding = MakeMover();   // 100 tall, radius 25
+    CHECK(lStanding.HalfExtents().x == doctest::Approx(25.f));
+    CHECK(lStanding.HalfExtents().y == doctest::Approx(50.f));
+
+    MoverComponent lLying;
+    lLying.Axis   = EMoverAxis::Horizontal;
+    lLying.Height = 70.f;
+    lLying.Radius = 18.f;
+    CHECK(lLying.HalfExtents().x == doctest::Approx(35.f));
+    CHECK(lLying.HalfExtents().y == doctest::Approx(18.f));
+
+    // Too short: the circle's box, whatever the axis.
+    lLying.Height = 30.f;
+    CHECK(lLying.HalfExtents().x == doctest::Approx(18.f));
+    CHECK(lLying.HalfExtents().y == doctest::Approx(18.f));
+
+    lStanding.Height = 30.f;
+    CHECK(lStanding.HalfExtents().x == doctest::Approx(25.f));
+    CHECK(lStanding.HalfExtents().y == doctest::Approx(25.f));
+}
