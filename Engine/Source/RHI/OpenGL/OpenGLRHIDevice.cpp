@@ -110,6 +110,9 @@ namespace Opaax
 
     OpenGLRHIDevice::~OpenGLRHIDevice()
     {
+        // What still lives frees nothing from now on.
+        m_Lifetime.End();
+
         glDeleteSamplers(1, &m_ProjectSampler);
 
         if (m_bTimersReady)
@@ -125,12 +128,15 @@ namespace Opaax
     TUniquePtr<IVertexBuffer>  OpenGLRHIDevice::CreateVertexBuffer(Uint32 InSizeBytes)     { return MakeUnique<OpenGLVertexBuffer>(InSizeBytes); }
     TUniquePtr<IIndexBuffer>   OpenGLRHIDevice::CreateIndexBuffer(const Uint32* InIndices, Uint32 InCount) { return MakeUnique<OpenGLIndexBuffer>(InIndices, InCount); }
     TUniquePtr<IUniformBuffer> OpenGLRHIDevice::CreateUniformBuffer(Uint32 InSizeBytes, Uint32 InBinding)  { return MakeUnique<OpenGLUniformBuffer>(InSizeBytes, InBinding); }
-    TUniquePtr<ITexture2D>     OpenGLRHIDevice::CreateTexture(Uint32 InWidth, Uint32 InHeight) { return MakeUnique<OpenGLTexture2D>(InWidth, InHeight); }
+    TUniquePtr<ITexture2D>     OpenGLRHIDevice::CreateTexture(Uint32 InWidth, Uint32 InHeight)
+    {
+        return MakeUnique<OpenGLTexture2D>(InWidth, InHeight, m_Lifetime.MakeLink());
+    }
 
     TUniquePtr<ITexture2D>     OpenGLRHIDevice::CreateTexture(const TextureDesc& InDesc, const void* InPixels)
     {
         return MakeUnique<OpenGLTexture2D>(InDesc, static_cast<const unsigned char*>(InPixels), m_ProjectSampler,
-                                           (InDesc.bWritable || InDesc.bPaintable) ? &m_WritableTextures : nullptr);
+                                           m_Lifetime.MakeLink());
     }
 
     TUniquePtr<IFramebuffer> OpenGLRHIDevice::CreateTextureTarget(ITexture2D& InTexture)
@@ -141,7 +147,7 @@ namespace Opaax
             return nullptr;
         }
 
-        return MakeUnique<OpenGLTextureTarget>(InTexture);
+        return MakeUnique<OpenGLTextureTarget>(InTexture, m_Lifetime.MakeLink());
     }
 
     TUniquePtr<IShader>        OpenGLRHIDevice::CreateShader(const ShaderDesc& InDesc)      { return MakeUnique<OpenGLShader>(InDesc); }

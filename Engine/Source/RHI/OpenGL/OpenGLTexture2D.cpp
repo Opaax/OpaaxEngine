@@ -10,7 +10,8 @@
 namespace Opaax
 {
 
-    OpenGLTexture2D::OpenGLTexture2D(Uint32 InWidth, Uint32 InHeight)
+    OpenGLTexture2D::OpenGLTexture2D(Uint32 InWidth, Uint32 InHeight, RHIDeviceLink InDevice)
+        : m_Device(Move(InDevice))
     {
         // White pixels: multiplied by the tint in the shader.
         m_Width  = InWidth;
@@ -40,7 +41,8 @@ namespace Opaax
     }
 
     OpenGLTexture2D::OpenGLTexture2D(const TextureDesc& InDesc, const unsigned char* InData,
-                                     const Uint32 InProjectSampler, Uint32* InWritableCount)
+                                     const Uint32 InProjectSampler, RHIDeviceLink InDevice)
+        : m_Device(Move(InDevice))
     {
         // A coverage atlas, a texture asked smooth and a paintable one keep their own sampling, whatever
         // the project's filter.
@@ -56,20 +58,20 @@ namespace Opaax
         }
         Upload(InData, InDesc.Width, InDesc.Height, InDesc.Channels, InDesc.bSmooth);
 
-        if (InWritableCount != nullptr)
+        if (InDesc.bWritable || InDesc.bPaintable)
         {
-            m_WritableCount = InWritableCount;
-            ++*m_WritableCount;
+            m_bWritable = true;
+            m_Device.CountWritable();
         }
     }
 
     OpenGLTexture2D::~OpenGLTexture2D()
     {
-        glDeleteTextures(1, &m_RendererID);
-
-        if (m_WritableCount != nullptr)
+        // After its device, the context may be gone or another one current: the name is left to it.
+        // The link leaves the device's counts.
+        if (m_Device.IsDeviceAlive())
         {
-            --*m_WritableCount;
+            glDeleteTextures(1, &m_RendererID);
         }
     }
 
@@ -146,7 +148,7 @@ namespace Opaax
     bool OpenGLTexture2D::Update(const TextureRegion& InRegion, const void* InPixels)
     {
         // A paintable texture holds premultiplied colour, changed by drawing only.
-        if (m_WritableCount == nullptr || m_bPaintable || !m_bLoaded || InPixels == nullptr
+        if (!m_bWritable || m_bPaintable || !m_bLoaded || InPixels == nullptr
             || !IsRegionInside(InRegion, m_Width, m_Height))
         {
             return false;

@@ -3,6 +3,7 @@
 #include "Core/EngineAPI.h"
 #include "Core/OpaaxTypes.h"
 #include "RHI/Framebuffer.h"
+#include "RHI/RHIDeviceLifetime.h"
 
 namespace Opaax
 {
@@ -10,6 +11,7 @@ namespace Opaax
     // OpenGLTextureTarget — draws into an existing texture (a paintable one): a framebuffer whose
     //   colour attachment is that texture's full-size level. It owns only the framebuffer object;
     //   the texture must outlive it. No depth, no multisampling, and its size is the texture's.
+    //   One destroyed after its device frees nothing: its framebuffer is left to the context.
     // =============================================================================
     class OpenGLTextureTarget final : public IFramebuffer
     {
@@ -17,7 +19,8 @@ namespace Opaax
         // CTOR - DTOR
         // =============================================================================
     public:
-        explicit OpenGLTextureTarget(const ITexture2D& InTexture);
+        /** @param InDevice Its link to the device making it */
+        OpenGLTextureTarget(const ITexture2D& InTexture, RHIDeviceLink InDevice);
         ~OpenGLTextureTarget() override;
 
         // =============================================================================
@@ -51,5 +54,6 @@ namespace Opaax
     private:
         const ITexture2D* m_Texture = nullptr;   // not owned
         Uint32            m_FBO     = 0;
+        RHIDeviceLink     m_Device;
     };
 }

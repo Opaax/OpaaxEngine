@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RHI/IRHIDevice.h"
+#include "RHI/RHIDeviceLifetime.h"
 #include "RHI/OpenGL/OpenGLCommandBuffer.h"
 
 namespace Opaax
@@ -17,7 +18,10 @@ namespace Opaax
     public:
         OpenGLRHIDevice() = default;
 
-        /** Releases the timer queries (the GL context is still current here). */
+        /**
+         * Ends its lifetime (the textures and targets it made that still live then free nothing), then
+         * releases the timer queries (the GL context is still current here).
+         */
         ~OpenGLRHIDevice() override;
 
         // =============================================================================
@@ -44,7 +48,7 @@ namespace Opaax
         TUniquePtr<IUniformBuffer> CreateUniformBuffer(Uint32 InSizeBytes, Uint32 InBinding)     override;
         TUniquePtr<ITexture2D>     CreateTexture(Uint32 InWidth, Uint32 InHeight)                override;
         TUniquePtr<ITexture2D>     CreateTexture(const TextureDesc& InDesc, const void* InPixels) override;
-        Uint32                     GetWritableTextureCount() const                               override { return m_WritableTextures; }
+        Uint32                     GetWritableTextureCount() const                               override { return m_Lifetime.GetWritableCount(); }
         TUniquePtr<IShader>        CreateShader(const ShaderDesc& InDesc)                        override;
         TUniquePtr<IPipeline>      CreatePipeline(const PipelineDesc& InDesc)                    override;
         TUniquePtr<IBindGroup>     CreateBindGroup(const BindGroupLayout& InLayout)              override;
@@ -98,7 +102,7 @@ namespace Opaax
         // Raised by each framebuffer this device made, when it gets new storage.
         Uint64 m_FramebufferAllocations = 0;
 
-        // Raised and lowered by each writable texture this device made.
-        Uint32 m_WritableTextures = 0;
+        // What its textures and paint targets hold of it: counted while they live, and told when it ends.
+        RHIDeviceLifetime m_Lifetime;
     };
 }
