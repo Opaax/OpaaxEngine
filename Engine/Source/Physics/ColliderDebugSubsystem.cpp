@@ -4,6 +4,7 @@
 #include "Core/Maths/Maths.h"   // DegreesToRadians
 #include "Core/Profiling/Profiler.h"
 #include "Renderer/DebugDraw.h"
+#include "Movement/MoverComponent.h"
 #include "Physics/Components/ColliderComponent.h"
 #include "World/Components/TransformComponent.h"
 #include "World/Entity/EntityHierarchy.h"
@@ -17,6 +18,9 @@ namespace Opaax
         /** Green blocks, yellow passes through (like Unreal). */
         constexpr Vector4F kSolidColor{ 0.30f, 0.90f, 0.35f, 0.85f };
         constexpr Vector4F kOverlapColor{ 0.95f, 0.85f, 0.25f, 0.85f };
+
+        /** Blue: the body a mover sweeps, told apart from the colliders it hits. */
+        constexpr Vector4F kMoverColor{ 0.35f, 0.75f, 1.00f, 0.85f };
 
         constexpr float kThickness = 2.f;
 
@@ -65,7 +69,8 @@ namespace Opaax
         // Checked once: a hidden channel costs a lookup, not a walk of every entity.
         if (!GetContext().Debug.IsChannelEnabled(DebugChannels::Physics))
         {
-            m_LastDrawn = 0;
+            m_LastDrawn      = 0;
+            m_LastMoverDrawn = 0;
             return;
         }
 
@@ -81,7 +86,19 @@ namespace Opaax
                 ++lDrawn;
             });
 
-        m_LastDrawn = lDrawn;
+        // Movers are drawn here rather than by MoverSubsystem, which only exists in Play worlds.
+        Uint64 lMovers = 0;
+
+        lWorld.Each<MoverComponent, TransformComponent>(
+            [this, &lWorld, &lMovers](EntityID InEntity, MoverComponent& InMover, TransformComponent&)
+            {
+                // World pose, as MoverSubsystem sweeps it.
+                DrawMover(InMover, EntityHierarchy::WorldTransform(Entity{ InEntity, &lWorld }));
+                ++lMovers;
+            });
+
+        m_LastDrawn      = lDrawn + lMovers;
+        m_LastMoverDrawn = lMovers;
     }
 
     // =========================================================================
@@ -125,6 +142,16 @@ namespace Opaax
                 break;
             }
         }
+    }
+
+    void ColliderDebugSubsystem::DrawMover(const MoverComponent& InMover, const TransformComponent& InTransform)
+    {
+        const MoverCapsule lCapsule = InMover.BuildCapsule();
+
+        GetContext().Debug.DrawCapsule(InTransform.Position + lCapsule.Center1,
+                                       InTransform.Position + lCapsule.Center2,
+                                       lCapsule.Radius, kMoverColor, kThickness,
+                                       ERenderLayer::Debug, DebugChannels::Physics);
     }
 
     Vector4F ColliderDebugSubsystem::ColorFor(const ColliderComponent& InCollider)

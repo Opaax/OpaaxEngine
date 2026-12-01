@@ -1,12 +1,14 @@
-// Suite: ColliderDebugSubsystem — which worlds get collider outlines, and that a paused world keeps
-// them.
+// Suite: ColliderDebugSubsystem — which worlds get collider outlines, that a paused world keeps
+// them, and that a mover's capsule is drawn too.
 #include <doctest.h>
 
 #include "Application/Services/IPaths.h"
 #include "Core/Build/BuildInfo.h"
 #include "Engine/Config/EngineConfigData.h"
 #include "Engine/Subsystems/EngineEventBus.h"
+#include "Core/Maths/Maths.h"
 #include "Input/InputManager.h"
+#include "Movement/MoverComponent.h"
 #include "Physics/ColliderDebugSubsystem.h"
 #include "Physics/Components/ColliderComponent.h"
 #include "Renderer/DebugDraw.h"
@@ -102,4 +104,56 @@ TEST_CASE("ColliderDebugSubsystem: a paused world keeps its collider outlines")
         CHECK(lFixture.TickFrame() > 0u);
         CHECK(lFixture.Outlines->GetLastDrawnCount() == 1u);
     }
+}
+
+TEST_CASE("ColliderDebugSubsystem: a mover's capsule is drawn along its axis, on the Physics channel")
+{
+    OutlineFixture lFixture;
+
+    Entity lRabbit = lFixture.TheWorld->CreateEntity("Rabbit");
+    lRabbit.Get<TransformComponent>().Position = { 100.f, 200.f };
+
+    MoverComponent lMover;
+    lMover.Axis   = EMoverAxis::Horizontal;
+    lMover.Height = 70.f;
+    lMover.Radius = 18.f;
+    lRabbit.AddOrReplace<MoverComponent>(lMover);
+
+    // One frame, read before the queue is cleared. The fixture's box collider is a DebugBox, so
+    // every line is the capsule's.
+    lFixture.Worlds.Update(1.0 / 60.0);
+    lFixture.Worlds.FixedUpdate(1.0 / 60.0);
+    lFixture.Worlds.Render(1.0);
+
+    CHECK(lFixture.Outlines->GetLastMoverDrawnCount() == 1u);
+    CHECK(lFixture.Outlines->GetLastDrawnCount() == 2u);   // the box and the mover
+
+    const TDynArray<DebugLine>& lLines = lFixture.Debug.GetLines();
+    REQUIRE_FALSE(lLines.empty());
+
+    Vector2F lMin = lLines[0].Start;
+    Vector2F lMax = lLines[0].Start;
+    for (const DebugLine& lLine : lLines)
+    {
+        for (const Vector2F& lPoint : { lLine.Start, lLine.End })
+        {
+            lMin = { Maths::Min(lMin.x, lPoint.x), Maths::Min(lMin.y, lPoint.y) };
+            lMax = { Maths::Max(lMax.x, lPoint.x), Maths::Max(lMax.y, lPoint.y) };
+        }
+    }
+
+    // 70 along x, 36 along y, around the entity's position.
+    CHECK(lMin.x >= 100.f - 35.f - 0.5f);
+    CHECK(lMax.x <= 100.f + 35.f + 0.5f);
+    CHECK(lMin.y >= 200.f - 18.f - 0.5f);
+    CHECK(lMax.y <= 200.f + 18.f + 0.5f);
+    CHECK(lMax.x - lMin.x == doctest::Approx(70.f).epsilon(0.02));
+    CHECK(lMax.y - lMin.y == doctest::Approx(36.f).epsilon(0.02));
+    lFixture.Debug.Clear();
+
+    // The channel off: nothing drawn, nothing counted.
+    lFixture.Debug.SetChannelEnabled(DebugChannels::Physics, false);
+    CHECK(lFixture.TickFrame() == 0u);
+    CHECK(lFixture.Outlines->GetLastMoverDrawnCount() == 0u);
+    CHECK(lFixture.Outlines->GetLastDrawnCount() == 0u);
 }
