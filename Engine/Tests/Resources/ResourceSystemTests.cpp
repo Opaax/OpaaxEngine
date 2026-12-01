@@ -226,6 +226,33 @@ TEST_CASE("Resources: a composite loads its dependencies; release cascades")
 }
 
 // =============================================================================
+TEST_CASE("Resources: CollectReleased destroys what was released at once, the children it releases too")
+{
+    TempWorkspace   lWs;
+    ResourceManager lMgr;
+    REQUIRE(lMgr.Startup());
+
+    const OpaaxString lChild1 = lWs.Write("c1.man", "");
+    const OpaaxString lChild2 = lWs.Write("c2.man", "");
+    const OpaaxString lParent = lWs.Write("p.man", lChild1 + "\n" + lChild2 + "\n");
+    const OpaaxString lKept   = lWs.Write("k.man", "");
+
+    const ResourceRef<ManifestResource> lHeld = lMgr.Load<ManifestResource>(lKept.CStr());
+    {
+        ResourceRef<ManifestResource> lRoot = lMgr.Load<ManifestResource>(lParent.CStr());
+        CHECK(lMgr.GetLoadedCount<ManifestResource>() == 4);
+    } // released: Update would take two pumps, one level each
+
+    const Uint64 lEpoch = lMgr.GetPumpEpoch();
+    CHECK(lMgr.CollectReleased() == 3u);                 // the parent, then the children it released
+    CHECK(lMgr.GetLoadedCount<ManifestResource>() == 1); // the one still held stays
+    CHECK(lMgr.Resolve(lHeld.GetHandle()) != nullptr);
+    CHECK(lMgr.GetPumpEpoch() > lEpoch);                 // pointers resolved before are stale
+
+    CHECK(lMgr.CollectReleased() == 0u);                 // nothing released is left
+}
+
+// =============================================================================
 TEST_CASE("Resources: a hard dependency cycle fails loudly, does not hang")
 {
     TempWorkspace   lWs;

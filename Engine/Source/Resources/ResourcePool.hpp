@@ -26,7 +26,8 @@ namespace Opaax
         virtual ~IResourcePool()                        = default;
         /** Unloads every resource; logs each one still held as a leak. @return How many were still held */
         virtual Uint32 UnloadAll() noexcept             = 0;
-        virtual void   CollectGarbage() noexcept        = 0; // destroy the slots released last Update
+        /** Destroys the slots released before this call. @return How many were destroyed */
+        virtual Uint32 CollectGarbage() noexcept        = 0;
         virtual void   FinalizeSlot(Uint32 InSlot) noexcept = 0; // main-thread publish of a filled async slot
         virtual Uint32 GetLoadedCount() const noexcept  = 0;
         virtual Uint32 GetLoadingCount() const noexcept = 0;
@@ -352,12 +353,13 @@ namespace Opaax
          * Destroys the slots released before this call. Works on a snapshot: children released while
          * unloading are handled next time. Reused slots are skipped.
          */
-        void CollectGarbage() noexcept override
+        Uint32 CollectGarbage() noexcept override
         {
-            if (m_Graveyard.empty()) { return; }
+            if (m_Graveyard.empty()) { return 0; }
 
             TDynArray<GraveEntry> lPending;
             lPending.swap(m_Graveyard);
+            Uint32 lDestroyed = 0;
             for (const GraveEntry& lEntry : lPending)
             {
                 if (lEntry.Slot >= m_SlotCount) { continue; }
@@ -366,7 +368,9 @@ namespace Opaax
                 if (lMeta.Generation != lEntry.Generation)   { continue; } // reused since
                 if (lMeta.RefCount != 0)                     { continue; } // referenced again
                 Unload(lEntry.Slot);
+                ++lDestroyed;
             }
+            return lDestroyed;
         }
         Uint32 GetLoadedCount()  const noexcept override { return m_LoadedCount;  }
         Uint32 GetLoadingCount() const noexcept override { return m_LoadingCount; }
