@@ -60,7 +60,10 @@ m_Fog.Reset();
 - **Where:** the `Sprite` holding the path sits where the fog belongs among the others (`Layer`,
   `OrderInLayer`), since it is a world sprite, not UI.
 - **Lifetime:** the `RuntimeTexture` handles are what keep it; copies share it. A path in use cannot
-  be made again until the texture is released. Main thread only.
+  be made again until the texture is released. Main thread only. One still held when the game ends
+  or the app quits goes with its owner (a world subsystem, a behaviour) and is freed before the
+  renderer shuts down; one held past that is a leak (`Leak at flush`, `Leak at device end`).
+  `TestWorld/Tests/PaintTextureQuit.json` quits holding a painted texture.
 - **Seen from outside:** `renderer.info` answers `textures.runtime`, how many are alive on the GPU.
   `TestWorld/Tests/RuntimeTexture.json` makes, fills and releases some from a script.
 

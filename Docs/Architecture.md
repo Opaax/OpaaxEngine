@@ -157,6 +157,14 @@ Resources are loaded once and shared by everything that uses them (an edit world
 clone, several worlds at once). One no longer used is released during the next frame's update, so
 a pointer taken this frame stays valid until then.
 
+At quit no frame runs, so what the worlds, the editor and the renderer's caches let go of is not
+collected by an update. The renderer collects it (`ResourceManager::CollectReleased`) after its own
+caches and before it destroys its device: the resource manager is added before the renderer, so it
+shuts down after it. What is still held then is a leak, logged as an error (`Leak at device end` by
+the device, `Leak at flush` by the resource manager), which fails the tests. A GPU texture that
+outlives its device sees it gone (`RHIDeviceLink`): it neither writes into it nor calls GL, and its
+GL objects are left to the context. Unreal likewise releases its render resources before `RHIExit`.
+
 - **For:** Play In Editor loads nothing again; loads can run in the background; a resource can be
   reloaded in place, and every holder sees the new data.
 - **Against:** a cached copy can outlive its file, so whatever writes a file reloads it (the editor
