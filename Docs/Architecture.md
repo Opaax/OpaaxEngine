@@ -82,7 +82,7 @@ as it was on its last frame (the same alpha), so it holds still, and once resume
 that picture: the time spent paused is not simulated. Steps asked of it
 (`WorldManager::RequestFixedSteps`, `world.step` with `steps`) run one a frame, whatever the time:
 that frame updates it over one step's length, runs the step, and draws it on that step (alpha 1). Its subsystems still present, so its debug
-shapes (the collider outlines) and readouts stay on screen.
+shapes (the collider and mover outlines) and readouts stay on screen.
 
 Sound is mixed on its own thread, a few milliseconds ahead of the audio device: during the frame the
 game only sends it commands (play, stop, move, fade), and the audio update frees the sounds that
@@ -260,7 +260,7 @@ leaves it out, and the console with it). Game code registers for a lifetime and 
 ### Debug shapes only in dev builds
 
 `DebugDraw` queues nothing in a ship build: every draw call returns at once, on any channel. The
-collider outlines' world subsystem is not even created there. The editor is always a dev build, so
+collider and mover outlines' world subsystem is not even created there. The editor is always a dev build, so
 editing keeps its outlines. The gate sits in the queue, not in the renderer's overlay pass, as
 Unreal compiles its `DrawDebug*` calls out of shipping builds.
 
@@ -289,7 +289,7 @@ and Unreal's frame advance also run one update per press.
 Debug shapes live one frame: the renderer clears the queue after drawing it. A paused world does
 not update, so its world subsystems get one more hook, `Present(double InRealDeltaTime)`, run every
 frame whether the world ticks or not, after its fixed steps and before the frame is drawn, with the
-frame's real delta. The collider outlines draw there, and so does a game's debug HUD. A frame frozen
+frame's real delta. The collider and mover outlines draw there, and so does a game's debug HUD. A frame frozen
 and studied with its hitboxes is what a pause is for in a debug tool. Unreal ticks what returns
 `IsTickableWhenPaused`, Unity calls `OnDrawGizmos` and `OnGUI` at a time scale of 0, and Godot has
 `PROCESS_MODE_ALWAYS`.
