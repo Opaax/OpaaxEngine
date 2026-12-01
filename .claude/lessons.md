@@ -41,6 +41,9 @@ What working on this repository taught, kept short so the next session starts fr
   bugs. The defines and includes are in the target's `.vcxproj` (editor: `Editor/Vendors/imgui`).
 - A failed CI job's log needs admin rights through the API, but its annotations (the compiler errors)
   are public: `api.github.com/repos/Opaax/OpaaxEngine/check-runs/<job id>/annotations`.
+- From the PowerShell tool (5.1), `git commit -F -` fed by a here-string gets nothing on stdin: the
+  text lands as a pathspec and the commit fails. Write the message to `Scratch/` with the Write tool
+  and `git commit -F Scratch\commit_msg.txt`.
 - Bash calls sent together share one shell: the `cd` of one moved the other, whose `cmake -S . -B build`
   then configured a CMake tree in the repository's `build/` itself. Give CMake absolute `-S` and `-B`
   paths, and never count on a `cd` when calls run side by side.
