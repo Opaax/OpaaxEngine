@@ -197,6 +197,7 @@ set(OPAAX_TEST_SOURCES
     RHI/GLSLPortTests.cpp
     RHI/OpenGLDebugTests.cpp
     RHI/GraphicsContextTests.cpp
+    RHI/RHIDeviceLifetimeTests.cpp
 
     # Renderer (the parts that need no GL context)
     Renderer/BatchPlanTests.cpp
