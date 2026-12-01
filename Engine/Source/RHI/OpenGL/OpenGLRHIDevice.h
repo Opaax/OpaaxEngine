@@ -19,8 +19,8 @@ namespace Opaax
         OpenGLRHIDevice() = default;
 
         /**
-         * Ends its lifetime (the textures and targets it made that still live then free nothing), then
-         * releases the timer queries (the GL context is still current here).
+         * Reports the textures and targets it made that still live (a leak, logged as an error), ends its
+         * lifetime so they free nothing, then releases the timer queries (the GL context is still current here).
          */
         ~OpenGLRHIDevice() override;
 

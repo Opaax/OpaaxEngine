@@ -7,6 +7,13 @@ opaax_add_game(TestWorld)
 # (CI runs them on a virtual screen; `ctest -LE feature` leaves them out).
 opaax_add_game_feature_tests(TestWorld Tests)
 
+# Quits while a painted texture is still held (released only when its world ends): no error at all in
+# the log, a GL one included, to the very end.
+if(TEST TestWorld.PaintTextureQuit)
+    set_tests_properties(TestWorld.PaintTextureQuit PROPERTIES
+                         FAIL_REGULAR_EXPRESSION "Leak at flush;Leak at device end;\\] \\[(error|critical)\\]")
+endif()
+
 # The editor driven by a script (EditorTests/*.json), when this build has the editor.
 if(OPAAX_BUILD_TESTS AND TARGET TestWorldEditor)
     file(GLOB TESTWORLD_EDITOR_SCRIPTS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/EditorTests/*.json")
@@ -25,6 +32,7 @@ if(OPAAX_BUILD_TESTS AND TARGET TestWorldEditor)
                                          --exec-out "${TESTWORLD_RESULTS}/Editor${TESTWORLD_FEATURE}.out.json"
                  WORKING_DIRECTORY "${TESTWORLD_RESULTS}")
         set_tests_properties(TestWorldEditor.${TESTWORLD_FEATURE} PROPERTIES LABELS feature TIMEOUT 180
-                             FIXTURES_REQUIRED TestWorldScratch FAIL_REGULAR_EXPRESSION "Leak at flush")
+                             FIXTURES_REQUIRED TestWorldScratch
+                             FAIL_REGULAR_EXPRESSION "Leak at flush;Leak at device end")
     endforeach()
 endif()

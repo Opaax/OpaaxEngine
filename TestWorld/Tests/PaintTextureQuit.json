@@ -1,0 +1,100 @@
+[
+    {
+        "id": "play",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/PaintTexture.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.5
+        }
+    },
+    {
+        "id": "make-paint",
+        "command": "probe.paint.make",
+        "params": {
+            "path": "/Runtime/Paint",
+            "width": 64,
+            "height": 64
+        },
+        "expect": {
+            "paintable": true
+        }
+    },
+    {
+        "id": "paint-red",
+        "command": "probe.paint.stamps",
+        "params": {
+            "path": "/Runtime/Paint",
+            "stamps": [
+                {
+                    "color": [
+                        1,
+                        0,
+                        0,
+                        1
+                    ],
+                    "center": [
+                        32,
+                        32
+                    ],
+                    "size": [
+                        16,
+                        16
+                    ]
+                }
+            ]
+        },
+        "expect": {
+            "queued": 1
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 2
+        }
+    },
+    {
+        "id": "red-painted",
+        "command": "probe.paint.texel",
+        "params": {
+            "path": "/Runtime/Paint",
+            "x": 32,
+            "y": 32
+        },
+        "expect": {
+            "texel": [
+                {
+                    "$atLeast": 254,
+                    "$atMost": 255
+                },
+                {
+                    "$atLeast": 0,
+                    "$atMost": 1
+                },
+                {
+                    "$atLeast": 0,
+                    "$atMost": 1
+                },
+                {
+                    "$atLeast": 254,
+                    "$atMost": 255
+                }
+            ]
+        }
+    },
+    {
+        "id": "held-at-quit",
+        "command": "renderer.info",
+        "expect": {
+            "textures": {
+                "runtime": 1,
+                "paintedStamps": 1
+            }
+        }
+    }
+]

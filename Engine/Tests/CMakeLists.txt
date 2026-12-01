@@ -108,6 +108,7 @@ set(OPAAX_TEST_SOURCES
     Engine/ConfigLayerTests.cpp
     Engine/EngineConfigDataTests.cpp
     Engine/EngineEventsTests.cpp
+    Engine/EngineQuitOrderTests.cpp
     Engine/FrameClockTests.cpp
     Engine/FrameLimiterTests.cpp
     Engine/FramePacerTests.cpp
