@@ -41,6 +41,33 @@ namespace Opaax
         FirePendingCallbacks(); // LoadAsync callbacks, outside the lock
     }
 
+    Uint32 ResourceManager::CollectReleased()
+    {
+        TLockGuard<RecursiveMutex> lLock(m_Mutex);
+        ++m_PumpEpoch; // pointers resolved before are stale, as after an Update
+
+        // Each pass destroys what was released before it; children released on the way are next.
+        // Ends: every pass that goes on destroyed at least one of a finite number of slots.
+        Uint32 lDestroyed = 0;
+        for (;;)
+        {
+            Uint32 lPass = 0;
+            for (TUniquePtr<IResourcePool>& lPool : m_Pools)
+            {
+                if (lPool)
+                {
+                    lPass += lPool->CollectGarbage(); // may release children (re-locks)
+                }
+            }
+
+            if (lPass == 0)
+            {
+                return lDestroyed;
+            }
+            lDestroyed += lPass;
+        }
+    }
+
     // Poll pending completions outside the lock (callbacks may call LoadAsync).
     // Keep the ones still loading, plus any registered during firing.
     void ResourceManager::FirePendingCallbacks()

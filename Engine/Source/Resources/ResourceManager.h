@@ -149,6 +149,14 @@ namespace Opaax
         void FlushAll();
 
         /**
+         * Destroys every resource released so far, and the ones their unloading releases, now instead of
+         * at the next Update: for a shutdown step that needs them gone while what they were made on still
+         * lives (the renderer, before its device). Resources still held stay. Main thread only.
+         * @return How many were destroyed
+         */
+        Uint32 CollectReleased();
+
+        /**
          * Sets the job system used by LoadAsync (set by the Engine at Startup). Defaults to inline loads.
          */
         void SetJobSystem(IJobSystem& InJobs) noexcept { m_Jobs = &InJobs; }
