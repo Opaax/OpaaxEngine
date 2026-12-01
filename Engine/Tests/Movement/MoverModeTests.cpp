@@ -415,3 +415,136 @@ TEST_CASE("MoverComponent: Horizontal is saved by its label and loads back")
     CHECK(lLoaded.Height == doctest::Approx(70.f));
     CHECK(lLoaded.Radius == doctest::Approx(18.f));
 }
+
+// =============================================================================
+// A lying capsule swept against a real physics world
+// =============================================================================
+
+namespace
+{
+    /** A world with nothing in it yet, tuned like MakeWorldWithFloor's. */
+    TUniquePtr<IPhysicsWorld> MakeEmptyWorld()
+    {
+        PhysicsWorldDesc lDesc;
+        lDesc.Gravity             = { 0.f, -981.f };
+        lDesc.LengthUnitsPerMeter = 100.f;
+        lDesc.SubStepCount        = 4;
+
+        TUniquePtr<IPhysicsWorld> lWorld = PhysicsAPI::Create(EPhysicsBackend::Box2D, lDesc);
+        REQUIRE(lWorld != nullptr);
+        return lWorld;
+    }
+
+    /** A static box, centred at InCenter. */
+    void AddStaticBox(IPhysicsWorld& InWorld, const Vector2F InCenter, const Vector2F InHalf)
+    {
+        BodyDesc lBody;
+        lBody.Type     = EBodyType::Static;
+        lBody.Position = InCenter;
+        lBody.UserData = 1u;
+
+        const BodyHandle lHandle = InWorld.CreateBody(lBody);
+
+        ShapeDesc lShape;
+        lShape.Geometry.Type        = EColliderShape::Box;
+        lShape.Geometry.HalfExtents = InHalf;
+        InWorld.AddShape(lHandle, lShape);
+    }
+
+    /** Bhop's rabbit: 70 long, radius 18, lying along x. */
+    MoverComponent MakeLyingMover()
+    {
+        MoverComponent lMover;
+        lMover.Axis   = EMoverAxis::Horizontal;
+        lMover.Height = 70.f;
+        lMover.Radius = 18.f;
+        return lMover;
+    }
+
+    // The Box2D mover settles about half a unit into what it touches (measured: 17.5 for 18).
+    constexpr float kContactTolerance = 1.f;
+}
+
+TEST_CASE("GroundMoveMode: a lying capsule falls and RESTS on the floor at its radius")
+{
+    const TUniquePtr<IPhysicsWorld> lWorld = MakeWorldWithFloor();   // top at y = 0
+
+    GroundMoveMode     lMode;
+    MoverComponent     lMover = MakeLyingMover();
+    TransformComponent lTransform;
+    lTransform.Position = { 0.f, 200.f };
+
+    Drive(lMode, *lWorld, lMover, lTransform, 180);
+
+    CHECK(lMover.bGrounded);
+    CHECK(lMover.GroundNormal.y > 0.9f);
+
+    // Lying, it rests on its radius (18), not on half its length (35).
+    CHECK(Maths::Abs(lTransform.Position.y - 18.f) < kContactTolerance);
+}
+
+TEST_CASE("GroundMoveMode: a lying capsule walking into a wall stops half its LENGTH from it")
+{
+    const TUniquePtr<IPhysicsWorld> lWorld = MakeWorldWithFloor();
+    AddStaticBox(*lWorld, { 350.f, 100.f }, { 50.f, 100.f });   // face at x = 300
+    lWorld->Step(1.f / 60.f, 4);
+
+    GroundMoveMode     lMode;
+    MoverComponent     lMover = MakeLyingMover();
+    TransformComponent lTransform;
+    lTransform.Position = { 0.f, 20.f };
+
+    Drive(lMode, *lWorld, lMover, lTransform, 30);   // settle
+    REQUIRE(lMover.bGrounded);
+
+    lMover.Input.MoveDir = { 1.f, 0.f };
+    Drive(lMode, *lWorld, lMover, lTransform, 180);
+
+    CHECK(Maths::Abs(lTransform.Position.x - (300.f - 35.f)) < kContactTolerance);
+    CHECK(Maths::Abs(lMover.Velocity.x) < 1.f);
+    CHECK(lMover.bGrounded);
+}
+
+TEST_CASE("GroundMoveMode: a lying capsule stays grounded on a ledge until its cap's centre passes the edge")
+{
+    const TUniquePtr<IPhysicsWorld> lWorld = MakeEmptyWorld();
+    AddStaticBox(*lWorld, { -1000.f, -50.f }, { 1000.f, 50.f });   // top at y = 0, edge at x = 0
+    lWorld->Step(1.f / 60.f, 4);
+
+    GroundMoveMode     lMode;
+    MoverComponent     lMover = MakeLyingMover();
+    TransformComponent lTransform;
+    lTransform.Position = { -100.f, 20.f };
+
+    Drive(lMode, *lWorld, lMover, lTransform, 30);   // settle
+    REQUIRE(lMover.bGrounded);
+
+    // Walk right slowly, one step at a time, and note where the ground goes.
+    constexpr float kCapCentre = 70.f * 0.5f - 18.f;   // 17: the back cap's centre, from the middle
+    lMover.Input.MoveDir = { 0.25f, 0.f };
+
+    float lLeftAtX = 0.f;
+    bool  bLeft    = false;
+
+    for (int i = 0; i < 600 && !bLeft; ++i)
+    {
+        Drive(lMode, *lWorld, lMover, lTransform, 1);
+
+        if (!lMover.bGrounded)
+        {
+            lLeftAtX = lTransform.Position.x;
+            bLeft    = true;
+        }
+    }
+
+    REQUIRE(bLeft);
+
+    // Grounded while the back cap's centre is over the floor; gone before the whole cap is past it.
+    CHECK(lLeftAtX >= kCapCentre - kContactTolerance);
+    CHECK(lLeftAtX <= kCapCentre + 18.f);
+
+    // ...and then it falls.
+    lMover.Input.MoveDir = { 0.f, 0.f };
+    Drive(lMode, *lWorld, lMover, lTransform, 60);
+    CHECK(lTransform.Position.y < 18.f - 10.f);
+}
