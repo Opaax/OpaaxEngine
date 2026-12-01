@@ -384,3 +384,34 @@ TEST_CASE("MoverComponent: HalfExtents is the capsule's box, swapped when it lie
     CHECK(lStanding.HalfExtents().x == doctest::Approx(25.f));
     CHECK(lStanding.HalfExtents().y == doctest::Approx(25.f));
 }
+
+// =============================================================================
+// Saved axis
+// =============================================================================
+
+TEST_CASE("MoverComponent: a save without Axis loads Vertical, today's capsule")
+{
+    const nlohmann::json lSaved = nlohmann::json::parse(R"({ "Height": 70.0, "Radius": 18.0 })");
+
+    const MoverComponent lMover = lSaved.get<MoverComponent>();
+
+    CHECK(lMover.Axis == EMoverAxis::Vertical);
+    CHECK(lMover.Height == doctest::Approx(70.f));
+    CHECK(lMover.Radius == doctest::Approx(18.f));
+}
+
+TEST_CASE("MoverComponent: Horizontal is saved by its label and loads back")
+{
+    MoverComponent lMover;
+    lMover.Axis   = EMoverAxis::Horizontal;
+    lMover.Height = 70.f;
+    lMover.Radius = 18.f;
+
+    const nlohmann::json lSaved = lMover;
+    CHECK(lSaved.at("Axis") == "Horizontal");
+
+    const MoverComponent lLoaded = lSaved.get<MoverComponent>();
+    CHECK(lLoaded.Axis == EMoverAxis::Horizontal);
+    CHECK(lLoaded.Height == doctest::Approx(70.f));
+    CHECK(lLoaded.Radius == doctest::Approx(18.f));
+}
