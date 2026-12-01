@@ -647,6 +647,22 @@ warning; `--upgrade-assets` rewrites it. In a Mover, names resolve by first matc
 repeated name, names an entry after its mode's file when it has none, and clears a default that names
 no entry. Gameplay drives a mover through its component: `Input.MoveDir`, `Input.bJump`, `PendingMode`.
 
+The `Mover` component saves `Mover` (the asset), `ModeName` (the mode to start in, empty for the
+default), the capsule it sweeps and its `Channel`. The capsule stands along y (`"Axis": "Vertical"`,
+the default) or lies along x (`"Horizontal"`). `Height` is its length along that axis and `Radius`
+the radius of its caps. Below twice the radius it is a circle. A save without `Axis` loads
+`Vertical`. A body wider than tall:
+
+```json
+"Mover": { "Mover": "Movers/Rabbit.opaaxasset", "Axis": "Horizontal", "Height": 70.0, "Radius": 18.0,
+           "Channel": "Pawn" }
+```
+
+The capsule does not turn with the entity's rotation: the sweep ignores it. In code,
+`MoverComponent::HalfExtents()` gives the capsule's half width and half height, and `BuildCapsule()`
+its two cap centres. With the `Physics` debug channel on, the capsule is drawn in blue at the entity's
+position, in the editor too, next to the collider outlines.
+
 ## Fonts (`FontFamily`)
 
 A family is an asset that maps styles to font files, so text asks for "Bold Italic" rather than a
