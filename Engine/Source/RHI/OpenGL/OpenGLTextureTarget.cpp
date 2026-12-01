@@ -8,8 +8,9 @@
 
 namespace Opaax
 {
-    OpenGLTextureTarget::OpenGLTextureTarget(const ITexture2D& InTexture)
+    OpenGLTextureTarget::OpenGLTextureTarget(const ITexture2D& InTexture, RHIDeviceLink InDevice)
         : m_Texture(&InTexture)
+        , m_Device(Move(InDevice))
     {
         glGenFramebuffers(1, &m_FBO);
         glBindFramebuffer(GL_FRAMEBUFFER, m_FBO);
@@ -26,7 +27,8 @@ namespace Opaax
 
     OpenGLTextureTarget::~OpenGLTextureTarget()
     {
-        if (m_FBO != 0)
+        // After its device, the context may be gone or another one current: the name is left to it.
+        if (m_FBO != 0 && m_Device.IsDeviceAlive())
         {
             glDeleteFramebuffers(1, &m_FBO);
         }
