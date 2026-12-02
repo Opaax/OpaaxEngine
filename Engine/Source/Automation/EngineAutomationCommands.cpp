@@ -31,6 +31,9 @@
 #include "Input/InputManager.h"
 #include "Platform/Window/Window.h"
 #include "Renderer/Camera/CameraComponent.h"
+#include "Renderer/Components/SpriteComponent.h"
+#include "Renderer/RendererManager.h"
+#include "Renderer/SpriteSlicing.h"
 #include "Renderer/Camera/CameraInterpolationComponent.h"
 #include "Renderer/Camera/CameraDirector.h"
 #include "Renderer/Camera/CameraConfinerStage.h"
@@ -1265,6 +1268,56 @@ namespace Opaax::EngineAutomation
         // =========================================================================
         void RegisterRenderer(ICommandRegistry& InCommands, IEngine& InEngine, IAutomationHost& InHost)
         {
+            InCommands.Add(CommandSpec("sprite.info",
+                "What {entity}'s sprite draws: {drawMode (asked), mode (in effect: Simple when it has no border to "
+                "slice, or is stretched), imageSize {x, y} (texture pixels: the frame's or the texture's), border "
+                "{Left, Right, Bottom, Top} (texture pixels), borderFrom (sprite, frame or none), pieces, stretched "
+                "(tiling would take more than 256 pieces: drawn whole)}.")
+                    .Param("entity", ECommandParamType::String, "the entity's id or name"),
+                [&InEngine](const nlohmann::json& InParams)
+                {
+                    OpaaxString  lError;
+                    World* const lWorld = ActiveWorld(InEngine, lError);
+                    if (lWorld == nullptr)
+                    {
+                        return AutomationResult::Fail(lError);
+                    }
+
+                    Entity lEntity = FindEntity(*lWorld, InParams, lError);
+                    if (!lEntity.IsValid())
+                    {
+                        return AutomationResult::Fail(lError);
+                    }
+
+                    const SpriteComponent* lSprite = lEntity.TryGet<SpriteComponent>();
+                    if (lSprite == nullptr)
+                    {
+                        return AutomationResult::Fail(InParams.at("entity").get<OpaaxString>() + " has no Sprite component");
+                    }
+
+                    RendererManager* const lRenderer = InEngine.GetRenderer();
+                    if (lRenderer == nullptr)
+                    {
+                        return AutomationResult::Fail("this app has no render device (it runs without a window)");
+                    }
+
+                    SpritePiecesInfo lInfo;
+                    if (!lRenderer->DescribeSprite(*lSprite, lInfo))
+                    {
+                        return AutomationResult::Fail(InParams.at("entity").get<OpaaxString>()
+                                                      + "'s sprite draws nothing: set its Texture or Sheet");
+                    }
+
+                    return AutomationResult::Ok(nlohmann::json{
+                        { "drawMode",   ToString(lSprite->DrawMode) },
+                        { "mode",       ToString(lInfo.Mode) },
+                        { "imageSize",  lInfo.ImagePixels },
+                        { "border",     lInfo.Border },
+                        { "borderFrom", ToString(lInfo.BorderSource) },
+                        { "pieces",     lInfo.Pieces },
+                        { "stretched",  lInfo.bStretched } });
+                });
+
             InCommands.Add("renderer.info",
                 "What the renderer is using now: {backend, vendor, gpu, version, shadingLanguage, maxSamples (the "
                 "most a multisampled target can have; 1: none), maxTextureSize, maxTextureUnits, errorChecks (how "

@@ -9,6 +9,7 @@ namespace Opaax
                                        const Margin& InFrameBorder, TDynArray<SliceQuad>& OutPieces)
     {
         SpritePiecesInfo lInfo;
+        lInfo.ImagePixels = InImagePixels;
 
         const Vector2F lHalf = InSprite.Size * 0.5f;
         const Bounds2D lRect = Bounds2D::FromMinMax(-lHalf, lHalf);

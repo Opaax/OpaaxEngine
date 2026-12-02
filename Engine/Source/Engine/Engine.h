@@ -208,6 +208,7 @@ namespace Opaax
         InputManager&       GetInput()          override;
         AudioManager&       GetAudio()          override;
         CameraManager*      GetCameras()        override { return m_CameraManager; }
+        RendererManager*    GetRenderer()       override { return m_RendererManager; }
         //~End IEngine interface
 
         // =============================================================================

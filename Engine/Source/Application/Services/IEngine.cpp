@@ -55,6 +55,7 @@ namespace Opaax
             }
 
             CameraManager* GetCameras() override { return nullptr; }
+            RendererManager* GetRenderer() override { return nullptr; }
 
             const FrameClock& GetFrameClock() const override
             {

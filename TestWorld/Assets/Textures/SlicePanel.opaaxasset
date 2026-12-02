@@ -1,0 +1,46 @@
+{
+    "Class": "SpriteSheet",
+    "Properties": {
+        "DefaultFrame": 0,
+        "Frames": [
+            {
+                "Name": "Border16",
+                "Offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "Size": {
+                    "x": 48.0,
+                    "y": 48.0
+                },
+                "Border": {
+                    "Left": 16.0,
+                    "Right": 16.0,
+                    "Bottom": 16.0,
+                    "Top": 16.0
+                },
+                "SliceMode": "Stretch"
+            },
+            {
+                "Name": "Border8",
+                "Offset": {
+                    "x": 48.0,
+                    "y": 0.0
+                },
+                "Size": {
+                    "x": 48.0,
+                    "y": 48.0
+                },
+                "Border": {
+                    "Left": 8.0,
+                    "Right": 8.0,
+                    "Bottom": 8.0,
+                    "Top": 8.0
+                },
+                "SliceMode": "Stretch"
+            }
+        ],
+        "Texture": "Textures/SlicePanel.png"
+    },
+    "Version": 1
+}

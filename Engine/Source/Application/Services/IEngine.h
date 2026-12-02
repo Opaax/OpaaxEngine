@@ -21,6 +21,7 @@ namespace Opaax
     class IRenderTarget;
     class ITexture2D;
     struct TextureDesc;
+    class RendererManager;
     class DebugDraw;
     class EngineRegistries;
     struct FramebufferSpec;
@@ -285,6 +286,9 @@ namespace Opaax
 
         /** What frames the Play worlds and records camera traces; null without it (a bare engine). */
         virtual CameraManager* GetCameras() = 0;
+
+        /** What draws the frames; null without a render device. */
+        virtual RendererManager* GetRenderer() = 0;
 
         // End Foundation subsystems
         // =============================================================================
