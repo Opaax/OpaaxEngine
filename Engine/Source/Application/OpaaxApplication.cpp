@@ -9,6 +9,7 @@
 #include "Commands/CommandRegistry.h"
 #include "Platform/CrashHandler.h"
 #include "Platform/IPlatform.h"
+#include "Application/Services/IDates.h"
 #include "Application/Services/IPaths.h"
 #include "Core/Log/Logger.h"
 #include "Core/Profiling/Profiler.h"
@@ -80,6 +81,9 @@ void OpaaxApplication::Bootstrap()
 {
     // Platform
     IPlatform& lPlatform = BootPlatform();
+
+    // Dates: the wall clock, or a date a test pins.
+    BootDates();
     
     //Path
     IPaths& lPath = BootPaths();
@@ -140,6 +144,11 @@ void OpaaxApplication::Bootstrap()
 IPlatform& OpaaxApplication::BootPlatform()
 {
     return m_Services.Provide<IPlatform, NativePlatform>();
+}
+
+IDates& OpaaxApplication::BootDates()
+{
+    return m_Services.Provide<IDates, Opaax::Dates>();
 }
 
 IPaths& OpaaxApplication::BootPaths()
@@ -671,6 +680,7 @@ void OpaaxApplication::UnknownEvent(EventDispatcher& Dispatcher, Event& InEvent)
 // =============================================================================
 
 IPlatform&          OpaaxApplication::Platform()        { return m_Services.Get<IPlatform>();       }
+IDates&             OpaaxApplication::Dates()           { return m_Services.Get<IDates>();          }
 IPaths&             OpaaxApplication::Paths()           { return m_Services.Get<IPaths>();          }
 IProjectManager&    OpaaxApplication::ProjectManager()  { return m_Services.Get<IProjectManager>(); }
 IConfigSystem&      OpaaxApplication::ConfigSystem()    { return m_Services.Get<IConfigSystem>();   }

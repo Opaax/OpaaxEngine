@@ -3,7 +3,7 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IEngine.h"
-#include "Core/Time/DateSource.h"
+#include "Application/Services/IDates.h"
 #include "Application/Services/IPaths.h"
 #include "Application/Services/IProjectManager.h"
 #include "Engine/Config/Config_Engine.h"
@@ -70,7 +70,7 @@ namespace Opaax
         m_Canvas.SetAudio(&*m_Audio);
         m_LoadingCanvas.SetAudio(&*m_Audio);
 
-        DateSource& lDates = OpaaxApplication::GetAppService<IEngine>().GetDates();
+        DateSource& lDates = OpaaxApplication::GetAppService<IDates>().GetSource();
         m_Canvas.SetDates(&lDates);
         m_LoadingCanvas.SetDates(&lDates);
 

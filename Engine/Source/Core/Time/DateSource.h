@@ -6,7 +6,7 @@ namespace Opaax
 {
     // =============================================================================
     // DateSource — where the date and time of day are read: the wall clock, or a date a test pinned
-    //   (a menu showing today shows the same text every run). The engine keeps one (IEngine::GetDates);
+    //   (a menu showing today shows the same text every run). The app keeps one (the IDates service);
     //   a UI canvas reads it (UICanvas::GetDates). A pinned date stands still: it does not tick.
     // =============================================================================
     class DateSource
