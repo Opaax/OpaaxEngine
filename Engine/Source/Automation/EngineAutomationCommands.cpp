@@ -17,7 +17,7 @@
 #include "Core/Maths/Maths.h"
 #include "Core/String/OpaaxStringJson.h"
 #include "Core/Time/Clock.h"
-#include "Core/Time/DateSource.h"
+#include "Application/Services/IDates.h"
 #include "Engine/Config/Config.h"
 #include "Engine/Config/Config_Engine.h"
 #include "Engine/FrameClock.h"
@@ -1182,9 +1182,9 @@ namespace Opaax::EngineAutomation
                     .Param("second", ECommandParamType::Int, "0 - 59 (0)").Optional()
                     .Param("off", ECommandParamType::Bool, "true: the wall clock again").Optional()
                     .DevOnly(),
-                [&InEngine](const nlohmann::json& InParams)
+                [](const nlohmann::json& InParams)
                 {
-                    DateSource& lDates = InEngine.GetDates();
+                    DateSource& lDates = OpaaxApplication::GetAppService<IDates>().GetSource();
 
                     if (InParams.value("off", false))
                     {

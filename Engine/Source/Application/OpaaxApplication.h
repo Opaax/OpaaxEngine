@@ -23,6 +23,7 @@ namespace Opaax
     class IUserSettings;
     class IPlatform;
     class IPaths;
+    class IDates;
     class IJobSystem;
     class IWindowManager;
     class Event;
@@ -59,6 +60,7 @@ namespace Opaax
         // Bootstrap
     private:
         IPlatform&          BootPlatform();
+        IDates&             BootDates();
         IPaths&             BootPaths();
 
     protected:
@@ -241,6 +243,7 @@ namespace Opaax
 
         // Never null: the locator returns a null object when a service is missing.
         IPlatform&          Platform();
+        IDates&             Dates();
         IPaths&             Paths();
         IProjectManager&    ProjectManager();
         IConfigSystem&      ConfigSystem();

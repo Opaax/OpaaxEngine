@@ -200,11 +200,12 @@ the minute, `{DD}` is no token. `{{` and `}}` write a brace. An unknown token sh
 so a typo is seen on screen, and the log warns once for that `Format`. In code, `DateTime::Format` does
 the same (`Core/Time/DateTime.h`), and `DateNames` holds the English names in one place.
 
-The date is read from the canvas's `DateSource` (`UICanvas::GetDates`): the engine's one in a game and in
-the UI panel, the wall clock unless `time.date` pinned it ([Automation.md](Automation.md#commands)). The
-modifier stays awake but rebuilds its text only when what it shows changes: once a day, or once a second
-when `Format` shows the time. An idle menu rebuilds nothing. In the UI panel, an edited `Format` shows at
-once; the preview is not ticked, so a clock in it moves only while **Play** runs.
+The date is read from the canvas's `DateSource` (`UICanvas::GetDates`): the app's one (the `IDates` service)
+in a game and in the UI panel, the wall clock unless `time.date` pinned it
+([Automation.md](Automation.md#commands)). The modifier stays awake but rebuilds its text only when what it
+shows changes: once a day, or once a second when `Format` shows the time. An idle menu rebuilds nothing. In
+the UI panel, an edited `Format` shows at once; the preview is not ticked, so a clock in it moves only while
+**Play** runs.
 
 ## Layout
 
