@@ -870,53 +870,6 @@ namespace Opaax
         }
     }
 
-    TUniquePtr<IFramebuffer> Engine::CreateFramebuffer(const FramebufferSpec& InSpec)
-    {
-        if (m_RendererManager == nullptr)
-        {
-            OPAAX_ENGINE_LOG(Error, "Engine::CreateFramebuffer before Startup — no renderer; none created.");
-            return nullptr;
-        }
-
-        return m_RendererManager->CreateFramebuffer(InSpec);
-    }
-
-    TUniquePtr<ITexture2D> Engine::CreateTexture(const TextureDesc& InDesc, const void* InPixels)
-    {
-        if (m_RendererManager == nullptr)
-        {
-            OPAAX_ENGINE_LOG(Error, "Engine::CreateTexture before Startup — no renderer; none created.");
-            return nullptr;
-        }
-
-        return m_RendererManager->CreateTexture(InDesc, InPixels);
-    }
-
-    TUniquePtr<IFramebuffer> Engine::CreateTextureTarget(ITexture2D& InTexture)
-    {
-        if (m_RendererManager == nullptr)
-        {
-            OPAAX_ENGINE_LOG(Error, "Engine::CreateTextureTarget before Startup — no renderer; none created.");
-            return nullptr;
-        }
-
-        return m_RendererManager->CreateTextureTarget(InTexture);
-    }
-
-    Uint32 Engine::PaintTexture(const RuntimeTexture& InTarget, const TDynArray<PaintStamp>& InStamps, const EPaintMode InMode)
-    {
-        return m_RendererManager != nullptr ? m_RendererManager->QueuePaint(InTarget, InStamps, InMode) : 0u;
-    }
-
-    void Engine::ClearTexture(const RuntimeTexture& InTarget, const TextureRegion& InRegion,
-                              const Vector4F& InPremultipliedColor)
-    {
-        if (m_RendererManager != nullptr)
-        {
-            m_RendererManager->QueueClear(InTarget, InRegion, InPremultipliedColor);
-        }
-    }
-    
     // =========================================================================
     // Getters
     // =========================================================================

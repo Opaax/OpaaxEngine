@@ -5,6 +5,7 @@
 #include "Application/Services/IPaths.h"
 #include "Core/Maths/Maths.h"
 #include "Object/ObjectPtr.h"
+#include "Renderer/RenderResources.h"
 #include "Renderer/Textures/Texture2D.h"
 #include "Renderer/Textures/TexturePaint.h"
 #include "RHI/BlendState.h"
@@ -74,7 +75,8 @@ namespace Opaax
             return false;
         }
 
-        const Uint32 lDropped = OpaaxApplication::GetAppService<IEngine>().PaintTexture(*this, InStamps, InMode);
+        const Uint32 lDropped = RenderResources::Paint(OpaaxApplication::GetAppService<IEngine>().GetRenderer(), *this,
+                                                      InStamps, InMode);
         if (lDropped > 0)
         {
             OPAAX_LOG(LogTexture2D, Warn, "'{}': {} of {} stamps draw nothing (a size not above 0, or not a number) "
@@ -108,7 +110,8 @@ namespace Opaax
         // The texture holds premultiplied colour.
         const Vector4F lColor{ Maths::Clamp(InColor.r, 0.f, 1.f), Maths::Clamp(InColor.g, 0.f, 1.f),
                                Maths::Clamp(InColor.b, 0.f, 1.f), Maths::Clamp(InColor.a, 0.f, 1.f) };
-        OpaaxApplication::GetAppService<IEngine>().ClearTexture(*this, *lInside, Premultiply(lColor));
+        RenderResources::Clear(OpaaxApplication::GetAppService<IEngine>().GetRenderer(), *this, *lInside,
+                               Premultiply(lColor));
         return true;
     }
 

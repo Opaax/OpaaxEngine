@@ -31,6 +31,7 @@
 
 #include "Core/Maths/Bounds2D.h"
 #include "Renderer/CameraView.h"            // ScreenToWorld
+#include "Renderer/RenderResources.h"
 
 #include "World/Entity/Entity.h"
 #include "World/Entity/EntityQuery.h"     // the outline's box
@@ -60,7 +61,8 @@ namespace Opaax::Editor
         });
 
         // The engine's device creates the FBO; the panel owns it.
-        m_Framebuffer = m_Context.Engine.CreateFramebuffer(FramebufferSpec{ m_viewportSize.x, m_viewportSize.y });
+        m_Framebuffer = RenderResources::CreateFramebuffer(m_Context.Engine.GetRenderer(),
+                                                           FramebufferSpec{ m_viewportSize.x, m_viewportSize.y });
 
         if (m_Framebuffer == nullptr)
         {

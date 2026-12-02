@@ -18,6 +18,9 @@ description: Change the Opaax 2D renderer - sprites, batching, lights, shadows, 
   ambient occlusion, bloom, tonemap, FXAA), `Post/SceneTargetPlan` (`PlanSceneTarget`: whether a world
   view goes through a scene target, its size, format, samples), `Post/RenderTargetCache` (targets kept
   per size, none recreated in a steady frame).
+- `Renderer/RenderResources.h`: GPU resources made outside the renderer (framebuffers, textures, paint
+  targets) and paint queued, each call given the renderer (`IEngine::GetRenderer`, null without a
+  device). Not on `IEngine`: the engine only hands out the renderer.
 - `Engine/Assets/Shaders/`: `Sprite`, `Shadow2D`, `AmbientOcclusion2D`, `Bloom2D`, `Tonemap` (also the
   copy of an unlit scene target), `FXAA`, and `SpriteMaterial` (the template of a game's sprite shader).
 - TestWorld: `Levels/Lighting`, `Levels/Filtering`, `Levels/AntiAliasing`, `Levels/AntiAliasingLit`,

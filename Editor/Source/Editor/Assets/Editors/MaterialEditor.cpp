@@ -20,6 +20,7 @@
 #include "Renderer/Components/SpriteComponent.h"
 #include "Renderer/Materials/Material2D.h"
 #include "Renderer/RendererInfo.h"
+#include "Renderer/RenderResources.h"
 #include "Renderer/RenderTarget.hpp"        // OffscreenRenderTarget
 #include "Renderer/Textures/Texture2D.h"
 #include "RHI/Framebuffer.h"
@@ -164,7 +165,8 @@ namespace Opaax::Editor
         const Uint32 lHeight = static_cast<Uint32>(PREVIEW_HEIGHT);
         if (m_Framebuffer == nullptr)
         {
-            m_Framebuffer = m_Context.Engine.CreateFramebuffer(FramebufferSpec{ m_WantedWidth, lHeight });
+            m_Framebuffer = RenderResources::CreateFramebuffer(m_Context.Engine.GetRenderer(),
+                                                               FramebufferSpec{ m_WantedWidth, lHeight });
             if (m_Framebuffer == nullptr) { return; }
 
             m_RenderTarget  = MakeUnique<OffscreenRenderTarget>(m_Framebuffer.get());

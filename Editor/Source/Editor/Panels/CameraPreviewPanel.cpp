@@ -14,6 +14,7 @@
 #include "RHI/Framebuffer.h"                // IFramebuffer + FramebufferSpec
 
 #include "Renderer/Camera/CameraComponent.h"
+#include "Renderer/RenderResources.h"
 #include "World/Components/TransformComponent.h"
 #include "World/Entity/Entity.h"
 #include "World/World.h"
@@ -33,7 +34,8 @@ namespace Opaax::Editor
     void CameraPreviewPanel::Startup()
     {
         // The engine's device creates the FBO; the panel owns it.
-        m_Framebuffer = m_Context.Engine.CreateFramebuffer(FramebufferSpec{ m_Size.x, m_Size.y });
+        m_Framebuffer = RenderResources::CreateFramebuffer(m_Context.Engine.GetRenderer(),
+                                                           FramebufferSpec{ m_Size.x, m_Size.y });
 
         if (m_Framebuffer == nullptr)
         {
