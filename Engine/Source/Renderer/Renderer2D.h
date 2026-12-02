@@ -8,6 +8,7 @@
 
 #include "Core/Maths/Bounds2D.h"
 #include "Renderer/Materials/MaterialBlock.h"
+#include "Renderer/QuadCorners.h"
 #include "Renderer/RenderLayer.h"
 #include "Renderer/UVBounds.h"
 #include "RHI/Pipeline.h"   // EBlendMode
@@ -214,6 +215,24 @@ namespace Opaax
                         const QuadMaterial& InMaterial = {});
 
         /**
+         * Draws a textured quad from its four world corners: a piece of a sliced or tiled sprite.
+         * Pieces that share corners share their edges exactly, at any rotation.
+         * @param InRotationRad The sprite's rotation, which its normals turn by
+         * Other parameters as DrawSprite.
+         */
+        void DrawSpritePiece(const QuadCorners&  InCorners,
+                             ITexture2D&         InTexture,
+                             const Vector4F&     InTint,
+                             float               InRotationRad,
+                             ERenderLayer        InLayer,
+                             Int16               InOrderInLayer,
+                             const Vector2F&     InUVMin,
+                             const Vector2F&     InUVMax,
+                             const QuadLighting& InLighting = {},
+                             const Vector4F&     InUVFrame  = WHOLE_TEXTURE_UV,
+                             const QuadMaterial& InMaterial = {});
+
+        /**
          * Draws a hollow quad: a border of InThickness, empty inside. Untextured.
          * @param InPosition Centre (Y-up world space)
          * @param InSize Full width and height, border included
@@ -295,6 +314,21 @@ namespace Opaax
                           const QuadLighting& InLighting = {},
                           const Vector4F& InUVFrame   = WHOLE_TEXTURE_UV,
                           const QuadMaterial& InMaterial = {});
+
+        /** Writes a quad's four vertices from its corners, and its sort key. InRotationCS turns its normals. */
+        void   SubmitCorners(const QuadCorners&  InCorners,
+                             const Vector4F&     InColor,
+                             const Vector2F&     InRotationCS,
+                             ERenderLayer        InLayer,
+                             Int16               InOrderInLayer,
+                             Uint32              InTexId,
+                             const Vector2F&     InUVMin,
+                             const Vector2F&     InUVMax,
+                             const Vector2F&     InInnerHalf,
+                             const QuadMask&     InMask,
+                             const QuadLighting& InLighting,
+                             const Vector4F&     InUVFrame,
+                             const QuadMaterial& InMaterial);
 
         /**
          * InTexture's id for this pass (existing or new).

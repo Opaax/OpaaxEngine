@@ -749,13 +749,10 @@ namespace Opaax
                 // Its silhouette: the sprite's alpha, or the whole quad.
                 if (const SpriteComponent* lSprite = lEntity.TryGet<SpriteComponent>())
                 {
-                    ITexture2D*  lTexture = nullptr;
-                    SpriteUVRect lUV;
-                    if (lSprite->bVisible && ResolveSpriteDraw(*lSprite, lTexture, lUV))
+                    ResolvedSpriteImage lImage;
+                    if (lSprite->bVisible && ResolveSpriteDraw(*lSprite, lImage))
                     {
-                        InRenderer.DrawSprite(lPose.Position, lSprite->Size * lPose.Scale, *lTexture, lSprite->Color,
-                                              lRotation, lSprite->Layer, lSprite->OrderInLayer, lUV.UVMin, lUV.UVMax,
-                                              QuadMask{}, QuadLighting{}, MakeUVBounds(lUV.UVMin, lUV.UVMax));
+                        DrawSpriteAt(InRenderer, *lSprite, lImage, lPose, QuadLighting{}, QuadMaterial{});
                         ++lDrawn;
                     }
                 }
@@ -921,10 +918,8 @@ namespace Opaax
                     return;
                 }
 
-                ITexture2D*  lTexture = nullptr;
-                SpriteUVRect lUV;
-
-                if (!ResolveSpriteDraw(InSprite, lTexture, lUV))
+                ResolvedSpriteImage lImage;
+                if (!ResolveSpriteDraw(InSprite, lImage))
                 {
                     return;
                 }
@@ -934,12 +929,41 @@ namespace Opaax
                 ResolvedMaterial lMaterial         = ResolveMaterial(InSprite.Material, InWorld);
                 lMaterial.Lighting.bReceiveShadows = ReceivesShadows(InWorld, InEntity);
 
-                InRenderer.DrawSprite(lPose.Position, InSprite.Size * lPose.Scale, *lTexture, InSprite.Color,
-                                      Maths::DegreesToRadians(lPose.RotationDeg),
-                                      InSprite.Layer, InSprite.OrderInLayer,
-                                      lUV.UVMin, lUV.UVMax, QuadMask{}, lMaterial.Lighting,
-                                      MakeUVBounds(lUV.UVMin, lUV.UVMax), lMaterial.Shading);
+                DrawSpriteAt(InRenderer, InSprite, lImage, lPose, lMaterial.Lighting, lMaterial.Shading);
             });
+    }
+
+    void RendererManager::DrawSpriteAt(Renderer2D& InRenderer, const SpriteComponent& InSprite,
+                                       const ResolvedSpriteImage& InImage, const DisplayPose& InPose,
+                                       const QuadLighting& InLighting, const QuadMaterial& InMaterial)
+    {
+        const float    lRotation = Maths::DegreesToRadians(InPose.RotationDeg);
+        const Vector4F lUVFrame  = MakeUVBounds(InImage.UVMin, InImage.UVMax);
+
+        SpritePiecesInfo lInfo;
+        if (InSprite.DrawMode != ESpriteDrawMode::Simple)
+        {
+            m_SpritePieces.clear();
+            lInfo = BuildSpritePieces(InSprite, InImage.Pixels, InImage.FrameBorder, m_SpritePieces);
+        }
+
+        if (lInfo.Mode == ESpriteDrawMode::Simple)
+        {
+            InRenderer.DrawSprite(InPose.Position, InSprite.Size * InPose.Scale, *InImage.Texture, InSprite.Color,
+                                  lRotation, InSprite.Layer, InSprite.OrderInLayer, InImage.UVMin, InImage.UVMax,
+                                  QuadMask{}, InLighting, lUVFrame, InMaterial);
+            return;
+        }
+
+        MapSliceUVsInto(m_SpritePieces, InImage.UVMin, InImage.UVMax);
+        const SpritePlacement lPlacement = SpritePlacement::Make(InPose.Position, lRotation, InPose.Scale);
+
+        for (const SliceQuad& lPiece : m_SpritePieces)
+        {
+            InRenderer.DrawSpritePiece(PlaceSpritePiece(lPiece, lPlacement), *InImage.Texture, InSprite.Color, lRotation,
+                                       InSprite.Layer, InSprite.OrderInLayer, lPiece.UVMin, lPiece.UVMax,
+                                       InLighting, lUVFrame, InMaterial);
+        }
     }
 
     void RendererManager::DrawWorldTexts(World& InWorld, Renderer2D& InRenderer)
@@ -974,7 +998,8 @@ namespace Opaax
     }
 
     bool RendererManager::ResolveImage(const TAssetRef<Texture2D>& InTexture, const TAssetRef<SpriteSheet>& InSheet,
-                                       const Int32 InFrame, ITexture2D*& OutTexture, SpriteUVRect& OutUV)
+                                       const Int32 InFrame, ITexture2D*& OutTexture, SpriteUVRect& OutUV,
+                                       const SpriteFrame** OutFrame)
     {
         // A sheet wins over a texture. No image at all draws nothing.
         const SpriteSheet* lSheet = ResolveSheet(InSheet);
@@ -1015,12 +1040,53 @@ namespace Opaax
 
         OutUV = MakeFrameUV(*lFrame, OutTexture->GetWidth(), OutTexture->GetHeight());
 
+        if (OutFrame != nullptr)
+        {
+            *OutFrame = lFrame;
+        }
+
         return true;
     }
 
-    bool RendererManager::ResolveSpriteDraw(const SpriteComponent& InSprite, ITexture2D*& OutTexture, SpriteUVRect& OutUV)
+    bool RendererManager::ResolveSpriteDraw(const SpriteComponent& InSprite, ResolvedSpriteImage& OutImage)
     {
-        return ResolveImage(InSprite.Texture, InSprite.Sheet, InSprite.Frame, OutTexture, OutUV);
+        SpriteUVRect       lUV;
+        const SpriteFrame* lFrame = nullptr;
+        if (!ResolveImage(InSprite.Texture, InSprite.Sheet, InSprite.Frame, OutImage.Texture, lUV, &lFrame))
+        {
+            return false;
+        }
+
+        OutImage.UVMin = lUV.UVMin;
+        OutImage.UVMax = lUV.UVMax;
+
+        // A frame without a size draws the whole texture.
+        if (lFrame != nullptr && lFrame->Size.x > 0.f && lFrame->Size.y > 0.f)
+        {
+            OutImage.Pixels      = lFrame->Size;
+            OutImage.FrameBorder = lFrame->Border;
+        }
+        else
+        {
+            OutImage.Pixels      = { static_cast<float>(OutImage.Texture->GetWidth()),
+                                     static_cast<float>(OutImage.Texture->GetHeight()) };
+            OutImage.FrameBorder = Margin{};
+        }
+
+        return true;
+    }
+
+    bool RendererManager::DescribeSprite(const SpriteComponent& InSprite, SpritePiecesInfo& OutInfo)
+    {
+        ResolvedSpriteImage lImage;
+        if (!ResolveSpriteDraw(InSprite, lImage))
+        {
+            return false;
+        }
+
+        TDynArray<SliceQuad> lPieces;
+        OutInfo = BuildSpritePieces(InSprite, lImage.Pixels, lImage.FrameBorder, lPieces);
+        return true;
     }
 
     // =========================================================================

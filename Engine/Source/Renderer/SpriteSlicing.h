@@ -4,6 +4,7 @@
 #include "Core/Maths/Margin.h"
 #include "Core/Maths/MathTypes.h"
 #include "Renderer/Components/SpriteDrawMode.h"
+#include "Renderer/QuadCorners.h"
 #include "Renderer/Textures/SliceGeometry.h"
 
 namespace Opaax
@@ -45,6 +46,8 @@ namespace Opaax
         /** The mode drawn: Simple when the sprite asks for it, or slices without a border, or is stretched. */
         ESpriteDrawMode     Mode         = ESpriteDrawMode::Simple;
         ESpriteBorderSource BorderSource = ESpriteBorderSource::None;
+        /** The image's size in texture pixels (the frame's, or the texture's). */
+        Vector2F            ImagePixels  = { 0.f, 0.f };
         /** The border used, in texture pixels. */
         Margin              Border;
         Uint64              Pieces       = 1;
@@ -71,12 +74,6 @@ namespace Opaax
 
         /** The placement for a pose; a zero rotation keeps Cos 1 and Sin 0 exactly. */
         static SpritePlacement Make(const Vector2F& InPosition, float InRotationRad, const Vector2F& InScale) noexcept;
-    };
-
-    /** A quad's four corners in world space, counter-clockwise from the bottom left. */
-    struct QuadCorners
-    {
-        Vector2F BL, BR, TR, TL;
     };
 
     /** A point of the sprite's space in the world: Position + R(rotation) * (Scale * point). */

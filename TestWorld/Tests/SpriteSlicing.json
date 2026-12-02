@@ -1,0 +1,152 @@
+[
+    {
+        "id": "play",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/SpriteSlicing.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.5
+        }
+    },
+    {
+        "id": "wide-sliced",
+        "command": "sprite.info",
+        "params": {
+            "entity": "WidePanel"
+        },
+        "expect": {
+            "drawMode": "Sliced",
+            "mode": "Sliced",
+            "imageSize": {
+                "x": 48.0,
+                "y": 48.0
+            },
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9,
+            "stretched": false
+        }
+    },
+    {
+        "id": "tall-sliced",
+        "command": "sprite.info",
+        "params": {
+            "entity": "TallPanel"
+        },
+        "expect": {
+            "drawMode": "Sliced",
+            "mode": "Sliced",
+            "imageSize": {
+                "x": 48.0,
+                "y": 48.0
+            },
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9,
+            "stretched": false
+        }
+    },
+    {
+        "id": "twin-sliced",
+        "command": "sprite.info",
+        "params": {
+            "entity": "SlicedTwin"
+        },
+        "expect": {
+            "drawMode": "Sliced",
+            "mode": "Sliced",
+            "imageSize": {
+                "x": 48.0,
+                "y": 48.0
+            },
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9,
+            "stretched": false
+        }
+    },
+    {
+        "id": "twin-simple",
+        "command": "sprite.info",
+        "params": {
+            "entity": "SimpleTwin"
+        },
+        "expect": {
+            "drawMode": "Simple",
+            "mode": "Simple",
+            "imageSize": {
+                "x": 48.0,
+                "y": 48.0
+            },
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 1,
+            "stretched": false
+        }
+    },
+    {
+        "id": "simple-twin",
+        "command": "frame.sample",
+        "params": {
+            "x": 810,
+            "y": 380,
+            "width": 260,
+            "height": 260
+        }
+    },
+    {
+        "id": "sliced-twin",
+        "command": "frame.sample",
+        "params": {
+            "x": 210,
+            "y": 380,
+            "width": 260,
+            "height": 260
+        },
+        "expect": {
+            "colors": {
+                "$sameAs": "simple-twin"
+            },
+            "mean": {
+                "$sameAs": "simple-twin"
+            },
+            "min": {
+                "$sameAs": "simple-twin"
+            },
+            "max": {
+                "$sameAs": "simple-twin"
+            }
+        }
+    },
+    {
+        "id": "screenshot",
+        "command": "screenshot",
+        "params": {
+            "path": "SpriteSlicing.png"
+        }
+    }
+]

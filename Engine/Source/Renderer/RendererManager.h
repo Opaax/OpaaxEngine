@@ -12,6 +12,7 @@
 #include "Renderer/Materials/Material2D.h"
 #include "Renderer/Materials/MaterialShaderCache.h"
 #include "Renderer/Renderer2D.h"           // QuadLighting
+#include "Renderer/SpriteSlicing.h"
 #include "Renderer/Textures/TexturePaint.h"
 #include "Resources/Asset/AssetHandle.h"
 #include "UI/UIAssetProvider.h"
@@ -41,6 +42,7 @@ namespace Opaax
     class SpriteSheet;
     struct SpriteComponent;
     struct SpriteUVRect;
+    struct SpriteFrame;
     struct WindowResize;
     class FontFace;
     class FontFamily;
@@ -227,7 +229,7 @@ namespace Opaax
          * @return False when there is nothing to draw
          */
         bool ResolveImage(const TAssetRef<Texture2D>& InTexture, const TAssetRef<SpriteSheet>& InSheet, Int32 InFrame,
-                          ITexture2D*& OutTexture, SpriteUVRect& OutUV);
+                          ITexture2D*& OutTexture, SpriteUVRect& OutUV, const SpriteFrame** OutFrame = nullptr);
 
         /**
          * Draws the paint queued since the last frame into its textures, before the frame's views: each
@@ -239,12 +241,29 @@ namespace Opaax
         /** Draws one stamp of a paint pass, InIndex-th of the pass, into InTarget. Skips (warning once) a brush that is missing or is the target. */
         void DrawPaintStamp(Renderer2D& InRenderer, const PaintStamp& InStamp, Uint32 InIndex, const ITexture2D& InTarget);
 
+        /** A sprite's image as drawn: its texture, the frame's UVs, its size in pixels and the frame's border. */
+        struct ResolvedSpriteImage
+        {
+            ITexture2D* Texture = nullptr;
+            Vector2F    UVMin   = { 0.f, 0.f };
+            Vector2F    UVMax   = { 1.f, 1.f };
+            Vector2F    Pixels  = { 0.f, 0.f };
+            Margin      FrameBorder;
+        };
+
         /**
          * What a sprite draws: its texture and the region to sample. A sheet wins over a texture.
          * A missing sheet frame warns once and uses the whole texture.
          * @return False when there is nothing to draw
          */
-        bool ResolveSpriteDraw(const SpriteComponent& InSprite, ITexture2D*& OutTexture, SpriteUVRect& OutUV);
+        bool ResolveSpriteDraw(const SpriteComponent& InSprite, ResolvedSpriteImage& OutImage);
+
+        /**
+         * Draws a sprite at InPose: one quad (Simple, or a slice without a border), else its pieces
+         * from shared corners, each with the frame's UVFrame and the pose's rotation for its normals.
+         */
+        void DrawSpriteAt(Renderer2D& InRenderer, const SpriteComponent& InSprite, const ResolvedSpriteImage& InImage,
+                          const DisplayPose& InPose, const QuadLighting& InLighting, const QuadMaterial& InMaterial);
 
         /**
          * The font face (metrics and atlas) for an asset-relative .ttf path. Loaded once and cached.
@@ -299,6 +318,12 @@ namespace Opaax
 
         /** What the renderer is using now. Not valid if the render core failed to start. */
         RendererInfo GetInfo() const;
+
+        /**
+         * What InSprite draws: the mode in effect, its border and where it comes from, its pieces.
+         * @return False when it has no image to draw
+         */
+        bool DescribeSprite(const SpriteComponent& InSprite, SpritePiecesInfo& OutInfo);
 
         /**
          * Draws the active world into InTarget for this frame only. Submit again every frame.
@@ -546,6 +571,9 @@ namespace Opaax
 
         /** Sheets already warned about for a missing frame. */
         TUnorderedSet<Uint32> m_WarnedFrameRange;
+
+        /** A sliced sprite's pieces, reused from sprite to sprite. */
+        TDynArray<SliceQuad> m_SpritePieces;
 
         /** Runtime texture paths warned about while missing; forgotten once found, to warn again if released. */
         TUnorderedSet<Uint32> m_WarnedRuntimeTextures;

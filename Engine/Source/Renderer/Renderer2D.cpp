@@ -574,6 +574,26 @@ namespace Opaax
                    InMaterial);
     }
 
+    void Renderer2D::DrawSpritePiece(const QuadCorners&  InCorners,
+                                     ITexture2D&         InTexture,
+                                     const Vector4F&     InTint,
+                                     float               InRotationRad,
+                                     ERenderLayer        InLayer,
+                                     Int16               InOrderInLayer,
+                                     const Vector2F&     InUVMin,
+                                     const Vector2F&     InUVMax,
+                                     const QuadLighting& InLighting,
+                                     const Vector4F&     InUVFrame,
+                                     const QuadMaterial& InMaterial)
+    {
+        const Vector2F lRotationCS = (InRotationRad == 0.f)
+                                         ? Vector2F{ 1.f, 0.f }
+                                         : Vector2F{ Maths::Cos(InRotationRad), Maths::Sin(InRotationRad) };
+
+        SubmitCorners(InCorners, InTint, lRotationCS, InLayer, InOrderInLayer, GetTextureId(InTexture), InUVMin, InUVMax,
+                      { 0.f, 0.f }, QuadMask{}, InLighting, InUVFrame, InMaterial);
+    }
+
     namespace
     {
         bool SameBlock(const MaterialBlock& InA, const MaterialBlock& InB) noexcept
@@ -751,27 +771,46 @@ namespace Opaax
         const Vector2F lRotationCS = (InRotationRad == 0.f)
                                          ? Vector2F{ 1.f, 0.f }
                                          : Vector2F{ Maths::Cos(InRotationRad), Maths::Sin(InRotationRad) };
-        // w: 0 unlit, 1 lit, 2 lit but never shadowed.
-        const float    lLitCode = InLighting.bLit ? (InLighting.bReceiveShadows ? 1.f : 2.f) : 0.f;
-        const Vector4F lEmissive{ InLighting.Emissive.x, InLighting.Emissive.y, InLighting.Emissive.z, lLitCode };
 
-        Vector2F lBL, lBR, lTR, lTL;
+        QuadCorners lCorners;
         if (InRotationRad == 0.f)
         {
-            lBL = { InPosition.x - lHalfW, InPosition.y - lHalfH };
-            lBR = { InPosition.x + lHalfW, InPosition.y - lHalfH };
-            lTR = { InPosition.x + lHalfW, InPosition.y + lHalfH };
-            lTL = { InPosition.x - lHalfW, InPosition.y + lHalfH };
+            lCorners.BL = { InPosition.x - lHalfW, InPosition.y - lHalfH };
+            lCorners.BR = { InPosition.x + lHalfW, InPosition.y - lHalfH };
+            lCorners.TR = { InPosition.x + lHalfW, InPosition.y + lHalfH };
+            lCorners.TL = { InPosition.x - lHalfW, InPosition.y + lHalfH };
         }
         else
         {
-            const float lCos = Maths::Cos(InRotationRad);
-            const float lSin = Maths::Sin(InRotationRad);
-            lBL = RotateOffset(InPosition, lCos, lSin, -lHalfW, -lHalfH);
-            lBR = RotateOffset(InPosition, lCos, lSin, +lHalfW, -lHalfH);
-            lTR = RotateOffset(InPosition, lCos, lSin, +lHalfW, +lHalfH);
-            lTL = RotateOffset(InPosition, lCos, lSin, -lHalfW, +lHalfH);
+            const float lCos = lRotationCS.x;
+            const float lSin = lRotationCS.y;
+            lCorners.BL = RotateOffset(InPosition, lCos, lSin, -lHalfW, -lHalfH);
+            lCorners.BR = RotateOffset(InPosition, lCos, lSin, +lHalfW, -lHalfH);
+            lCorners.TR = RotateOffset(InPosition, lCos, lSin, +lHalfW, +lHalfH);
+            lCorners.TL = RotateOffset(InPosition, lCos, lSin, -lHalfW, +lHalfH);
         }
+
+        SubmitCorners(lCorners, InColor, lRotationCS, InLayer, InOrderInLayer, InTexId, InUVMin, InUVMax,
+                      InInnerHalf, InMask, InLighting, InUVFrame, InMaterial);
+    }
+
+    void Renderer2D::SubmitCorners(const QuadCorners&  InCorners,
+                                   const Vector4F&     InColor,
+                                   const Vector2F&     InRotationCS,
+                                   ERenderLayer        InLayer,
+                                   Int16               InOrderInLayer,
+                                   Uint32              InTexId,
+                                   const Vector2F&     InUVMin,
+                                   const Vector2F&     InUVMax,
+                                   const Vector2F&     InInnerHalf,
+                                   const QuadMask&     InMask,
+                                   const QuadLighting& InLighting,
+                                   const Vector4F&     InUVFrame,
+                                   const QuadMaterial& InMaterial)
+    {
+        // w: 0 unlit, 1 lit, 2 lit but never shadowed.
+        const float    lLitCode = InLighting.bLit ? (InLighting.bReceiveShadows ? 1.f : 2.f) : 0.f;
+        const Vector4F lEmissive{ InLighting.Emissive.x, InLighting.Emissive.y, InLighting.Emissive.z, lLitCode };
 
         // The mask rect in the same space as the corners; outside 0..1 the fragment is discarded.
         const bool     lMasked  = InMask.IsActive();
@@ -786,13 +825,13 @@ namespace Opaax
 
             m_Data->PassVertices.emplace_back(
                 QuadVertex{ { InCorner.x, InCorner.y, 0.f }, InColor, InUV, 0.f, InInnerHalf, lMaskUV, -1.f,
-                            -1.f, lEmissive, lRotationCS, InUVFrame });
+                            -1.f, lEmissive, InRotationCS, InUVFrame });
         };
 
-        lPush(lBL, { InUVMin.x, InUVMin.y });
-        lPush(lBR, { InUVMax.x, InUVMin.y });
-        lPush(lTR, { InUVMax.x, InUVMax.y });
-        lPush(lTL, { InUVMin.x, InUVMax.y });
+        lPush(InCorners.BL, { InUVMin.x, InUVMin.y });
+        lPush(InCorners.BR, { InUVMax.x, InUVMin.y });
+        lPush(InCorners.TR, { InUVMax.x, InUVMax.y });
+        lPush(InCorners.TL, { InUVMin.x, InUVMax.y });
 
         // The material and the texture are part of the sort key, so equal-order quads group by them
         // (fewer draw calls). A shader that did not compile draws with the engine's.
