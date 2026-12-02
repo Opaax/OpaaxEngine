@@ -13,12 +13,18 @@ namespace Opaax
     //   or repeat its edges and centre. Shared by UI images and world sprites. Pure functions.
     // =============================================================================
 
-    /** One piece of a sliced rect: where it is and which part of the image (0..1) it shows. */
+    /**
+     * One piece of a sliced rect: where it is and which part of the image (0..1) it shows. Kept as
+     * corners so neighbouring pieces share their edge values exactly.
+     */
     struct SliceQuad
     {
-        Bounds2D Bounds;
+        Vector2F Min   = { 0.f, 0.f };
+        Vector2F Max   = { 0.f, 0.f };
         Vector2F UVMin = { 0.f, 0.f };
         Vector2F UVMax = { 1.f, 1.f };
+
+        Bounds2D Bounds() const noexcept { return Bounds2D::FromMinMax(Min, Max); }
     };
 
     /**

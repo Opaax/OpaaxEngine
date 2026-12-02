@@ -1,7 +1,10 @@
 // Suite: world sprites drawn sliced or tiled (SpriteComponent's DrawMode, Border, BorderScale).
+#include "Core/Maths/Maths.h"
+
 #include <doctest.h>
 
 #include "Renderer/Components/SpriteComponent.h"
+#include "Renderer/SpriteSlicing.h"
 
 using namespace Opaax;
 
@@ -37,4 +40,160 @@ TEST_CASE("SpriteComponent: a Sliced sprite is saved by its label and loads back
     CHECK(lLoaded.BorderScale == doctest::Approx(2.f));
     CHECK(lLoaded.Border.Left == doctest::Approx(8.f));
     CHECK(lLoaded.Border.Top == doctest::Approx(4.f));
+}
+
+// =============================================================================
+// Pieces in the sprite's space
+// =============================================================================
+
+namespace
+{
+    Margin Uniform(const float InAll) { return Margin{ InAll, InAll, InAll, InAll }; }
+
+    SpriteComponent SlicedSprite(const Vector2F& InSize, const float InBorderScale)
+    {
+        SpriteComponent lSprite;
+        lSprite.DrawMode    = ESpriteDrawMode::Sliced;
+        lSprite.Size        = InSize;
+        lSprite.BorderScale = InBorderScale;
+        return lSprite;
+    }
+
+    void CheckPoint(const Vector2F& InA, const Vector2F& InB)
+    {
+        CHECK(InA.x == doctest::Approx(InB.x));
+        CHECK(InA.y == doctest::Approx(InB.y));
+    }
+
+    bool SamePoint(const Vector2F& InA, const Vector2F& InB) { return InA.x == InB.x && InA.y == InB.y; }
+}
+
+TEST_CASE("SpriteSlicing: a Sliced sprite is nine pieces centred on 0, corners border x BorderScale")
+{
+    const SpriteComponent lSprite = SlicedSprite({ 200.f, 100.f }, 2.f);
+
+    TDynArray<SliceQuad> lPieces;
+    const SpritePiecesInfo lInfo = BuildSpritePieces(lSprite, { 48.f, 48.f }, Uniform(16.f), lPieces);
+
+    CHECK(lInfo.Mode == ESpriteDrawMode::Sliced);
+    CHECK(lInfo.BorderSource == ESpriteBorderSource::Frame);
+    CHECK(lInfo.Pieces == 9);
+    CHECK_FALSE(lInfo.bStretched);
+    REQUIRE(lPieces.size() == 9);
+
+    // Rows bottom to top, columns left to right.
+    CheckPoint(lPieces[0].Min, { -100.f, -50.f });
+    CheckPoint(lPieces[0].Max, { -68.f, -18.f });
+    CheckPoint(lPieces[8].Min, { 68.f, 18.f });
+    CheckPoint(lPieces[8].Max, { 100.f, 50.f });
+    CheckPoint(lPieces[4].UVMin, { 1.f / 3.f, 1.f / 3.f });
+}
+
+TEST_CASE("SpriteSlicing: the sprite's own Border wins over the frame's")
+{
+    SpriteComponent lSprite = SlicedSprite({ 200.f, 100.f }, 1.f);
+    lSprite.Border          = Uniform(8.f);
+
+    TDynArray<SliceQuad> lPieces;
+    const SpritePiecesInfo lInfo = BuildSpritePieces(lSprite, { 48.f, 48.f }, Uniform(16.f), lPieces);
+
+    CHECK(lInfo.BorderSource == ESpriteBorderSource::Sprite);
+    CHECK(lInfo.Border.Left == doctest::Approx(8.f));
+    REQUIRE(lPieces.size() == 9);
+    CheckPoint(lPieces[0].Max, { -92.f, -42.f });
+}
+
+TEST_CASE("SpriteSlicing: Simple, or Sliced without a border, is one piece over the whole sprite")
+{
+    TDynArray<SliceQuad> lPieces;
+    const SpritePiecesInfo lNoBorder = BuildSpritePieces(SlicedSprite({ 64.f, 32.f }, 1.f), { 48.f, 48.f }, Margin{}, lPieces);
+
+    CHECK(lNoBorder.Mode == ESpriteDrawMode::Simple);
+    CHECK(lNoBorder.BorderSource == ESpriteBorderSource::None);
+    REQUIRE(lPieces.size() == 1);
+    CheckPoint(lPieces[0].Min, { -32.f, -16.f });
+    CheckPoint(lPieces[0].UVMax, { 1.f, 1.f });
+
+    SpriteComponent lSimple;
+    lSimple.Size = { 64.f, 32.f };
+    lPieces.clear();
+    const SpritePiecesInfo lSimpleInfo = BuildSpritePieces(lSimple, { 48.f, 48.f }, Uniform(16.f), lPieces);
+
+    CHECK(lSimpleInfo.Mode == ESpriteDrawMode::Simple);
+    CHECK(lSimpleInfo.BorderSource == ESpriteBorderSource::Frame);   // known, not used
+    CHECK(lPieces.size() == 1);
+}
+
+// =============================================================================
+// Placement in the world
+// =============================================================================
+
+TEST_CASE("SpriteSlicing: a point is scaled, then rotated, then moved")
+{
+    const SpritePlacement lTurned = SpritePlacement::Make({ 100.f, 50.f }, Maths::DegreesToRadians(90.f), { 1.f, 1.f });
+    CheckPoint(PlaceSpritePoint({ 10.f, 0.f }, lTurned), { 100.f, 60.f });
+
+    const SpritePlacement lSquashed = SpritePlacement::Make({ 0.f, 0.f }, 0.f, { 2.f, 0.5f });
+    CheckPoint(PlaceSpritePoint({ 10.f, 10.f }, lSquashed), { 20.f, 5.f });
+
+    const SpritePlacement lMirrored = SpritePlacement::Make({ 0.f, 0.f }, 0.f, { -1.f, 1.f });
+    CheckPoint(PlaceSpritePoint({ 10.f, 4.f }, lMirrored), { -10.f, 4.f });
+}
+
+TEST_CASE("SpriteSlicing: neighbouring pieces of a rotated, scaled sprite share their corners exactly")
+{
+    TDynArray<SliceQuad> lPieces;
+    BuildSpritePieces(SlicedSprite({ 210.f, 97.f }, 1.3f), { 48.f, 48.f }, Uniform(16.f), lPieces);
+    REQUIRE(lPieces.size() == 9);
+
+    const SpritePlacement lPlacement = SpritePlacement::Make({ 13.7f, -4.1f }, Maths::DegreesToRadians(33.f), { 1.7f, -0.6f });
+
+    for (Uint64 lRow = 0; lRow < 3; ++lRow)
+    {
+        for (Uint64 lColumn = 0; lColumn < 3; ++lColumn)
+        {
+            const QuadCorners lHere = PlaceSpritePiece(lPieces[lRow * 3 + lColumn], lPlacement);
+
+            if (lColumn < 2)
+            {
+                const QuadCorners lRight = PlaceSpritePiece(lPieces[lRow * 3 + lColumn + 1], lPlacement);
+                CHECK(SamePoint(lHere.BR, lRight.BL));
+                CHECK(SamePoint(lHere.TR, lRight.TL));
+            }
+
+            if (lRow < 2)
+            {
+                const QuadCorners lAbove = PlaceSpritePiece(lPieces[(lRow + 1) * 3 + lColumn], lPlacement);
+                CHECK(SamePoint(lHere.TL, lAbove.BL));
+                CHECK(SamePoint(lHere.TR, lAbove.BR));
+            }
+        }
+    }
+}
+
+TEST_CASE("SpriteSlicing: the whole sprite's corners are a plain sprite's")
+{
+    const Vector2F lSize{ 120.f, 40.f };
+    const Vector2F lScale{ 1.5f, 2.f };
+    const Vector2F lPosition{ 30.f, -20.f };
+    const float    lRotation = Maths::DegreesToRadians(30.f);
+
+    SliceQuad lWhole;
+    lWhole.Min = lSize * -0.5f;
+    lWhole.Max = lSize * 0.5f;
+    const QuadCorners lCorners = PlaceSpritePiece(lWhole, SpritePlacement::Make(lPosition, lRotation, lScale));
+
+    // Renderer2D's plain quad: half of Size * Scale, rotated around the centre.
+    const float    lCos  = Maths::Cos(lRotation);
+    const float    lSin  = Maths::Sin(lRotation);
+    const Vector2F lHalf = lSize * lScale * 0.5f;
+    const auto lPlain = [&](const float InX, const float InY) -> Vector2F
+    {
+        return { lPosition.x + lCos * InX - lSin * InY, lPosition.y + lSin * InX + lCos * InY };
+    };
+
+    CheckPoint(lCorners.BL, lPlain(-lHalf.x, -lHalf.y));
+    CheckPoint(lCorners.BR, lPlain(+lHalf.x, -lHalf.y));
+    CheckPoint(lCorners.TR, lPlain(+lHalf.x, +lHalf.y));
+    CheckPoint(lCorners.TL, lPlain(-lHalf.x, +lHalf.y));
 }

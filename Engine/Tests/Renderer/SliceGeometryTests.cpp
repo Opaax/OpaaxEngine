@@ -16,7 +16,7 @@ namespace
     {
         for (const SliceQuad& lQuad : InQuads)
         {
-            const Vector2F lMin = lQuad.Bounds.Min();
+            const Vector2F lMin = lQuad.Min;
             if (Maths::Abs(lMin.x - InMin.x) < 0.01f && Maths::Abs(lMin.y - InMin.y) < 0.01f)
             {
                 return &lQuad;
@@ -38,13 +38,13 @@ TEST_CASE("SliceGeometry: a 16px border makes nine pieces whose corners keep bor
 
     const SliceQuad* lBottomLeft = PieceAt(lQuads, { -200.f, -100.f });
     REQUIRE(lBottomLeft != nullptr);
-    CHECK(lBottomLeft->Bounds.Size().x == doctest::Approx(32.f));
-    CHECK(lBottomLeft->Bounds.Size().y == doctest::Approx(32.f));
+    CHECK(lBottomLeft->Bounds().Size().x == doctest::Approx(32.f));
+    CHECK(lBottomLeft->Bounds().Size().y == doctest::Approx(32.f));
     CHECK(lBottomLeft->UVMax.x == doctest::Approx(0.25f));
 
     const SliceQuad* lCentre = PieceAt(lQuads, { -168.f, -68.f });
     REQUIRE(lCentre != nullptr);
-    CHECK(lCentre->Bounds.Size().x == doctest::Approx(336.f));
+    CHECK(lCentre->Bounds().Size().x == doctest::Approx(336.f));
     CHECK(lCentre->UVMin.x == doctest::Approx(0.25f));
     CHECK(lCentre->UVMax.x == doctest::Approx(0.75f));
 }

@@ -122,7 +122,9 @@ namespace Opaax
     {
         if (InSourcePixels.x <= 0.f || InSourcePixels.y <= 0.f)
         {
-            OutQuads.emplace_back().Bounds = InRect;
+            SliceQuad& lWhole = OutQuads.emplace_back();
+            lWhole.Min = InRect.Min();
+            lWhole.Max = InRect.Max();
             return true;
         }
 
@@ -162,7 +164,8 @@ namespace Opaax
             for (const SliceSpan& lColumn : lColumns)
             {
                 SliceQuad& lQuad = OutQuads.emplace_back();
-                lQuad.Bounds     = Bounds2D::FromMinMax({ lColumn.From, lRow.From }, { lColumn.To, lRow.To });
+                lQuad.Min        = { lColumn.From, lRow.From };
+                lQuad.Max        = { lColumn.To, lRow.To };
                 lQuad.UVMin      = { lColumn.UVFrom, lRow.UVFrom };
                 lQuad.UVMax      = { lColumn.UVTo, lRow.UVTo };
             }
