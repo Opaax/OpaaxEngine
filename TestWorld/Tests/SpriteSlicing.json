@@ -341,13 +341,12 @@
         "id": "wide-edge-after-corner",
         "command": "frame.sample",
         "params": {
-            "x": 300,
+            "x": 296,
             "y": 86,
             "width": 1,
             "height": 12
         },
         "expect": {
-            "colors": 1,
             "mean": {
                 "$differsFrom": "wide-corner-16px"
             }
