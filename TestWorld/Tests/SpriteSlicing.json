@@ -13,6 +13,24 @@
         }
     },
     {
+        "id": "animated-first-frame",
+        "command": "sprite.info",
+        "params": {
+            "entity": "AnimatedPanel"
+        },
+        "expect": {
+            "mode": "Sliced",
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9
+        }
+    },
+    {
         "id": "wide-sliced",
         "command": "sprite.info",
         "params": {
@@ -285,6 +303,30 @@
         "command": "screenshot",
         "params": {
             "path": "SpriteSlicing.png"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 2.0
+        }
+    },
+    {
+        "id": "animated-second-frame",
+        "command": "sprite.info",
+        "params": {
+            "entity": "AnimatedPanel"
+        },
+        "expect": {
+            "mode": "Sliced",
+            "border": {
+                "Left": 8.0,
+                "Right": 8.0,
+                "Bottom": 8.0,
+                "Top": 8.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9
         }
     }
 ]

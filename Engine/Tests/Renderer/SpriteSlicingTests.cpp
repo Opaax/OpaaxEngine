@@ -3,8 +3,10 @@
 
 #include <doctest.h>
 
+#include "Animation/Assets/AnimationClip.h"
 #include "Renderer/Components/SpriteComponent.h"
 #include "Renderer/SpriteSlicing.h"
+#include "Renderer/Textures/SpriteSheet.h"
 
 using namespace Opaax;
 
@@ -266,4 +268,56 @@ TEST_CASE("SpriteSlicing: a TileFit sprite draws whole tiles; its label round-tr
     const nlohmann::json lSaved = lSprite;
     CHECK(lSaved.at("DrawMode") == "TileFit");
     CHECK(lSaved.get<SpriteComponent>().DrawMode == ESpriteDrawMode::TileFit);
+}
+
+// =============================================================================
+// Animated sliced sprites
+// =============================================================================
+
+namespace
+{
+    SpriteFrame BorderedFrame(const char* InName, const float InX, const float InBorder)
+    {
+        SpriteFrame lFrame;
+        lFrame.Name   = OpaaxStringID(InName);
+        lFrame.Offset = { InX, 0.f };
+        lFrame.Size   = { 48.f, 48.f };
+        lFrame.Border = Uniform(InBorder);
+        return lFrame;
+    }
+
+    /** The bottom-left corner's width once the clip has played InSeconds, the frame written as the animator does. */
+    float CornerAfter(SpriteComponent& InOutSprite, const SpriteSheet& InSheet, const AnimationClip& InClip, const float InSeconds)
+    {
+        const AnimationSample lSample = SampleClip(InClip, InSeconds);
+        InOutSprite.Frame = InSheet.FindFrameIndex(InClip.Steps[lSample.Step].Frame);
+
+        const SpriteFrame* lFrame = InSheet.FrameAt(InOutSprite.Frame);
+        REQUIRE(lFrame != nullptr);
+
+        TDynArray<SliceQuad> lPieces;
+        BuildSpritePieces(InOutSprite, lFrame->Size, lFrame->Border, lPieces);
+        return lPieces[0].Max.x - lPieces[0].Min.x;
+    }
+}
+
+TEST_CASE("SpriteSlicing: a clip moving to a frame with another border slices with that frame's border")
+{
+    SpriteSheet lSheet;
+    lSheet.Frames = { BorderedFrame("Thin", 0.f, 8.f), BorderedFrame("Thick", 48.f, 16.f) };
+
+    AnimationClip lClip;
+    lClip.Fps      = 1.f;
+    lClip.PlayMode = EAnimPlayMode::Loop;
+    lClip.Steps    = { AnimationStep{ OpaaxStringID("Thin"), {}, 1u }, AnimationStep{ OpaaxStringID("Thick"), {}, 1u } };
+
+    SpriteComponent lSprite = SlicedSprite({ 200.f, 100.f }, 2.f);
+
+    CHECK(CornerAfter(lSprite, lSheet, lClip, 0.5f) == doctest::Approx(16.f));
+    CHECK(CornerAfter(lSprite, lSheet, lClip, 1.5f) == doctest::Approx(32.f));
+
+    // The sprite's own border holds through every frame.
+    lSprite.Border = Uniform(4.f);
+    CHECK(CornerAfter(lSprite, lSheet, lClip, 0.5f) == doctest::Approx(8.f));
+    CHECK(CornerAfter(lSprite, lSheet, lClip, 1.5f) == doctest::Approx(8.f));
 }

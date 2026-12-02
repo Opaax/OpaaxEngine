@@ -1,0 +1,21 @@
+{
+    "Class": "AnimationClip",
+    "Properties": {
+        "Fps": 1.0,
+        "PlayMode": "Loop",
+        "Sheet": "Textures/SlicePanel.opaaxasset",
+        "Steps": [
+            {
+                "Frame": "Border16",
+                "Hold": 2,
+                "Texture": ""
+            },
+            {
+                "Frame": "Border8",
+                "Hold": 2,
+                "Texture": ""
+            }
+        ]
+    },
+    "Version": 1
+}
