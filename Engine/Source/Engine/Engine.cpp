@@ -15,7 +15,6 @@
 #include "Platform/IPlatform.h"
 #include "Platform/Window/Window.h"
 
-#include "Core/Image/PngWriter.h"
 #include "Core/Maths/Maths.h"
 #include "Core/Maths/MathsStatics.h"
 #include "Engine/Config/Config_Engine.h"
@@ -791,33 +790,6 @@ namespace Opaax
         return m_ScreenHertz > 0 ? 1.0 / static_cast<double>(m_ScreenHertz) : 0.0;
     }
     
-    bool Engine::CaptureFrame(const OpaaxString& InPngPath)
-    {
-        TDynArray<Uint8> lPixels;
-        Uint32           lWidth  = 0;
-        Uint32           lHeight = 0;
-
-        if (!ReadFrame(lPixels, lWidth, lHeight))
-        {
-            OPAAX_ENGINE_LOG(Error, "CaptureFrame: no frame to read (no render device)");
-            return false;
-        }
-
-        if (!PngWriter::Write(InPngPath, lWidth, lHeight, 4, lPixels.data()))
-        {
-            OPAAX_ENGINE_LOG(Error, "CaptureFrame: '{}' could not be written", InPngPath.CStr());
-            return false;
-        }
-
-        OPAAX_ENGINE_LOG(Info, "Frame captured to '{}' ({}x{})", InPngPath.CStr(), lWidth, lHeight);
-        return true;
-    }
-
-    bool Engine::ReadFrame(TDynArray<Uint8>& OutRGBA, Uint32& OutWidth, Uint32& OutHeight)
-    {
-        return m_RendererManager != nullptr && m_RendererManager->CaptureBackbuffer(OutRGBA, OutWidth, OutHeight);
-    }
-
     RendererInfo Engine::GetRendererInfo() const
     {
         return m_RendererManager != nullptr ? m_RendererManager->GetInfo() : RendererInfo{};

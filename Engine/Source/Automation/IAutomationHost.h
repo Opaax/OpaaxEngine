@@ -2,6 +2,7 @@
 
 #include "Core/OpaaxTypes.h"
 #include "Core/String/OpaaxString.hpp"
+#include "Renderer/Capture/FrameCapture.h"
 
 namespace Opaax
 {
@@ -9,7 +10,7 @@ namespace Opaax
     // IAutomationHost — what the engine's commands ask of the app hosting them (the application).
     // =============================================================================
     /** Receives a frame's pixels (IAutomationHost::RequestFrameRead). */
-    using FrameReader = TFunction<void(const TDynArray<Uint8>& InRGBA, Uint32 InWidth, Uint32 InHeight)>;
+    using FrameReader = CaptureSink;
 
     class IAutomationHost
     {
@@ -22,7 +23,6 @@ namespace Opaax
         /**
          * Gives InReader the frame being drawn, once it is drawn: RGBA pixels, rows from top to
          * bottom, and its size. With no frame to read, the pixels are empty and the size 0.
-         * One reader per frame: a second request replaces the first.
          */
         virtual void RequestFrameRead(FrameReader InReader) = 0;
 

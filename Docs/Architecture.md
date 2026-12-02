@@ -300,6 +300,20 @@ and studied with its hitboxes is what a pause is for in a debug tool. Unreal tic
   move a paused world. The rule (drawing and readouts only) is the docs'. The other way, keeping the
   last ticked frame's shapes while paused, would have left a HUD frozen.
 
+### Frames captured when they are presented
+
+A frame is captured by asking the renderer's `FrameCapture` (`RendererManager::GetCapture`) with a
+sink: a PNG file (`RequestPng`) or any function given the pixels (`Request`). The renderer reads the
+backbuffer once, in `Present`, just before the swap, and hands that frame to every request of the
+frame: the world, the UI and the editor are all on it by then. A script's `screenshot` and
+`frame.sample`, and `--capture`, only queue a request; nothing else in the frame loop knows about
+capturing. Unreal does the same with a screenshot request read when the viewport presents.
+
+- **For:** one moment and one read of the backbuffer, whoever asks; a new use (a screenshot key, a
+  store's screenshot library, a video grab) is a new sink, not a change to the frame loop.
+- **Against:** the pixels come at the end of the frame, so whoever asks waits for it (a script's
+  request answers once the frame is drawn); a capture without a render device gets no pixels.
+
 ### Saves in the player's folder, written whole
 
 A save is an object of a `SaveGame` class, written as text by its properties, one file per slot.

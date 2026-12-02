@@ -260,8 +260,8 @@ namespace Opaax
 
         //~Begin IAutomationHost interface
     public:
-        void   RequestScreenshot(const OpaaxString& InPath) override { m_PendingScreenshot = InPath; }
-        void   RequestFrameRead(FrameReader InReader) override { m_PendingFrameRead = Move(InReader); }
+        void   RequestScreenshot(const OpaaxString& InPath) override;
+        void   RequestFrameRead(FrameReader InReader) override;
         void   RequestQuit() override { m_bQuitRequested = true; }
         Uint64 GetFrameIndex() const override { return m_FrameIndex; }
         //~End IAutomationHost interface
@@ -290,8 +290,6 @@ namespace Opaax
         Uint64      m_FrameIndex = 0;
 
         /** Asked by a command, done at the end of the frame. */
-        OpaaxString m_PendingScreenshot;
-        FrameReader m_PendingFrameRead;
         bool        m_bQuitRequested = false;
 
         static AppServiceLocator m_Services;

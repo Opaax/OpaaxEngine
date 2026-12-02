@@ -26,6 +26,7 @@
 #include "Engine/Engine.h"
 #include "Engine/FramePacer.h"
 #include "Engine/Registries/ModuleRegistrar.h"
+#include "Renderer/RendererManager.h"
 #include "World/WorldManager.h"
 #include "Engine/Subsystems/EngineEventBus.h"
 #include "Input/InputEvents.h"
@@ -389,40 +390,17 @@ void OpaaxApplication::RunApplication()
         TickFrame();
 
         // ----------------------------------------------------------------
-        // 2.1 Capture, before the swap (the backbuffer holds the frame).
+        // 2.1 Capture: saved when the frame is presented, before the swap.
         // ----------------------------------------------------------------
         if (lCapturePath != nullptr && m_FrameIndex == Maths::Max<Uint64>(lCaptureAt, 1))
         {
-            Engine().CaptureFrame(*lCapturePath);
+            RequestScreenshot(*lCapturePath);
             lWindow->RequestClose();
         }
 
         // ----------------------------------------------------------------
-        // 2.2 Commands: a screenshot asked for, a quit, the end of a script.
+        // 2.2 Commands: a quit, the end of a script.
         // ----------------------------------------------------------------
-        if (!m_PendingScreenshot.IsEmpty())
-        {
-            Engine().CaptureFrame(m_PendingScreenshot);
-            m_PendingScreenshot.Clear();
-        }
-
-        if (m_PendingFrameRead)
-        {
-            TDynArray<Uint8> lPixels;
-            Uint32           lWidth  = 0;
-            Uint32           lHeight = 0;
-            if (!Engine().ReadFrame(lPixels, lWidth, lHeight))
-            {
-                lPixels.clear();
-                lWidth  = 0;
-                lHeight = 0;
-            }
-
-            const FrameReader lReader = Move(m_PendingFrameRead);
-            m_PendingFrameRead = nullptr;
-            lReader(lPixels, lWidth, lHeight);
-        }
-
         const bool bScriptDone = m_Automation != nullptr && m_Automation->EndFrame();
         if (m_bQuitRequested || bScriptDone)
         {
@@ -669,6 +647,35 @@ void OpaaxApplication::UnknownEvent(EventDispatcher& Dispatcher, Event& InEvent)
 // =============================================================================
 // Getters
 // =============================================================================
+
+// =============================================================================
+// IAutomationHost
+// =============================================================================
+
+void OpaaxApplication::RequestScreenshot(const OpaaxString& InPath)
+{
+    if (RendererManager* const lRenderer = Engine().GetRenderer())
+    {
+        lRenderer->GetCapture().RequestPng(InPath);
+        return;
+    }
+    OPAAX_APP_LOG(Error, "Screenshot '{}': no frame to read (no render device)", InPath.CStr());
+}
+
+void OpaaxApplication::RequestFrameRead(FrameReader InReader)
+{
+    if (RendererManager* const lRenderer = Engine().GetRenderer())
+    {
+        lRenderer->GetCapture().Request(Move(InReader));
+        return;
+    }
+
+    // No frame will be drawn: answered now, with no pixels.
+    if (InReader)
+    {
+        InReader(TDynArray<Uint8>{}, 0, 0);
+    }
+}
 
 IPlatform&          OpaaxApplication::Platform()        { return m_Services.Get<IPlatform>();       }
 IPaths&             OpaaxApplication::Paths()           { return m_Services.Get<IPaths>();          }

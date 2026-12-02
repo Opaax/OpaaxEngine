@@ -1607,6 +1607,21 @@ namespace Opaax
 
     void RendererManager::Present()
     {
+        // Before the swap: the backbuffer still holds the frame.
+        if (m_Capture.HasRequests())
+        {
+            TDynArray<Uint8> lPixels;
+            Uint32           lWidth  = 0;
+            Uint32           lHeight = 0;
+            if (!CaptureBackbuffer(lPixels, lWidth, lHeight))
+            {
+                lPixels.clear();
+                lWidth  = 0;
+                lHeight = 0;
+            }
+            m_Capture.Resolve(lPixels, lWidth, lHeight);
+        }
+
         if (m_RenderSystem)
         {
             m_RenderSystem->Present();
