@@ -5,6 +5,7 @@
 #include "Core/Image/AlphaBleed.h"
 #include "Core/IO/FileIO.h"
 #include "Core/Memory/Memory.h"
+#include "Renderer/RenderResources.h"
 #include "RHI/BlendState.h"
 
 // stb_image implementation (the only one in the build).
@@ -69,12 +70,12 @@ namespace Opaax
         lDesc.bWritable  = m_bWritable;
         lDesc.bPaintable = m_bPaintable;
 
-        IEngine& lEngine = OpaaxApplication::GetAppService<IEngine>();
-        m_Gpu = lEngine.CreateTexture(lDesc, m_Pixels.data());
+        RendererManager* const lRenderer = OpaaxApplication::GetAppService<IEngine>().GetRenderer();
+        m_Gpu = RenderResources::CreateTexture(lRenderer, lDesc, m_Pixels.data());
 
         if (m_bPaintable && m_Gpu != nullptr)
         {
-            m_PaintTarget = lEngine.CreateTextureTarget(*m_Gpu);
+            m_PaintTarget = RenderResources::CreateTextureTarget(lRenderer, *m_Gpu);
         }
 
         // Free the CPU copy: the GPU has the texture, or nothing can upload it.

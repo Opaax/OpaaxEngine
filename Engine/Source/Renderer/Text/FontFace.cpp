@@ -3,6 +3,7 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IEngine.h"
 #include "Core/IO/FileIO.h"
+#include "Renderer/RenderResources.h"
 #include "Renderer/Text/FontBake.h"
 
 namespace Opaax
@@ -45,7 +46,7 @@ namespace Opaax
             return;
         }
 
-        m_Gpu = OpaaxApplication::GetAppService<IEngine>().CreateTexture(
+        m_Gpu = RenderResources::CreateTexture(OpaaxApplication::GetAppService<IEngine>().GetRenderer(),
             TextureDesc{ m_Data.AtlasWidth, m_Data.AtlasHeight, ATLAS_CHANNELS }, m_Pixels.data());
 
         // Free the CPU copy: the GPU has the atlas, or nothing can upload it.

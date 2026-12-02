@@ -380,21 +380,21 @@ namespace Opaax
         TUniquePtr<IFramebuffer> CreateFramebuffer(const FramebufferSpec& InSpec);
 
         /**
-         * Uploads decoded pixels to a GPU texture (used by Texture2D::InitializeOnMainThread).
+         * Uploads decoded pixels to a GPU texture (RenderResources::CreateTexture).
          * Release it before the render core shuts down.
          * @return Null before Startup
          */
         TUniquePtr<ITexture2D> CreateTexture(const TextureDesc& InDesc, const void* InPixels);
 
         /**
-         * A framebuffer drawing into a paintable InTexture (used by Texture2D::InitializeOnMainThread).
+         * A framebuffer drawing into a paintable InTexture (RenderResources::CreateTextureTarget).
          * Release it before InTexture and before the render core shuts down.
          * @return Null before Startup or for a texture that is not paintable
          */
         TUniquePtr<IFramebuffer> CreateTextureTarget(ITexture2D& InTexture);
 
         /**
-         * Queues InStamps for a paintable InTarget, drawn when the next frame starts (see IEngine::PaintTexture).
+         * Queues InStamps for a paintable InTarget, drawn when the next frame starts (see RenderResources::Paint).
          * @return How many were dropped because they draw nothing
          */
         Uint32 QueuePaint(const RuntimeTexture& InTarget, const TDynArray<PaintStamp>& InStamps, EPaintMode InMode);

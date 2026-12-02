@@ -17,24 +17,16 @@ namespace Opaax
     class GameInstanceManager;
     class World;
     class UICanvas;
-    class IFramebuffer;
     class IRenderTarget;
-    class ITexture2D;
-    struct TextureDesc;
     class RendererManager;
     class DebugDraw;
     class EngineRegistries;
-    struct FramebufferSpec;
     struct FramePacing;
     class DateSource;
     class FrameClock;
     class FrameLimiter;
     struct CameraView;
     struct RendererInfo;
-    class RuntimeTexture;
-    struct PaintStamp;
-    struct TextureRegion;
-    enum class EPaintMode : Uint8;
 
     // =============================================================================
     // IEngine — the engine as an application service. Owns the engine subsystems
@@ -191,38 +183,6 @@ namespace Opaax
          */
         virtual void SubmitUICanvas(UICanvas& InCanvas, IRenderTarget* InTarget = nullptr,
                                     const CameraView* InView = nullptr, Int32 InLayer = 0) = 0;
-        
-        /**
-         * Creates a framebuffer. Release it while the engine is still alive.
-         * @return Null before Startup or without a device
-         */
-        virtual TUniquePtr<IFramebuffer> CreateFramebuffer(const FramebufferSpec& InSpec) = 0;
-
-        /**
-         * Creates a GPU texture from decoded pixels, read and written as InDesc says (TextureDesc).
-         * @param InPixels Tightly packed, Width * Height * Channels bytes, bottom row first. Copied.
-         * @return Release it while the engine is still alive. Null before Startup or without a device.
-         */
-        virtual TUniquePtr<ITexture2D> CreateTexture(const TextureDesc& InDesc, const void* InPixels) = 0;
-
-        /**
-         * Creates a framebuffer that draws into InTexture, a paintable texture (TextureDesc::bPaintable).
-         * @return Release it before InTexture, while the engine is still alive. Null before Startup,
-         *   without a device or for a texture that is not paintable.
-         */
-        virtual TUniquePtr<IFramebuffer> CreateTextureTarget(ITexture2D& InTexture) = 0;
-
-        /**
-         * Queues InStamps to be painted into InTarget, a paintable texture, before the next frame's views
-         * (see RuntimeTexture::Paint, which checks it is paintable).
-         * @return How many stamps were dropped because they draw nothing
-         */
-        virtual Uint32 PaintTexture(const RuntimeTexture& InTarget, const TDynArray<PaintStamp>& InStamps,
-                                    EPaintMode InMode) = 0;
-
-        /** Queues a clear of InRegion (inside InTarget) to InPremultipliedColor, in order with its paint. */
-        virtual void ClearTexture(const RuntimeTexture& InTarget, const TextureRegion& InRegion,
-                                  const Vector4F& InPremultipliedColor) = 0;
 
         /**
          * Called once per frame, before physics and render.

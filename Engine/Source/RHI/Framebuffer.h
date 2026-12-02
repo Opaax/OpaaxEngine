@@ -57,7 +57,7 @@ namespace Opaax
     // =============================================================================
     /**
      * Offscreen render target (an editor viewport, the scene and its post-process passes).
-     * Created by IRHIDevice::CreateFramebuffer (editor code: IEngine::CreateFramebuffer).
+     * Created by IRHIDevice::CreateFramebuffer (editor code: RenderResources::CreateFramebuffer).
      */
     class IFramebuffer
     {
