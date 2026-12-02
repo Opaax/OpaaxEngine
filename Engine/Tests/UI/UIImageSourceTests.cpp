@@ -417,3 +417,30 @@ TEST_CASE("UIImageSource: the new fields round-trip through the file, and a file
     const auto* lOldImage = static_cast<const UIImage*>(lOld.Root->GetChildren()[1].Get());
     CHECK(lOldImage->Brush.BorderScale == doctest::Approx(1.f));
 }
+
+TEST_CASE("BuildImageQuads: a TileFit frame repeats whole tiles, none of them cut")
+{
+    UIResolvedImage lImage;
+    FakeTexture     lTexture{ 64u };
+    lImage.Texture   = &lTexture;
+    lImage.SizePx    = { 64.f, 64.f };
+    lImage.Border    = Margin{ 16.f, 16.f, 16.f, 16.f };
+    lImage.SliceMode = ESliceMode::TileFit;
+
+    // Middle 100 x 32 of 32-unit tiles: 3 columns of 33.3, 1 row.
+    TDynArray<UIQuad> lQuads;
+    CHECK(BuildImageQuads(Bounds2D::FromMinMax({ 0.f, 0.f }, { 132.f, 64.f }), lImage, Margin{}, 1.f,
+                          LinearColor{ 1.f, 1.f, 1.f, 1.f }, lQuads));
+    REQUIRE(lQuads.size() == 15u);   // 5 columns by 3 rows
+
+    // Every middle tile shows the whole centre of the image: no tile is cut.
+    for (const UIQuad& lQuad : lQuads)
+    {
+        const Vector2F lMin = lQuad.Bounds.Min();
+        if (lMin.x > 15.f && lMin.x < 116.f && lMin.y > 15.f && lMin.y < 48.f)
+        {
+            CHECK(lQuad.UVMin.x == doctest::Approx(0.25f));
+            CHECK(lQuad.UVMax.x == doctest::Approx(0.75f));
+        }
+    }
+}

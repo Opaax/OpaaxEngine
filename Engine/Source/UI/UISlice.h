@@ -46,7 +46,8 @@ namespace Opaax
      * @return False, appending nothing, when it would take more than UI_MAX_TILED_QUADS quads
      */
     bool BuildTiledQuads(const Bounds2D& InRect, const UIMargin& InBorderPixels, float InBorderScale,
-                         const Vector2F& InTextureSize, TDynArray<UIQuad>& OutQuads);
+                         const Vector2F& InTextureSize, TDynArray<UIQuad>& OutQuads,
+                         ESliceMode InMode = ESliceMode::Tile);
 
     /**
      * Cuts every quad to InClip, with its UVs; quads fully outside are dropped (used by UIImage fill).

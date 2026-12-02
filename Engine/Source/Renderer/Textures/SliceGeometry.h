@@ -34,7 +34,9 @@ namespace Opaax
      *   - a rect smaller than its borders shrinks them proportionally (UVs keep the border);
      *   - an image without size gives one piece;
      *   - Tile repeats the edges and centre at their source size times InBorderScale from the left and
-     *     bottom, the last tile cut with its UVs; a zero border repeats the whole image.
+     *     bottom, the last tile cut with its UVs; a zero border repeats the whole image;
+     *   - TileFit repeats them max(1, round(length / tile)) times, each tile stretched a little to fit
+     *     and showing its whole source, the last one ending on the edge.
      * @param InMaxQuads The most pieces a tiled rect may take; Stretch ignores it
      * @return False, appending nothing, when tiling would take more than InMaxQuads pieces
      */

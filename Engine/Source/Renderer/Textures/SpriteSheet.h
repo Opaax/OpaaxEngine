@@ -56,6 +56,7 @@ namespace Opaax
                                          "All zero: drawn whole."),
                          OPAAX_PROP(SliceMode).SetTooltip("Stretch: edges and centre stretched to fit.\n"
                                                           "Tile: repeated at their size, the last one cut.\n"
+                                                          "TileFit: repeated a whole number of times, stretched to fit.\n"
                                                           "Without a border the whole frame repeats."))
     };
 

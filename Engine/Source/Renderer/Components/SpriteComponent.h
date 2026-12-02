@@ -83,6 +83,7 @@ namespace Opaax
                          OPAAX_PROP(DrawMode).SetTooltip("Simple: the whole image stretched over Size.\n"
                                                          "Sliced: corners kept, edges and centre stretched.\n"
                                                          "Tiled: corners kept, edges and centre repeated.\n"
+                                                         "TileFit: repeated a whole number of times, stretched to fit.\n"
                                                          "A sheet frame's SliceMode is for UI images only."),
                          OPAAX_PROP(BorderScale).SetRange(0.01f, 16.f).SetDragStep(0.01f)
                              .SetTooltip("World units a border pixel takes: sizes the corners and tiles.\n"

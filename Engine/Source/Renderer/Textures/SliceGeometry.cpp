@@ -36,6 +36,7 @@ namespace Opaax
             float Min = 0.f, Low = 0.f, High = 0.f, Max = 0.f;
             float UVLow = 0.f, UVHigh = 1.f;
             float Tile = 0.f;   // a middle tile's length; 0: stretched
+            bool  bFit = false; // a whole number of tiles, stretched to fit
         };
 
         /** One axis: the UVs keep the authored border, the geometry is fitted into the rect. */
@@ -68,8 +69,10 @@ namespace Opaax
                 return 1;
             }
 
-            // A last tile thinner than a thousandth of one is rounding: the one before it is stretched by that much.
-            const float lCount = Maths::Ceil(lLength / InAxis.Tile - 0.001f);
+            // Fitted: the nearest whole number of tiles. Cut: a last tile thinner than a thousandth of
+            // one is rounding, the one before it is stretched by that much.
+            const float lCount = InAxis.bFit ? Maths::Max(1.f, Maths::Floor(lLength / InAxis.Tile + 0.5f))
+                                             : Maths::Ceil(lLength / InAxis.Tile - 0.001f);
             if (lCount > static_cast<float>(InMaxQuads))
             {
                 return InMaxQuads + 1;
@@ -98,13 +101,15 @@ namespace Opaax
             else
             {
                 const Uint64 lCount = MiddleCount(InAxis, InMaxQuads);
+                const float  lStep  = InAxis.bFit ? (InAxis.High - InAxis.Low) / static_cast<float>(lCount) : InAxis.Tile;
                 for (Uint64 lIndex = 0; lIndex < lCount; ++lIndex)
                 {
-                    // Both ends from Low + Tile * i: neighbouring tiles share their edge exactly.
-                    const float lFrom = InAxis.Low + InAxis.Tile * static_cast<float>(lIndex);
+                    // Both ends from Low + Step * i: neighbouring tiles share their edge exactly.
+                    const float lFrom = InAxis.Low + lStep * static_cast<float>(lIndex);
                     const float lTo   = lIndex + 1 == lCount ? InAxis.High
-                                                             : InAxis.Low + InAxis.Tile * static_cast<float>(lIndex + 1);
-                    const float lPart = Maths::Min(1.f, (lTo - lFrom) / InAxis.Tile);   // below 1 for a cut tile
+                                                             : InAxis.Low + lStep * static_cast<float>(lIndex + 1);
+                    // Below 1 for a cut tile; a fitted one shows its whole source.
+                    const float lPart = InAxis.bFit ? 1.f : Maths::Min(1.f, (lTo - lFrom) / InAxis.Tile);
                     lAdd(lFrom, lTo, InAxis.UVLow, InAxis.UVLow + (InAxis.UVHigh - InAxis.UVLow) * lPart);
                 }
             }
@@ -130,7 +135,7 @@ namespace Opaax
             return true;
         }
 
-        const bool     bTile  = InMode == ESliceMode::Tile;
+        const bool     bTile  = IsTiled(InMode);
         const float    lScale = SanitizeBorderScale(InBorderScale);
         const Vector2F lMin   = InRect.Min();
         const Vector2F lMax   = InRect.Max();
@@ -142,6 +147,7 @@ namespace Opaax
         {
             lX.Tile = (lX.UVHigh - lX.UVLow) * InSourcePixels.x * lScale;
             lY.Tile = (lY.UVHigh - lY.UVLow) * InSourcePixels.y * lScale;
+            lX.bFit = lY.bFit = InMode == ESliceMode::TileFit;
 
             // Counted before anything is made: a tiny scale would ask for millions.
             if (MiddleCount(lX, InMaxQuads) > InMaxQuads || MiddleCount(lY, InMaxQuads) > InMaxQuads)

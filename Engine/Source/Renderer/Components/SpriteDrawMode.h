@@ -11,7 +11,8 @@ namespace Opaax
     {
         Simple,   // the whole image stretched over the sprite
         Sliced,   // corners kept, edges and centre stretched
-        Tiled     // corners kept, edges and centre repeated, the last tile cut
+        Tiled,    // corners kept, edges and centre repeated, the last tile cut
+        TileFit   // corners kept, edges and centre repeated a whole number of times, stretched to fit
     };
 
     /** Enum to string. */
@@ -19,9 +20,10 @@ namespace Opaax
     {
         switch (InMode)
         {
-        case ESpriteDrawMode::Simple: return "Simple";
-        case ESpriteDrawMode::Sliced: return "Sliced";
-        case ESpriteDrawMode::Tiled:  return "Tiled";
+        case ESpriteDrawMode::Simple:  return "Simple";
+        case ESpriteDrawMode::Sliced:  return "Sliced";
+        case ESpriteDrawMode::Tiled:   return "Tiled";
+        case ESpriteDrawMode::TileFit: return "TileFit";
         }
 
         return "Simple";
@@ -32,10 +34,11 @@ namespace Opaax
     {
         switch (InMode)
         {
-        case ESpriteDrawMode::Tiled: return ESliceMode::Tile;
-        default:                     return ESliceMode::Stretch;
+        case ESpriteDrawMode::Tiled:   return ESliceMode::Tile;
+        case ESpriteDrawMode::TileFit: return ESliceMode::TileFit;
+        default:                       return ESliceMode::Stretch;
         }
     }
 }
 
-OPAAX_ENUM_VALUES(Opaax::ESpriteDrawMode, Simple, Sliced, Tiled)
+OPAAX_ENUM_VALUES(Opaax::ESpriteDrawMode, Simple, Sliced, Tiled, TileFit)
