@@ -9,17 +9,28 @@
 #include "Core/Reflection/OpaaxEnumJson.h"
 #include "Core/Reflection/OpaaxProperty.h"
 #include "Renderer/Post/SceneTargetPlan.h"
+#include "RHI/RHIBackend.h"
 #include "RHI/TextureSampling.h"
 
 namespace Opaax
 {
     // =============================================================================
     // RendererConfigData — <ProjectRoot>/Configs/Renderer.config.
-    //   The limits size one draw call (quads and textures per batch); they only change the
-    //   draw call count, never the picture. They need a restart. The others apply live.
+    //   The backend and the batch limits (quads and textures per draw call: they only change the draw
+    //   call count, never the picture) need a restart. The others apply live. Backend, bVSync and
+    //   bInterpolation were in Engine.config: ConfigKeyMoves moves them here.
     // =============================================================================
     struct RendererConfigData
     {
+        /** Requested backend. Unsupported backends (e.g. Vulkan without SDK) fall back, with a warning. */
+        EBackend Backend = EBackend::OpenGL;
+
+        /** Waits for the screen's refresh before showing a frame: no tearing, one frame a refresh. */
+        bool bVSync = true;
+
+        /** Interpolate fixed-step poses for display, so motion is smooth on fast screens. */
+        bool bInterpolation = true;
+
         LinearColor ClearColor{0.0f, 0.0f, 0.0f, 1.0f};
 
         /** How the project's colour textures are read at other sizes than their own. Fonts are not concerned. */
@@ -37,10 +48,18 @@ namespace Opaax
         Uint32 MaxQuadsPerBatch = 10000;
         Uint32 MaxTextureSlots  = 16;   // sampler array length in the sprite shader; 2 = white + one
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(RendererConfigData, ClearColor, TextureFilter, Multisampling,
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(RendererConfigData, Backend, bVSync, bInterpolation, ClearColor,
+                                                    TextureFilter, Multisampling,
                                                     bFXAA, RenderScale, MaxQuadsPerBatch, MaxTextureSlots)
 
         OPAAX_PROPERTIES(RendererConfigData,
+                         OPAAX_PROP(Backend).SetFlags(EPropertyFlags::NeedRestart),
+                         OPAAX_PROP(bVSync).SetTooltip("Wait for the screen's refresh: no tearing.\n"
+                                                       "Off in a run paced by --frame-pacing."),
+                         OPAAX_PROP(bInterpolation)
+                             .SetTooltip("Smooth motion between fixed steps.\n"
+                                         "Display only — gameplay always reads the raw pose.\n"
+                                         "Subtle at 60Hz with vsync, pronounced above it."),
                          OPAAX_PROP(ClearColor),
                          OPAAX_PROP(TextureFilter)
                              .SetTooltip("How sprites and UI images are read when drawn at another size than "

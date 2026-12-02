@@ -43,7 +43,7 @@ a string that is only `{name}` takes the value itself, so a number stays a numbe
 
 Frame rates and timing are driven too: `time.pace` (or `--frame-pacing`) gives the frames the time of
 a screen rate, steady, noisy or stalling, the same frames every run, and `config.set` changes a
-setting for the run (`Time.FixedRate`, `Window.bVSync`, `Render.bInterpolation`). Prefer pacing in
+setting for the run (`Time.FixedRate` in `Engine`; `bVSync`, `bInterpolation` in `Renderer`). Prefer pacing in
 tests of anything that moves: a test then sees what a 144 Hz screen shows on any machine.
 
 To check that a command refuses something, add `"expectFailure": true`: the request passes when the

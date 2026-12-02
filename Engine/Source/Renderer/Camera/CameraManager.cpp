@@ -3,7 +3,7 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IEngine.h"
-#include "Engine/Config/Config_Engine.h"
+#include "Renderer/Config/Config_Renderer.h"
 
 #include "Core/Maths/Maths.h"
 #include "Renderer/CameraView.h"
@@ -25,7 +25,7 @@ namespace Opaax
     bool CameraManager::Startup()
     {
         m_WorldManager = &OpaaxApplication::GetAppService<IEngine>().GetWorldManager();
-        m_EngineConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Engine>();
+        m_RendererConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Renderer>();
 
         return true;
     }
@@ -33,7 +33,7 @@ namespace Opaax
     void CameraManager::Shutdown()
     {
         m_WorldManager = nullptr;
-        m_EngineConfig = nullptr;
+        m_RendererConfig = nullptr;
     }
 
     // =========================================================================
@@ -181,7 +181,7 @@ namespace Opaax
         }
 
         // Interpolation off: the camera is where it is, like the bodies.
-        const bool lInterpolate = m_EngineConfig == nullptr || m_EngineConfig->GetData().Render.bInterpolation;
+        const bool lInterpolate = m_RendererConfig == nullptr || m_RendererConfig->GetData().bInterpolation;
 
         // A camera raised since the last step (in Update, by a tool) takes over from this frame.
         if (CameraDirector* lDirector = lWorld->GetSubsystems().GetSubsystem<CameraDirector>())

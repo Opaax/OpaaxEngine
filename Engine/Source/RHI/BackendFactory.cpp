@@ -23,7 +23,7 @@ namespace Opaax
         if (InRequested == EBackend::Vulkan)
         {
             OPAAX_ENGINE_LOG(Warn, "RHI: 'Vulkan' is asked for, and the engine has no Vulkan backend: OpenGL is "
-                             "used. Set Render.Backend to OpenGL in the engine config to drop this line.");
+                             "used. Set Backend to OpenGL in Renderer.config to drop this line.");
             return EBackend::OpenGL;
         }
 

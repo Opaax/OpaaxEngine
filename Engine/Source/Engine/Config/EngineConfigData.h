@@ -17,7 +17,6 @@
 #include "Platform/Window/Window.h"
 #include "Physics/PhysicsBackend.h"
 #include "Physics/PhysicsTypes.h"
-#include "RHI/RHIBackend.h"
 #include "UI/UILayerSettings.h"
 
 namespace Opaax
@@ -41,13 +40,10 @@ namespace Opaax
         /** Windowed at Width x Height, borderless over the screen, or fullscreen at the screen's mode closest to it. */
         EWindowMode Mode = EWindowMode::Windowed;
 
-        /** Waits for the screen's refresh before showing a frame: no tearing, one frame a refresh. */
-        bool bVSync = true;
-
         /** The most frames a second; 0 for no cap. */
         Uint32 MaxFrameRate = 0;
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(WindowSettings, Title, Width, Height, Mode, bVSync, MaxFrameRate)
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(WindowSettings, Title, Width, Height, Mode, MaxFrameRate)
 
         // The title is set when the window is made. A game's window follows the mode and size at once;
         // the editor's keeps its own (the size the person gave it).
@@ -65,11 +61,9 @@ namespace Opaax
                              .SetTooltip("Windowed, Borderless (over the whole screen, at its own resolution)\n"
                                          "or Fullscreen (at the screen's mode closest to Width x Height).\n"
                                          "A game's window follows it at once, the editor's keeps its own."),
-                         OPAAX_PROP(bVSync).SetTooltip("Wait for the screen's refresh: no tearing.\n"
-                                                       "Off in a run paced by --frame-pacing."),
                          OPAAX_PROP(MaxFrameRate).SetRange(0.f, static_cast<float>(MAX_FRAME_RATE))
                              .SetTooltip("The most frames a second; 0 for no cap.\n"
-                                         "With vsync, a cap that divides the refresh rate (120 on 240 Hz)\n"
+                                         "With vsync (Renderer.config), a cap that divides the refresh rate (120 on 240 Hz)\n"
                                          "shows each frame for whole refreshes. Off in a run paced by --frame-pacing."))
     };
 
@@ -82,7 +76,7 @@ namespace Opaax
         /** Fixed steps a second: physics, movement and every OnFixedUpdate run at this rate. */
         float FixedRate = 60.f;
 
-        /** With vsync, each frame counts as whole refreshes of the screen: the timer's noise does not shake motion. */
+        /** With vsync (Renderer.config), each frame counts as whole refreshes of the screen: the timer's noise does not shake motion. */
         bool bSnapToRefresh = true;
 
         /** The most fixed steps a frame runs: a longer frame drops the rest and the game slows for it. */
@@ -102,26 +96,6 @@ namespace Opaax
                              .SetTooltip("The most fixed steps one frame runs.\n"
                                          "A longer frame (a stall) drops the rest: the game slows for it\n"
                                          "instead of slow steps making every frame longer."))
-    };
-
-    struct RenderSettings
-    {
-        // Requested backend. Unsupported backends (e.g. Vulkan without SDK) fall back, with a warning.
-        EBackend Backend = EBackend::OpenGL;
-
-        /**
-         * Interpolate fixed-step poses for display, so motion is smooth on fast screens.
-         */
-        bool bInterpolation = true;
-
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(RenderSettings, Backend, bInterpolation)
-
-        OPAAX_PROPERTIES(RenderSettings,
-                         OPAAX_PROP(Backend).SetFlags(EPropertyFlags::NeedRestart),
-                         OPAAX_PROP(bInterpolation)
-                             .SetTooltip("Smooth motion between fixed steps.\n"
-                                         "Display only — gameplay always reads the raw pose.\n"
-                                         "Subtle at 60Hz with vsync, pronounced above it."))
     };
 
     struct WorldBoundsSettings
@@ -244,20 +218,18 @@ namespace Opaax
     {
         WindowSettings  Window;
         TimeSettings    Time;
-        RenderSettings  Render;
         PhysicsSettings Physics;
         AudioSettings   Audio;
         StatsSettings   Stats;
         ConsoleSettings Console;
         UISettings      UI;
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(EngineConfigData, Window, Time, Render, Physics, Audio, Stats, Console, UI)
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(EngineConfigData, Window, Time, Physics, Audio, Stats, Console, UI)
 
-        // NeedRestart on groups read at startup. Render and Audio are mixed, so only some fields have it.
+        // NeedRestart on groups read at startup. Audio is mixed, so only some of its fields have it.
         OPAAX_PROPERTIES(EngineConfigData,
                          OPAAX_PROP(Window),
                          OPAAX_PROP(Time),
-                         OPAAX_PROP(Render),
                          OPAAX_PROP(Physics).SetFlags(EPropertyFlags::NeedRestart),
                          OPAAX_PROP(Audio),
                          OPAAX_PROP(Stats).SetFlags(EPropertyFlags::NeedRestart),

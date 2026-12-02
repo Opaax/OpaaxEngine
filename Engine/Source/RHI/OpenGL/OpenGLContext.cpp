@@ -53,7 +53,7 @@ namespace Opaax
             glad_glDebugMessageControl  = reinterpret_cast<PFNGLDEBUGMESSAGECONTROLPROC>(lLoader("glDebugMessageControl"));
         }
 
-        // VSync on until the renderer applies Window.bVSync.
+        // VSync on until the renderer applies Renderer.config bVSync.
         SetSwapInterval(1);
 
         LogAdapterInfo();

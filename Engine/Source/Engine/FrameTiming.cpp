@@ -177,7 +177,7 @@ namespace Opaax
 
     double FrameTiming::GetVSyncInterval() const
     {
-        // The renderer's rule: off while paced or with Window.bVSync off.
+        // The renderer's rule: off while paced or with Renderer.config bVSync off.
         if (m_Renderer == nullptr || !m_Renderer->IsVSyncOn())
         {
             return 0.0;

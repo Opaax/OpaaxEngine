@@ -200,15 +200,15 @@ with the world point under the anchor kept there. The editor's wheel zoom is bui
 
 ## Settings
 
-In `Engine.config` (the Config panel):
+In `Engine.config` and `Renderer.config` (the Config panel):
 
 | Setting | Does |
 |---|---|
 | `Time.FixedRate` | Fixed steps a second (60). The camera is drawn between them at any screen rate |
 | `Time.bSnapToRefresh` | With vsync, frame times are counted in whole refreshes of the screen, so a steady screen gives steady motion (on by default) |
 | `Time.MaxStepsPerFrame` | Steps a frame may run (8): a longer stall slows the game for that frame instead of making every frame longer |
-| `Render.bInterpolation` | Draw between the steps (on). Off, everything is drawn where it is, a step at a time |
-| `Window.bVSync` | Wait for the screen's refresh |
+| `bInterpolation` (`Renderer.config`) | Draw between the steps (on). Off, everything is drawn where it is, a step at a time |
+| `bVSync` (`Renderer.config`) | Wait for the screen's refresh |
 | `Window.MaxFrameRate` | The most frames a second (0: none). With vsync, a cap that divides the screen's rate shows every frame for the same refreshes ([Settings.md](Settings.md#the-window-and-the-frame-rate)) |
 
 ## Seeing it
