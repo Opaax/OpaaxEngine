@@ -8,6 +8,7 @@
 #include "Resources/ResourceRef.hpp"
 #include "RHI/ICommandBuffer.h"    // ELoadOp
 #include "Renderer/CameraView.h"
+#include "Renderer/Capture/FrameCapture.h"
 #include "Renderer/DebugDraw.h"
 #include "Renderer/Lighting/Lighting2D.h"
 #include "Renderer/Materials/Material2D.h"
@@ -294,10 +295,14 @@ namespace Opaax
         // Getters - Setter
     public:
         /**
-         * Swaps the backbuffer. Called by Engine::PresentBackbuffer, after the editor UI.
-         * Does nothing if the render core failed to start.
+         * Gives the frame to the captures asked for (GetCapture), then swaps the backbuffer. Called by
+         * Engine::PresentBackbuffer, after the editor UI. Without a render core, the captures get no
+         * pixels and nothing is swapped.
          */
         void Present();
+
+        /** The frames asked for, read when the frame is presented (screenshots, --capture). */
+        FrameCapture& GetCapture() noexcept { return m_Capture; }
 
         /**
          * Whether the frames are paced (Engine::SetFramePacing): a paced run presents without waiting
@@ -510,6 +515,9 @@ namespace Opaax
 
         /** The paint asked for since the last frame, drawn when the frame starts. Emptied every Render. */
         PaintQueue m_PaintQueue;
+
+        /** The frames asked for, given their pixels in Present. */
+        FrameCapture m_Capture;
 
         /** Painting counters: totals since startup (renderer.info), and this frame's stamps (the profiler). */
         Uint64 m_PaintedStamps    = 0;

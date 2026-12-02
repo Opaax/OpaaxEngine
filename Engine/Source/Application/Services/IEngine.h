@@ -108,23 +108,10 @@ namespace Opaax
         virtual const FrameLimiter& GetFrameLimiter() const = 0;
 
         /**
-         * Swaps the window backbuffer. Called once per frame, after rendering.
+         * Gives the frame to the captures asked for (RendererManager::GetCapture), then swaps the window
+         * backbuffer. Called once per frame, after rendering.
          */
         virtual void PresentBackbuffer()                = 0;
-
-        /**
-         * Saves the frame drawn so far (world, UI, editor) as a PNG. Call before PresentBackbuffer.
-         * @param InPngPath Absolute path; its folders are created
-         * @return False without a render device, or when the file cannot be written (logged)
-         */
-        virtual bool CaptureFrame(const OpaaxString& InPngPath) = 0;
-
-        /**
-         * The frame drawn so far (world, UI, editor), as pixels. Call before PresentBackbuffer.
-         * @param OutRGBA RGBA, rows from top to bottom, opaque
-         * @return False without a render device, or when the frame cannot be read
-         */
-        virtual bool ReadFrame(TDynArray<Uint8>& OutRGBA, Uint32& OutWidth, Uint32& OutHeight) = 0;
 
         /** What the renderer is using now (its device, its limits). Not valid without a render device. */
         virtual RendererInfo GetRendererInfo() const = 0;

@@ -203,6 +203,7 @@ set(OPAAX_TEST_SOURCES
     # Renderer (the parts that need no GL context)
     Renderer/BatchPlanTests.cpp
     Renderer/RuntimeTextureTests.cpp
+    Renderer/FrameCaptureTests.cpp
     Renderer/TexturePaintTests.cpp
     Renderer/CameraBlendTests.cpp
     Renderer/CameraDirectorTests.cpp
