@@ -54,6 +54,37 @@ namespace Opaax
         return lInfo;
     }
 
+    OpaaxString DescribeSpritePieces(const SpritePiecesInfo& InInfo, const ESpriteDrawMode InAsked, const Int32 InFrame)
+    {
+        const char* lAsked = ToString(InAsked);
+
+        if (InAsked == ESpriteDrawMode::Simple)
+        {
+            return "Simple: drawn whole";
+        }
+        if (InInfo.bStretched)
+        {
+            return OpaaxString::Format("{}: past {} tiles, drawn stretched", lAsked, WORLD_MAX_TILED_QUADS);
+        }
+
+        const Margin& lB = InInfo.Border;
+        switch (InInfo.BorderSource)
+        {
+        case ESpriteBorderSource::Sprite:
+            return OpaaxString::Format("{}: own border L{} R{} B{} T{}, {} pieces", lAsked,
+                                       lB.Left, lB.Right, lB.Bottom, lB.Top, InInfo.Pieces);
+        case ESpriteBorderSource::Frame:
+            return OpaaxString::Format("{}: frame {}'s border L{} R{} B{} T{}, {} pieces", lAsked, InFrame,
+                                       lB.Left, lB.Right, lB.Bottom, lB.Top, InInfo.Pieces);
+        default:
+            break;
+        }
+
+        return InInfo.Mode == ESpriteDrawMode::Simple
+                   ? OpaaxString::Format("{}: no border, drawn whole", lAsked)
+                   : OpaaxString::Format("{}: no border, the whole image repeated, {} pieces", lAsked, InInfo.Pieces);
+    }
+
     SpritePlacement SpritePlacement::Make(const Vector2F& InPosition, const float InRotationRad, const Vector2F& InScale) noexcept
     {
         SpritePlacement lPlacement;

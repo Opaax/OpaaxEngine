@@ -321,3 +321,28 @@ TEST_CASE("SpriteSlicing: a clip moving to a frame with another border slices wi
     CHECK(CornerAfter(lSprite, lSheet, lClip, 0.5f) == doctest::Approx(8.f));
     CHECK(CornerAfter(lSprite, lSheet, lClip, 1.5f) == doctest::Approx(8.f));
 }
+
+// =============================================================================
+// Said for a person
+// =============================================================================
+
+TEST_CASE("SpriteSlicing: DescribeSpritePieces says the mode, the border's source and the pieces")
+{
+    SpritePiecesInfo lInfo;
+    lInfo.Mode         = ESpriteDrawMode::Sliced;
+    lInfo.BorderSource = ESpriteBorderSource::Frame;
+    lInfo.Border       = Uniform(16.f);
+    lInfo.Pieces       = 9;
+    CHECK(DescribeSpritePieces(lInfo, ESpriteDrawMode::Sliced, 3) == "Sliced: frame 3's border L16 R16 B16 T16, 9 pieces");
+
+    lInfo.BorderSource = ESpriteBorderSource::Sprite;
+    lInfo.Border       = Margin{ 8.f, 8.f, 4.f, 4.f };
+    CHECK(DescribeSpritePieces(lInfo, ESpriteDrawMode::Sliced, 3) == "Sliced: own border L8 R8 B4 T4, 9 pieces");
+
+    SpritePiecesInfo lWhole;
+    CHECK(DescribeSpritePieces(lWhole, ESpriteDrawMode::Sliced, -1) == "Sliced: no border, drawn whole");
+    CHECK(DescribeSpritePieces(lWhole, ESpriteDrawMode::Simple, -1) == "Simple: drawn whole");
+
+    lWhole.bStretched = true;
+    CHECK(DescribeSpritePieces(lWhole, ESpriteDrawMode::Tiled, 0) == "Tiled: past 256 tiles, drawn stretched");
+}

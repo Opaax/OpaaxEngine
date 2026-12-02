@@ -1,0 +1,247 @@
+[
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 10
+        }
+    },
+    {
+        "id": "open",
+        "command": "level.open",
+        "params": {
+            "path": "Levels/SpriteSlicing.opaaxlevel"
+        },
+        "expect": {
+            "world": "SpriteSlicing",
+            "mode": "Edit"
+        }
+    },
+    {
+        "id": "starts-simple",
+        "command": "expect.value",
+        "params": {
+            "entity": "SimpleTwin",
+            "path": "Sprite/DrawMode",
+            "equals": "Simple"
+        }
+    },
+    {
+        "id": "set-sliced",
+        "command": "component.set",
+        "params": {
+            "entity": "SimpleTwin",
+            "type": "Sprite",
+            "value": {
+                "DrawMode": "Tiled",
+                "BorderScale": 2.0,
+                "Border": {
+                    "Left": 8.0,
+                    "Right": 8.0,
+                    "Bottom": 8.0,
+                    "Top": 8.0
+                }
+            }
+        }
+    },
+    {
+        "id": "get-sliced",
+        "command": "entity.get",
+        "params": {
+            "entity": "SimpleTwin"
+        },
+        "expect": {
+            "components": {
+                "Sprite": {
+                    "DrawMode": "Tiled",
+                    "BorderScale": 2.0,
+                    "Border": {
+                        "Left": 8.0,
+                        "Right": 8.0,
+                        "Bottom": 8.0,
+                        "Top": 8.0
+                    }
+                }
+            }
+        }
+    },
+    {
+        "id": "drawn-tiled",
+        "command": "sprite.info",
+        "params": {
+            "entity": "SimpleTwin"
+        },
+        "expect": {
+            "mode": "Tiled",
+            "borderFrom": "sprite",
+            "border": {
+                "Left": 8.0,
+                "Right": 8.0,
+                "Bottom": 8.0,
+                "Top": 8.0
+            }
+        }
+    },
+    {
+        "id": "select",
+        "command": "entity.select",
+        "params": {
+            "entities": [
+                "SimpleTwin"
+            ]
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "screenshot",
+        "command": "screenshot",
+        "params": {
+            "path": "SpriteSlicing.png"
+        }
+    },
+    {
+        "id": "undo",
+        "command": "editor.undo"
+    },
+    {
+        "id": "undone",
+        "command": "expect.value",
+        "params": {
+            "entity": "SimpleTwin",
+            "path": "Sprite/DrawMode",
+            "equals": "Simple"
+        }
+    },
+    {
+        "id": "undone-border",
+        "command": "expect.value",
+        "params": {
+            "entity": "SimpleTwin",
+            "path": "Sprite/Border/Left",
+            "equals": 0
+        }
+    },
+    {
+        "id": "redo",
+        "command": "editor.redo"
+    },
+    {
+        "id": "redone",
+        "command": "expect.value",
+        "params": {
+            "entity": "SimpleTwin",
+            "path": "Sprite/DrawMode",
+            "equals": "Tiled"
+        }
+    },
+    {
+        "id": "new-sheet",
+        "command": "asset.new",
+        "params": {
+            "path": "Scratch/SliceFill.opaaxasset",
+            "class": "SpriteSheet",
+            "properties": {
+                "Texture": "Textures/SlicePanel.png",
+                "Frames": [
+                    {
+                        "Name": "Panel",
+                        "Offset": {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        "Size": {
+                            "x": 48.0,
+                            "y": 48.0
+                        },
+                        "Border": {
+                            "Left": 16.0,
+                            "Right": 16.0,
+                            "Bottom": 16.0,
+                            "Top": 16.0
+                        },
+                        "SliceMode": "Stretch"
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "id": "set-tilefit",
+        "command": "asset.set",
+        "params": {
+            "path": "Scratch/SliceFill.opaaxasset",
+            "properties": {
+                "Frames": [
+                    {
+                        "Name": "Panel",
+                        "Offset": {
+                            "x": 0.0,
+                            "y": 0.0
+                        },
+                        "Size": {
+                            "x": 48.0,
+                            "y": 48.0
+                        },
+                        "Border": {
+                            "Left": 16.0,
+                            "Right": 16.0,
+                            "Bottom": 16.0,
+                            "Top": 16.0
+                        },
+                        "SliceMode": "TileFit"
+                    }
+                ]
+            }
+        },
+        "expect": {
+            "unsaved": true,
+            "properties": {
+                "Frames": [
+                    {
+                        "SliceMode": "TileFit"
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "screenshot-sheet",
+        "command": "screenshot",
+        "params": {
+            "path": "SpriteSlicingSheet.png"
+        }
+    },
+    {
+        "id": "undo-tilefit",
+        "command": "asset.undo",
+        "params": {
+            "path": "Scratch/SliceFill.opaaxasset"
+        },
+        "expect": {
+            "properties": {
+                "Frames": [
+                    {
+                        "SliceMode": "Stretch"
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "id": "close-sheet",
+        "command": "asset.close",
+        "params": {
+            "path": "Scratch/SliceFill.opaaxasset"
+        }
+    }
+]
