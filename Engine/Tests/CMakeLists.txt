@@ -112,6 +112,7 @@ set(OPAAX_TEST_SOURCES
     Engine/FrameClockTests.cpp
     Engine/FrameLimiterTests.cpp
     Engine/FramePacerTests.cpp
+    Engine/FrameTimingTests.cpp
     Engine/GameInstanceTests.cpp
     Engine/ModuleRegistrarTests.cpp
 
