@@ -929,11 +929,22 @@ namespace Opaax
                 ResolvedMaterial lMaterial         = ResolveMaterial(InSprite.Material, InWorld);
                 lMaterial.Lighting.bReceiveShadows = ReceivesShadows(InWorld, InEntity);
 
-                DrawSpriteAt(InRenderer, InSprite, lImage, lPose, lMaterial.Lighting, lMaterial.Shading);
+                const SpritePiecesInfo lInfo = DrawSpriteAt(InRenderer, InSprite, lImage, lPose, lMaterial.Lighting,
+                                                            lMaterial.Shading);
+                if (lInfo.bStretched)
+                {
+                    const Entity lEntity(InEntity, &InWorld);
+                    if (m_WarnedStretchedSprites.insert(lEntity.GetGuid()).second)
+                    {
+                        OPAAX_LOG(LogRendererManager, Warn,
+                                  "Sprite '{}' would take more than {} tiles: drawn stretched. Raise BorderScale or use bigger art",
+                                  lEntity.GetName().CStr(), WORLD_MAX_TILED_QUADS);
+                    }
+                }
             });
     }
 
-    void RendererManager::DrawSpriteAt(Renderer2D& InRenderer, const SpriteComponent& InSprite,
+    SpritePiecesInfo RendererManager::DrawSpriteAt(Renderer2D& InRenderer, const SpriteComponent& InSprite,
                                        const ResolvedSpriteImage& InImage, const DisplayPose& InPose,
                                        const QuadLighting& InLighting, const QuadMaterial& InMaterial)
     {
@@ -952,7 +963,7 @@ namespace Opaax
             InRenderer.DrawSprite(InPose.Position, InSprite.Size * InPose.Scale, *InImage.Texture, InSprite.Color,
                                   lRotation, InSprite.Layer, InSprite.OrderInLayer, InImage.UVMin, InImage.UVMax,
                                   QuadMask{}, InLighting, lUVFrame, InMaterial);
-            return;
+            return lInfo;
         }
 
         MapSliceUVsInto(m_SpritePieces, InImage.UVMin, InImage.UVMax);
@@ -964,6 +975,8 @@ namespace Opaax
                                        InSprite.Layer, InSprite.OrderInLayer, lPiece.UVMin, lPiece.UVMax,
                                        InLighting, lUVFrame, InMaterial);
         }
+
+        return lInfo;
     }
 
     void RendererManager::DrawWorldTexts(World& InWorld, Renderer2D& InRenderer)

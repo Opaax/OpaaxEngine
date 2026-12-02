@@ -248,6 +248,121 @@
         },
         {
             "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 176.0,
+                        "y": 80.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "Materials/SlicePanel.opaaxasset",
+                    "DrawMode": "Tiled",
+                    "BorderScale": 1.0,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 380.0,
+                        "y": 240.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "05d63a5686035678a7aef61687e50a1f",
+            "name": "TiledLedge",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "",
+                    "Frame": -1,
+                    "Size": {
+                        "x": 400.0,
+                        "y": 60.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "",
+                    "DrawMode": "Tiled",
+                    "BorderScale": 1.0,
+                    "bVisible": true,
+                    "Texture": "Textures/SlicePanel.png"
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": -320.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "b2d9162a8ab3566c9bf40660528a9d82",
+            "name": "TiledFloor",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 200.0,
+                        "y": 40.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "Materials/SlicePanel.opaaxasset",
+                    "DrawMode": "Tiled",
+                    "BorderScale": 0.05,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 460.0,
+                        "y": 80.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "05c69526d0425564a8f05c0cd4a5fe20",
+            "name": "PastCap",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
                 "Light2D": {
                     "Type": "Point",
                     "Color": {

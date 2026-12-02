@@ -197,3 +197,54 @@ TEST_CASE("SpriteSlicing: the whole sprite's corners are a plain sprite's")
     CheckPoint(lCorners.TR, lPlain(+lHalf.x, +lHalf.y));
     CheckPoint(lCorners.TL, lPlain(-lHalf.x, +lHalf.y));
 }
+
+// =============================================================================
+// Tiled
+// =============================================================================
+
+TEST_CASE("SpriteSlicing: a Tiled sprite repeats its edges and centre at border x BorderScale")
+{
+    // 48 px art, 16 px border: 16-unit tiles. 176 = 16 + 9 x 16 + 16, 80 = 16 + 3 x 16 + 16.
+    SpriteComponent lSprite = SlicedSprite({ 176.f, 80.f }, 1.f);
+    lSprite.DrawMode        = ESpriteDrawMode::Tiled;
+
+    TDynArray<SliceQuad> lPieces;
+    const SpritePiecesInfo lInfo = BuildSpritePieces(lSprite, { 48.f, 48.f }, Uniform(16.f), lPieces);
+
+    CHECK(lInfo.Mode == ESpriteDrawMode::Tiled);
+    CHECK(lInfo.Pieces == 55);
+    CHECK_FALSE(lInfo.bStretched);
+    CHECK(lPieces.size() == 55);
+}
+
+TEST_CASE("SpriteSlicing: a Tiled sprite without a border repeats the whole image, the last tiles cut")
+{
+    SpriteComponent lSprite = SlicedSprite({ 100.f, 50.f }, 1.f);
+    lSprite.DrawMode        = ESpriteDrawMode::Tiled;
+
+    TDynArray<SliceQuad> lPieces;
+    const SpritePiecesInfo lInfo = BuildSpritePieces(lSprite, { 48.f, 48.f }, Margin{}, lPieces);
+
+    CHECK(lInfo.Mode == ESpriteDrawMode::Tiled);
+    CHECK(lInfo.BorderSource == ESpriteBorderSource::None);
+    REQUIRE(lPieces.size() == 6);   // 3 columns (48, 48, 4) by 2 rows (48, 2)
+
+    CheckPoint(lPieces[0].Max, { -2.f, 23.f });
+    CheckPoint(lPieces[0].UVMax, { 1.f, 1.f });
+    CheckPoint(lPieces[2].UVMax, { 4.f / 48.f, 1.f });   // cut with its UVs
+}
+
+TEST_CASE("SpriteSlicing: a Tiled sprite past 256 pieces is drawn whole and says so")
+{
+    SpriteComponent lSprite = SlicedSprite({ 20000.f, 80.f }, 1.f);
+    lSprite.DrawMode        = ESpriteDrawMode::Tiled;
+
+    TDynArray<SliceQuad> lPieces;
+    const SpritePiecesInfo lInfo = BuildSpritePieces(lSprite, { 48.f, 48.f }, Uniform(16.f), lPieces);
+
+    CHECK(lInfo.bStretched);
+    CHECK(lInfo.Mode == ESpriteDrawMode::Simple);
+    CHECK(lInfo.Pieces == 1);
+    REQUIRE(lPieces.size() == 1);
+    CheckPoint(lPieces[0].Min, { -10000.f, -40.f });
+}

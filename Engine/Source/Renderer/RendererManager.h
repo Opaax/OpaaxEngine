@@ -3,6 +3,7 @@
 #include "Core/EngineAPI.h"
 #include "Core/OpaaxTypes.h"
 #include "Core/Log/Logger.h"
+#include "Core/GUID/Guid.h"
 #include "Engine/Subsystems/EngineSubsystem.h"
 #include "Resources/ResourceRef.hpp"
 #include "RHI/ICommandBuffer.h"    // ELoadOp
@@ -261,8 +262,9 @@ namespace Opaax
         /**
          * Draws a sprite at InPose: one quad (Simple, or a slice without a border), else its pieces
          * from shared corners, each with the frame's UVFrame and the pose's rotation for its normals.
+         * @return What it drew (stretched when tiling went past the cap)
          */
-        void DrawSpriteAt(Renderer2D& InRenderer, const SpriteComponent& InSprite, const ResolvedSpriteImage& InImage,
+        SpritePiecesInfo DrawSpriteAt(Renderer2D& InRenderer, const SpriteComponent& InSprite, const ResolvedSpriteImage& InImage,
                           const DisplayPose& InPose, const QuadLighting& InLighting, const QuadMaterial& InMaterial);
 
         /**
@@ -574,6 +576,9 @@ namespace Opaax
 
         /** A sliced sprite's pieces, reused from sprite to sprite. */
         TDynArray<SliceQuad> m_SpritePieces;
+
+        /** Entities already warned that their tiling went past the cap. */
+        TUnorderedSet<Guid> m_WarnedStretchedSprites;
 
         /** Runtime texture paths warned about while missing; forgotten once found, to warn again if released. */
         TUnorderedSet<Uint32> m_WarnedRuntimeTextures;
