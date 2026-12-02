@@ -33,7 +33,7 @@ namespace Opaax
     //   for the player in a section of its own. Saved in the "Settings" slot of the player's saves
     //   (ISaveStorage), laid out as a save file, which a person can read and edit:
     //
-    //   { "Class": "UserSettings", "ClassVersion": 1, "Version": 1,
+    //   { "Class": "UserSettings", "ClassVersion": 2, "Version": 1,
     //     "Properties": { "Configs": { "Engine": { "Window": { "Mode": "Fullscreen" },
     //                                              "Audio": { "Buses": { "Music": { "Volume": 0.5 } } } } } } }
     //
@@ -56,8 +56,12 @@ namespace Opaax
         /** The class a settings file names. */
         static constexpr const char* FILE_CLASS = "UserSettings";
 
-        /** The version of a settings file's properties. A file of a higher one is refused. */
-        static constexpr Int32 FILE_VERSION = 1;
+        /**
+         * The version of a settings file's properties. A file of a higher one is refused; an older one is
+         * upgraded when read. 2: Backend, bVSync and bInterpolation are the Renderer config's
+         * (ConfigKeyMoves).
+         */
+        static constexpr Int32 FILE_VERSION = 2;
 
         /** The section of the file holding the configs' values, by config name. */
         static constexpr const char* CONFIGS_SECTION = "Configs";

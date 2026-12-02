@@ -62,7 +62,6 @@
 #include "Renderer/Text/Text2D.h"
 #include "Renderer/Components/TextComponent.h"
 
-#include "Engine/Config/Config_Engine.h"
 #include "Engine/Subsystems/EngineEventBus.h"
 
 namespace Opaax
@@ -98,7 +97,6 @@ namespace Opaax
     {
         // Resolve host state and pack it into a plain desc for the render module.
         IConfigSystem&            lConfigSys = OpaaxApplication::GetAppService<IConfigSystem>();
-        const EngineConfigData&   lEngineCfg = lConfigSys.Get<Config_Engine>().GetData();
         const RendererConfigData& lRenderCfg = lConfigSys.Get<Config_Renderer>().GetData();
 
         Window*           lWindow  = OpaaxApplication::GetAppService<IWindowManager>().GetMainWindow();
@@ -149,14 +147,14 @@ namespace Opaax
             lOcclusionSrc.IsEmpty() ? ShaderDesc{} : ShaderSource::FromSource(lOcclusionSrc, lOcclusionPath);
         lDesc.BloomShader   = lBloomSrc.IsEmpty() ? ShaderDesc{} : ShaderSource::FromSource(lBloomSrc, lBloomPath);
         lDesc.FXAAShader    = lFXAASrc.IsEmpty() ? ShaderDesc{} : ShaderSource::FromSource(lFXAASrc, lFXAAPath);
-        lDesc.Backend      = ResolveSupportedBackend(lEngineCfg.Render.Backend);
+        lDesc.Backend      = ResolveSupportedBackend(lRenderCfg.Backend);
         lDesc.Surface      = lSurface;
         lDesc.Width        = lWindow->GetWidth();
         lDesc.Height       = lWindow->GetHeight();
         lDesc.SpriteShader = ShaderSource::FromSource(lShaderSrc, lShaderPath);
         lDesc.ClearColor   = lRenderCfg.ClearColor;
 
-        m_bInterpolate     = lEngineCfg.Render.bInterpolation;
+        m_bInterpolate     = lRenderCfg.bInterpolation;
 
         lDesc.Limits.MaxQuads        = lRenderCfg.MaxQuadsPerBatch;
         lDesc.Limits.MaxTextureSlots = lRenderCfg.MaxTextureSlots;
@@ -182,9 +180,6 @@ namespace Opaax
         m_RendererConfig = &lConfigSys.Get<Config_Renderer>();
         m_RendererConfig->OnChanged().AddMember(this, &RendererManager::HandleRendererConfigChanged);
 
-        m_EngineConfig = &lConfigSys.Get<Config_Engine>();
-        m_EngineConfig->OnChanged().AddMember(this, &RendererManager::HandleEngineConfigChanged);
-
         m_Surface = lSurface;
         ApplyVSync();
         ApplySceneTargetSettings();
@@ -209,12 +204,6 @@ namespace Opaax
         {
             m_RendererConfig->OnChanged().RemoveAll(this);
             m_RendererConfig = nullptr;
-        }
-
-        if (m_EngineConfig != nullptr)
-        {
-            m_EngineConfig->OnChanged().RemoveAll(this);
-            m_EngineConfig = nullptr;
         }
 
         // Release the resources first, while the ResourceManager and the GL context are alive.
@@ -1680,6 +1669,8 @@ namespace Opaax
 
         m_RenderSystem->SetClearColor(m_RendererConfig->GetData().ClearColor);
         m_RenderSystem->SetTextureFilter(m_RendererConfig->GetData().TextureFilter);
+        m_bInterpolate = m_RendererConfig->GetData().bInterpolation;
+        ApplyVSync();
         ApplySceneTargetSettings();
     }
 
@@ -1716,17 +1707,6 @@ namespace Opaax
                   lSettings.RenderScale);
     }
 
-    void RendererManager::HandleEngineConfigChanged()
-    {
-        if (m_EngineConfig == nullptr)
-        {
-            return;
-        }
-
-        m_bInterpolate = m_EngineConfig->GetData().Render.bInterpolation;
-        ApplyVSync();
-    }
-
     void RendererManager::SetFramesPaced(const bool bInPaced)
     {
         m_bFramesPaced = bInPaced;
@@ -1735,7 +1715,7 @@ namespace Opaax
 
     bool RendererManager::IsVSyncOn() const
     {
-        return !m_bFramesPaced && (m_EngineConfig == nullptr || m_EngineConfig->GetData().Window.bVSync);
+        return !m_bFramesPaced && (m_RendererConfig == nullptr || m_RendererConfig->GetData().bVSync);
     }
 
     Uint32 RendererManager::GetScreenRefreshRate() const

@@ -70,7 +70,7 @@ Anything that moves is checked at the screen rates it will meet, not at this mac
 - `time.pace` (or `--frame-pacing`) gives the frames a screen's time: `"144"`, `"60,jitter=0.25"`
   (timer noise), `"144,hitch=0.1@0.5"` (stalls), `"off"`. The same frames every run, without vsync.
 - `config.set` changes a setting for the run: `{"config": "Engine", "values": {"Time": {"FixedRate": 30}}}`
-  (`Window.bVSync`, `Render.bInterpolation` too); `config.get` reads one.
+  (and `{"config": "Renderer", "values": {"bVSync": false}}`, `bInterpolation` too); `config.get` reads one.
 - `camera.info` says how the world is framed: the live camera, every camera and whether it is drawn
   between its steps, the last frame's alpha, steps and game time.
 - `camera.trace.start` (`name`, `target`: an entity) then `camera.trace.stop` (`limits`) measure every

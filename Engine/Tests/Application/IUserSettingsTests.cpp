@@ -73,10 +73,17 @@ namespace
         TUniquePtr<ConfigSystem> Configs  = MakeUnique<ConfigSystem>(ProjectPaths);
         TUniquePtr<UserSettings> Settings = MakeUnique<UserSettings>(Storage, *Configs, IWindowManager::Null());
 
-        Fixture() { Configs->Register<Config_Engine>(); }
+        Fixture()
+        {
+            Configs->Register<Config_Engine>();
+            Configs->Register<Config_Renderer>();
+        }
 
         /** What the engine reads. */
         const EngineConfigData& Read() { return Configs->Get<Config_Engine>().GetData(); }
+
+        /** What the renderer reads (VSync). */
+        const RendererConfigData& ReadRenderer() { return Configs->Get<Config_Renderer>().GetData(); }
 
         /** As a game starts: the engine config, the settings read and put over the configs. */
         void Relaunch()
@@ -84,6 +91,7 @@ namespace
             Settings.reset();
             Configs = MakeUnique<ConfigSystem>(ProjectPaths);
             Configs->Register<Config_Engine>();
+            Configs->Register<Config_Renderer>();
             Settings = MakeUnique<UserSettings>(Storage, *Configs, IWindowManager::Null());
             Settings->Load();
             Settings->Activate();
@@ -143,7 +151,7 @@ TEST_CASE("UserSettings: a value saved is read again at the next launch")
     // Not saved: gone at the next launch.
     REQUIRE(lFix.Settings->SetVSync(false));
     lFix.Relaunch();
-    CHECK(lFix.Read().Window.bVSync);
+    CHECK(lFix.ReadRenderer().bVSync);
 }
 
 TEST_CASE("UserSettings: inactive, the configs read the project's values; the values wait in memory")
@@ -204,7 +212,7 @@ TEST_CASE("UserSettings: a value the config does not take refuses the change who
     REQUIRE(lWhy.size() == 1u);
     CHECK(lWhy[0] == "Window.Mod: no such value");
     CHECK(lFix.Read().Window.Width == 1280u);   // the good one is refused with it
-    CHECK_FALSE(lFix.Read().Window.bVSync);     // and what was set stays
+    CHECK_FALSE(lFix.ReadRenderer().bVSync);    // and what was set stays
 
     lWhy.clear();
     CHECK_FALSE(lFix.Settings->SetConfigValues("Engine", OpaaxString(R"({"Window": {"Width": "wide"}})"), &lWhy));
@@ -218,7 +226,8 @@ TEST_CASE("UserSettings: a value the config does not take refuses the change who
     CHECK_FALSE(lFix.Settings->SetBusVolume(OpaaxTag("Audio.Bus.Voice"), 0.5f));
     CHECK_FALSE(lFix.Settings->SetResolution(0, 720));
 
-    CHECK((Json(lFix.Settings->GetConfigValues("Engine").CStr()) == Json(R"({"Window": {"bVSync": false}})")));
+    CHECK(lFix.Settings->GetConfigValues("Engine") == "{}");
+    CHECK((Json(lFix.Settings->GetConfigValues("Renderer").CStr()) == Json(R"({"bVSync": false})")));
 }
 
 TEST_CASE("UserSettings: the frame cap and the resolution, read at once; no screen, no display modes")
@@ -327,16 +336,16 @@ TEST_CASE("UserSettings: a null, ResetConfig and Reset take values away: the pro
 {
     Fixture lFix;
     lFix.Settings->Activate();
-    REQUIRE(lFix.Settings->SetConfigValues("Engine", OpaaxString(R"({"Window": {"Mode": "Fullscreen", "bVSync": false},
+    REQUIRE(lFix.Settings->SetConfigValues("Engine", OpaaxString(R"({"Window": {"Mode": "Fullscreen", "MaxFrameRate": 30},
                                                                       "Audio": {"MasterVolume": 0.5}})")));
 
     REQUIRE(lFix.Settings->SetConfigValues("Engine", OpaaxString(R"({"Window": {"Mode": null}})")));
     CHECK(lFix.Read().Window.Mode == EWindowMode::Windowed);
-    CHECK_FALSE(lFix.Read().Window.bVSync);
+    CHECK(lFix.Read().Window.MaxFrameRate == 30u);
 
     REQUIRE(lFix.Settings->SetSection("Keys", Json(R"([{"Action": "Jump", "Key": "Space"}])")));
     lFix.Settings->ResetConfig("Engine");
-    CHECK(lFix.Read().Window.bVSync);
+    CHECK(lFix.Read().Window.MaxFrameRate == 0u);
     CHECK(lFix.Read().Audio.MasterVolume == doctest::Approx(1.f));
     CHECK(lFix.Settings->GetConfigValues("Engine") == "{}");
     CHECK_FALSE(lFix.Settings->GetSection("Keys").is_null());
@@ -364,7 +373,7 @@ TEST_CASE("UserSettings: the file is laid out as a save, which a person can read
     const OpaaxString lText = lFix.ReadFile();
     CHECK(lText.Contains("\n    "));   // indented
 
-    CHECK((Json(lText.CStr()) == Json(R"({ "Class": "UserSettings", "ClassVersion": 1, "Version": 1, "Properties": {
+    CHECK((Json(lText.CStr()) == Json(R"({ "Class": "UserSettings", "ClassVersion": 2, "Version": 1, "Properties": {
               "Configs": { "Engine": { "Audio": { "MasterVolume": 1.0, "Buses": { "Audio.Bus.Music": { "Volume": 0.5 } } } } },
               "Keys": [ { "Action": "Jump", "Key": "Space" } ] } })")));
     CHECK(lFix.Settings->GetFilePath() == lFix.Storage.GetSlotPath(IUserSettings::SLOT));
@@ -373,7 +382,7 @@ TEST_CASE("UserSettings: the file is laid out as a save, which a person can read
 TEST_CASE("UserSettings: a file of a newer game, or of another class, is not read and never written over")
 {
     Fixture lFix;
-    const char* const lNewer = R"({ "Class": "UserSettings", "ClassVersion": 2, "Properties": { "Configs": { "Engine": { "Window": { "Width": 1000 } } } } })";
+    const char* const lNewer = R"({ "Class": "UserSettings", "ClassVersion": 3, "Properties": { "Configs": { "Engine": { "Window": { "Width": 1000 } } } } })";
     lFix.WriteFile(lNewer);
 
     CHECK(lFix.Settings->Load() == ESaveResult::NewerVersion);
@@ -394,7 +403,26 @@ TEST_CASE("UserSettings: a file of a newer game, or of another class, is not rea
     REQUIRE(lFix.Settings->SetVSync(false));
     CHECK(lFix.Settings->Save() == ESaveResult::Ok);
     lFix.Relaunch();
-    CHECK_FALSE(lFix.Read().Window.bVSync);
+    CHECK_FALSE(lFix.ReadRenderer().bVSync);
+}
+
+TEST_CASE("UserSettings: a version 1 file has its VSync moved to the Renderer config, kept, saved as version 2")
+{
+    Fixture lFix;
+    lFix.WriteFile(R"({ "Class": "UserSettings", "ClassVersion": 1, "Version": 1, "Properties": { "Configs": {
+                        "Engine": { "Window": { "Width": 1000, "bVSync": false } } } } })");
+
+    CHECK(lFix.Settings->Load() == ESaveResult::Ok);
+    lFix.Settings->Activate();
+    CHECK(lFix.Read().Window.Width == 1000u);
+    CHECK_FALSE(lFix.ReadRenderer().bVSync);
+    CHECK((Json(lFix.Settings->GetConfigValues("Engine").CStr()) == Json(R"({"Window": {"Width": 1000}})")));
+
+    REQUIRE(lFix.Settings->Save() == ESaveResult::Ok);
+    const nlohmann::json lSaved = Json(lFix.ReadFile().CStr());
+    CHECK(lSaved["ClassVersion"] == 2);
+    CHECK((lSaved["Properties"]["Configs"] == Json(R"({ "Engine": { "Window": { "Width": 1000 } },
+                                                         "Renderer": { "bVSync": false } })")));
 }
 
 TEST_CASE("UserSettings: a system's section is kept as given across launches; Configs is not a section")

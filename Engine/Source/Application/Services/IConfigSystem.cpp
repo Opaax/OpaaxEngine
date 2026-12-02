@@ -2,6 +2,7 @@
 #include "Application/Services/IPaths.h"
 
 #include "Core/Log/Logger.h"
+#include "Engine/Config/ConfigKeyMoves.h"
 #include "Core/String/OpaaxPathString.h"
 #include "Object/ObjectClass.h"
 #include "Object/ObjectClassRegistry.h"
@@ -98,6 +99,8 @@ namespace Opaax
     ConfigSystem::ConfigSystem(const IPaths& InPaths)
         : m_ConfigsDir(InPaths.ConfigsDir())
     {
+        // Before any config reads its file: values that moved to another config are moved in the files.
+        ConfigKeyMoves::UpgradeFiles(m_ConfigsDir);
     }
 
     OpaaxString ConfigSystem::JoinConfigPath(const char* InFileName) const

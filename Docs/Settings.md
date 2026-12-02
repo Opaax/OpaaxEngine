@@ -54,7 +54,7 @@ Everything changes at once, except the window's title (read when it opens).
 | `Window.Mode` `Borderless` | A window without borders over the whole screen it is on, at the screen's own resolution: no mode change, and switching to another program leaves it where it is. |
 | `Window.Mode` `Fullscreen` | The screen itself, at its mode closest to `Width` x `Height`, at that mode's highest refresh rate. |
 | `Window.Width`, `Height` | The window's size; in fullscreen, the resolution asked. |
-| `Window.bVSync` | Waits for the screen's refresh: no tearing. |
+| `bVSync` (`Renderer.config`) | Waits for the screen's refresh: no tearing. |
 | `Window.MaxFrameRate` | The most frames a second; 0 for no cap. |
 
 - **A game's window follows** the mode and size the moment they change, on the screen holding its
@@ -170,7 +170,7 @@ save, holding only what the player changed, shaped like each config's file:
 ```json
 {
     "Class": "UserSettings",
-    "ClassVersion": 1,
+    "ClassVersion": 2,
     "Properties": {
         "Configs": {
             "Engine": {
@@ -196,6 +196,10 @@ save, holding only what the player changed, shaped like each config's file:
   asset is read; one for a context not read yet waits for it.
 - A value the config does not have any more is dropped as the file is read, with a warning; the rest is
   read.
+- A version 1 file kept VSync under `Engine` (`Window.bVSync`): it is read as `Renderer`'s `bVSync`
+  and saved so at the next save. A project's `Engine.config` that still holds `Render.Backend`,
+  `Render.bInterpolation` or `Window.bVSync` has them moved to `Renderer.config` when the configs are
+  first read (`Engine/Config/ConfigKeyMoves.h`), with an Info line in the log.
 - A file of a newer game, or one that holds another class, is not read and never written over. A file
   that is not one at all (cut short) is replaced by the next save.
 - The slot is the settings': a game's saves cannot use it (`InvalidSlot`), and

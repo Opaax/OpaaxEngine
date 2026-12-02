@@ -444,10 +444,19 @@
             "values": {
                 "Time": {
                     "FixedRate": 60
-                },
-                "Window": {
-                    "bVSync": true
                 }
+            }
+        }
+    },
+    {
+        "id": "config-get-vsync",
+        "command": "config.get",
+        "params": {
+            "config": "Renderer"
+        },
+        "expect": {
+            "values": {
+                "bVSync": true
             }
         }
     },

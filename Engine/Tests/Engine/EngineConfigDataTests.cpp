@@ -35,7 +35,7 @@ TEST_CASE("EngineConfigData: full schema reads every group")
 {
     const EngineConfigData lData = Parse(R"({
         "Window":  {"Title":"My","Width":1920,"Height":1080,"Mode":"Borderless"},
-        "Render":  {"Backend":"Vulkan"}
+        "Time":    {"FixedRate":120}
     })");
 
     CHECK(lData.Window.Title  == "My");
@@ -43,7 +43,7 @@ TEST_CASE("EngineConfigData: full schema reads every group")
     CHECK(lData.Window.Height == 1080u);
     // Same json text as when this was a string field — it parses into the enumerator now.
     CHECK(lData.Window.Mode   == EWindowMode::Borderless);
-    CHECK(lData.Render.Backend == EBackend::Vulkan);
+    CHECK(lData.Time.FixedRate == 120.f);
 }
 
 TEST_CASE("EngineConfigData: an unknown group is IGNORED, not a failure")
@@ -67,7 +67,7 @@ TEST_CASE("EngineConfigData: missing fields keep their defaults, at every depth"
     CHECK(lData.Window.Width  == 800u);       // overridden
     CHECK(lData.Window.Height == 720u);       // sibling default
     CHECK(lData.Window.Mode   == EWindowMode::Windowed);
-    CHECK(lData.Render.Backend == EBackend::OpenGL);  // absent GROUP defaults whole
+    CHECK(lData.Time.FixedRate == 60.f);  // absent GROUP defaults whole
 }
 
 TEST_CASE("EngineConfigData: round trip through the generic codec is exact")
@@ -75,13 +75,13 @@ TEST_CASE("EngineConfigData: round trip through the generic codec is exact")
     EngineConfigData lIn;
     lIn.Window.Width   = 1600;
     lIn.Window.Mode    = EWindowMode::Fullscreen;
-    lIn.Render.Backend = EBackend::Vulkan;
+    lIn.Time.MaxStepsPerFrame = 3;
 
     const EngineConfigData lOut = Codec::FromText(Codec::ToText(lIn));
 
     CHECK(lOut.Window.Width == 1600u);
     CHECK(lOut.Window.Mode  == EWindowMode::Fullscreen);
-    CHECK(lOut.Render.Backend == EBackend::Vulkan);
+    CHECK(lOut.Time.MaxStepsPerFrame == 3u);
 }
 
 TEST_CASE("EngineConfigData: the file NESTS because the C++ nests")
@@ -91,8 +91,9 @@ TEST_CASE("EngineConfigData: the file NESTS because the C++ nests")
     REQUIRE(lJson.contains("Window"));
     CHECK(lJson["Window"].is_object());
     CHECK(lJson["Window"].contains("Title"));
-    CHECK(lJson["Render"].is_object());
-    CHECK(lJson["Render"].contains("Backend"));
+    CHECK(lJson["Time"].is_object());
+    CHECK(lJson["Time"].contains("FixedRate"));
+    CHECK_FALSE(lJson.contains("Render"));   // in Renderer.config now
 }
 
 // =============================================================================
@@ -114,7 +115,7 @@ TEST_CASE("TConfig::Load: a file it cannot parse keeps the defaults and answers 
 
     // Defaults intact — a half-applied config would be worse than none.
     CHECK(lProbe.GetData().Window.Width == 1280u);
-    CHECK(lProbe.GetData().Render.Backend == EBackend::OpenGL);
+    CHECK(lProbe.GetData().Time.FixedRate == 60.f);
 }
 
 TEST_CASE("TConfig::Load: a file it CAN parse answers true")
@@ -266,15 +267,18 @@ namespace
     }
 }
 
-TEST_CASE("EngineConfigData: Render.Backend needs a restart, Render.bInterpolation does not")
+TEST_CASE("RendererConfigData: Backend needs a restart, bVSync and bInterpolation do not; both on by default")
 {
-    const auto lRender = RenderSettings::GetProperties();
+    const auto lRender = RendererConfigData::GetProperties();
     CHECK(HasFlag(FlagsOf(lRender, "Backend"), EPropertyFlags::NeedRestart));
+    CHECK_FALSE(HasFlag(FlagsOf(lRender, "bVSync"), EPropertyFlags::NeedRestart));
     CHECK_FALSE(HasFlag(FlagsOf(lRender, "bInterpolation"), EPropertyFlags::NeedRestart));
+    CHECK(RendererConfigData{}.Backend == EBackend::OpenGL);
+    CHECK(RendererConfigData{}.bVSync);
+    CHECK(RendererConfigData{}.bInterpolation);
 
-    // The GROUP no longer claims it for both fields; the all-boot groups still do.
+    // The all-boot groups of the engine config still claim it.
     const auto lEngine = EngineConfigData::GetProperties();
-    CHECK_FALSE(HasFlag(FlagsOf(lEngine, "Render"), EPropertyFlags::NeedRestart));
     CHECK_FALSE(HasFlag(FlagsOf(lEngine, "Window"), EPropertyFlags::NeedRestart));
     CHECK(HasFlag(FlagsOf(lEngine, "Physics"), EPropertyFlags::NeedRestart));
 }
@@ -283,19 +287,18 @@ TEST_CASE("EngineConfigData: only the window's title needs a restart")
 {
     const auto lWindow = WindowSettings::GetProperties();
     CHECK(HasFlag(FlagsOf(lWindow, "Title"), EPropertyFlags::NeedRestart));
-    for (const char* lName : { "Width", "Height", "Mode", "bVSync", "MaxFrameRate" })
+    for (const char* lName : { "Width", "Height", "Mode", "MaxFrameRate" })
     {
         CAPTURE(lName);
         CHECK_FALSE(HasFlag(FlagsOf(lWindow, lName), EPropertyFlags::NeedRestart));
     }
 
-    CHECK(WindowSettings{}.bVSync);
     CHECK(WindowSettings{}.MaxFrameRate == 0);
 }
 
 TEST_CASE("EngineConfigData: a file without MaxFrameRate has no cap")
 {
-    const EngineConfigData lRead = Parse(R"({"Window":{"Width":800,"bVSync":false}})");
+    const EngineConfigData lRead = Parse(R"({"Window":{"Width":800,"Mode":"Borderless"}})");
     CHECK(lRead.Window.Width == 800);
     CHECK(lRead.Window.MaxFrameRate == 0);
 
@@ -391,7 +394,7 @@ TEST_CASE("TConfig: ResetToDefaults puts every value back, without saving or ann
 {
     const TestTempDir lDir("ConfigReset");
     const OpaaxString lPath = lDir.Sub("Probe.config");
-    FileIO::WriteAllText(lPath, OpaaxString(R"({"Window":{"Width":900},"Render":{"bInterpolation":false}})"));
+    FileIO::WriteAllText(lPath, OpaaxString(R"({"Window":{"Width":900},"Time":{"bSnapToRefresh":false}})"));
 
     ProbeConfig lProbe;
     REQUIRE(lProbe.Load(lPath));
@@ -403,7 +406,7 @@ TEST_CASE("TConfig: ResetToDefaults puts every value back, without saving or ann
     lProbe.ResetToDefaults();
 
     CHECK(lProbe.GetData().Window.Width == 1280u);
-    CHECK(lProbe.GetData().Render.bInterpolation);
+    CHECK(lProbe.GetData().Time.bSnapToRefresh);
     CHECK(lProbe.ToText() == Codec::ToText(EngineConfigData{}));
 
     CHECK(lMember.Calls == 0);                                                    // the panel announces it
@@ -417,7 +420,7 @@ TEST_CASE("TConfig: VisitValues walks the data's properties, which the Config pa
     ValueNames lNames;
     CHECK(lProbe.VisitValues(lNames));
     CHECK(lNames.HasGroup("Window"));
-    CHECK(lNames.HasGroup("Render"));
+    CHECK(lNames.HasGroup("Time"));
     CHECK(lNames.Fields > 0);
 
     // Values without a property list are not walked: the panel shows the text instead.
@@ -456,12 +459,12 @@ TEST_CASE("TConfig::MergeText: merges the values given, keeps the others, announ
     lProbe.OnChanged().AddMember(&lMember, &ChangeCounter::OnChanged);
 
     OpaaxString lError;
-    REQUIRE(lProbe.MergeText(OpaaxString(R"({"Time":{"FixedRate":30},"Window":{"bVSync":false}})"), lError));
+    REQUIRE(lProbe.MergeText(OpaaxString(R"({"Time":{"FixedRate":30},"Window":{"MaxFrameRate":30}})"), lError));
 
     CHECK(lProbe.GetData().Time.FixedRate == 30.f);
-    CHECK_FALSE(lProbe.GetData().Window.bVSync);
+    CHECK(lProbe.GetData().Window.MaxFrameRate == 30u);
     CHECK(lProbe.GetData().Window.Width == 1280u);
-    CHECK(lProbe.GetData().Render.bInterpolation);
+    CHECK(lProbe.GetData().Time.bSnapToRefresh);
     CHECK(lMember.Calls == 1);
 
     lProbe.OnChanged().RemoveAll(&lMember);

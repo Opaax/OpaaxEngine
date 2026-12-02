@@ -15,6 +15,7 @@
 
 #include "Engine/Config/Config_Engine.h"
 #include "Engine/Tags/Config_Tags.h"
+#include "Renderer/Config/Config_Renderer.h"
 #include "Engine/EngineEvents.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
 #include "Engine/Registries/AutoRegistration.h"
@@ -363,6 +364,10 @@ namespace Opaax
         // The project's tags now and whenever Tags.config changes.
         m_TagsConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Tags>();
         m_TagsConfig->OnChanged().AddMember(this, &Engine::HandleTagsConfigChanged);
+
+        // Renderer.config bVSync decides whether deltas snap to the screen.
+        m_RendererConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Renderer>();
+        m_RendererConfig->OnChanged().AddMember(&m_Timing, &FrameTiming::ApplyRefresh);
         HandleTagsConfigChanged();
         
         BindToWorldMgrEvents();
@@ -585,6 +590,11 @@ namespace Opaax
         {
             m_TagsConfig->OnChanged().RemoveAll(this);
             m_TagsConfig = nullptr;
+        }
+        if (m_RendererConfig != nullptr)
+        {
+            m_RendererConfig->OnChanged().RemoveAll(&m_Timing);
+            m_RendererConfig = nullptr;
         }
 
         m_Subsystems.ShutdownAll();

@@ -283,7 +283,7 @@
         },
         "expect": {
             "class": "UserSettings",
-            "classVersion": 1,
+            "classVersion": 2,
             "properties": {
                 "Configs": {
                     "Engine": {

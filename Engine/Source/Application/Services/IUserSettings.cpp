@@ -8,6 +8,7 @@
 #include "Core/Maths/Maths.h"
 #include "Core/Reflection/OpaaxEnumJson.h"
 #include "Core/String/OpaaxStringJson.h"
+#include "Engine/Config/ConfigKeyMoves.h"
 #include "Engine/Config/ConfigLayer.h"
 #include "Engine/Config/Config_Engine.h"
 #include "Object/ObjectClass.h"
@@ -125,8 +126,8 @@ namespace Opaax
     bool IUserSettings::SetVSync(const bool bInVSync)
     {
         nlohmann::json lValues;
-        lValues["Window"]["bVSync"] = bInVSync;
-        return SetEngineValues(*this, lValues);
+        lValues["bVSync"] = bInVSync;
+        return SetRendererValues(*this, lValues);
     }
 
     bool IUserSettings::SetMaxFrameRate(const Uint32 InFramesPerSecond)
@@ -241,6 +242,18 @@ namespace Opaax
             if (lResult == ESaveResult::Ok)
             {
                 lProperties = Move(lContents.Properties);
+
+                // Version 1 kept a few renderer values in the Engine config: moved, saved so at the next Save.
+                if (lContents.ClassVersion < 2)
+                {
+                    const auto lOld = lProperties.find(CONFIGS_SECTION);
+                    if (lOld != lProperties.end() && ConfigKeyMoves::Apply(*lOld) > 0)
+                    {
+                        OPAAX_LOG(LogUserSettings, Info, "The player's settings: VSync, interpolation and the "
+                                  "backend moved to the Renderer config (file version {} to {})",
+                                  lContents.ClassVersion, FILE_VERSION);
+                    }
+                }
             }
             else
             {

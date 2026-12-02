@@ -179,7 +179,7 @@ TEST_CASE("TConfig: a player's value the config does not have, or of the wrong t
     PlayerProbeConfig      lConfig;
     TDynArray<OpaaxString> lRejected;
     REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"Mod": "Fullscreen", "Width": "wide", "Mode": "Fulscreen",
-                                                              "bVSync": false},
+                                                              "MaxFrameRate": 30},
                                                   "Audio": {"Buses": {"Voice": {"Volume": 0.5}}}})"),
                                   &lRejected));
 
@@ -189,20 +189,20 @@ TEST_CASE("TConfig: a player's value the config does not have, or of the wrong t
     CHECK(lRejected[1] == "Window.Mod: no such value");
     CHECK(lRejected[2] == "Window.Mode: a value of the wrong type");
     CHECK(lRejected[3] == "Window.Width: a value of the wrong type");
-    CHECK_FALSE(lConfig.GetData().Window.bVSync);
+    CHECK(lConfig.GetData().Window.MaxFrameRate == 30u);
     CHECK(lConfig.GetData().Window.Width == 1280u);
-    CHECK((nlohmann::json::parse(lConfig.GetPlayerText().CStr()) == Json(R"({"Window": {"bVSync": false}})")));
+    CHECK((nlohmann::json::parse(lConfig.GetPlayerText().CStr()) == Json(R"({"Window": {"MaxFrameRate": 30}})")));
 
     // Not an object: nothing changes.
     CHECK_FALSE(lConfig.SetPlayerText(OpaaxString("[1]")));
     CHECK_FALSE(lConfig.SetPlayerText(OpaaxString("{ not json")));
-    CHECK_FALSE(lConfig.GetData().Window.bVSync);
+    CHECK(lConfig.GetData().Window.MaxFrameRate == 30u);
 }
 
 TEST_CASE("TConfig: CheckPlayerText names what SetPlayerText would leave out, and changes nothing")
 {
     PlayerProbeConfig lConfig;
-    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"bVSync": false}})")));
+    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"MaxFrameRate": 30}})")));
 
     TDynArray<OpaaxString> lRejected;
     REQUIRE(lConfig.CheckPlayerText(OpaaxString(R"({"Window": {"Mod": "Fullscreen", "Width": 1920}})"), lRejected));
@@ -211,8 +211,8 @@ TEST_CASE("TConfig: CheckPlayerText names what SetPlayerText would leave out, an
 
     // Neither the values the engine reads nor the player's changed.
     CHECK(lConfig.GetData().Window.Width == 1280u);
-    CHECK_FALSE(lConfig.GetData().Window.bVSync);
-    CHECK((nlohmann::json::parse(lConfig.GetPlayerText().CStr()) == Json(R"({"Window": {"bVSync": false}})")));
+    CHECK(lConfig.GetData().Window.MaxFrameRate == 30u);
+    CHECK((nlohmann::json::parse(lConfig.GetPlayerText().CStr()) == Json(R"({"Window": {"MaxFrameRate": 30}})")));
 
     lRejected.clear();
     CHECK(lConfig.CheckPlayerText(OpaaxString(R"({"Audio": {"Buses": {"Music": {"Volume": 0.5}}}})"), lRejected));
@@ -226,18 +226,18 @@ TEST_CASE("TConfig: the player's values are announced when what the engine reads
     ChangeCounter     lCounter;
     lConfig.OnChanged().AddMember(&lCounter, &ChangeCounter::OnChanged);
 
-    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"bVSync": false}})")));
+    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"MaxFrameRate": 30}})")));
     CHECK(lCounter.Calls == 1);
 
     // The same again, then with the project's own value: the engine reads the same.
-    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"bVSync": false}})")));
-    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"bVSync": false, "Width": 1280}})")));
+    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"MaxFrameRate": 30}})")));
+    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"MaxFrameRate": 30, "Width": 1280}})")));
     CHECK(lCounter.Calls == 1);
 
     // Removed: the project's values again.
     REQUIRE(lConfig.SetPlayerText(OpaaxString("{}")));
     CHECK(lCounter.Calls == 2);
-    CHECK(lConfig.GetData().Window.bVSync);
+    CHECK(lConfig.GetData().Window.MaxFrameRate == 0u);
     CHECK_FALSE(lConfig.HasPlayerValues());
     CHECK(lConfig.GetPlayerText() == "{}");
 
@@ -291,12 +291,12 @@ TEST_CASE("TConfig: a new load of the project's file keeps the player's values o
 
     PlayerProbeConfig lConfig;
     REQUIRE(lConfig.Load(lPath));
-    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"bVSync": false}})")));
+    REQUIRE(lConfig.SetPlayerText(OpaaxString(R"({"Window": {"MaxFrameRate": 30}})")));
 
     FileIO::WriteAllText(lPath, OpaaxString(R"({"Window":{"Width":1000}})"));
     REQUIRE(lConfig.Load(lPath));
     CHECK(lConfig.GetData().Window.Width == 1000u);
-    CHECK_FALSE(lConfig.GetData().Window.bVSync);
+    CHECK(lConfig.GetData().Window.MaxFrameRate == 30u);
 }
 
 TEST_CASE("ConfigLayer: a list item named by a tag is set by its full name or by its last names")

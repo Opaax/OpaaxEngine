@@ -14,7 +14,7 @@ namespace Opaax
     class Entity;
     class World;
     class WorldManager;
-    class Config_Engine;
+    class Config_Renderer;
     struct CameraComponent;
 
     OPAAX_LOG_CATEGORY(CameraManager);
@@ -66,7 +66,7 @@ namespace Opaax
         double FrameDelta = 0.0;
         Uint32 Steps      = 0;
 
-        /** The alpha the world was drawn with; 1 when not blended (Render.bInterpolation off). */
+        /** The alpha the world was drawn with; 1 when not blended (Renderer.config bInterpolation off). */
         double Alpha         = 1.0;
         bool   bInterpolated = false;
 
@@ -245,8 +245,8 @@ namespace Opaax
     private:
         WorldManager*  m_WorldManager = nullptr; // not owned
 
-        /** Render.bInterpolation: off frames the camera at its current pose. Not owned. */
-        Config_Engine* m_EngineConfig = nullptr;
+        /** bInterpolation: off frames the camera at its current pose. Not owned. */
+        Config_Renderer* m_RendererConfig = nullptr;
 
         // Last reported result. The handle starts invalid, so every new world reports once.
         ObjectHandle m_ReportedWorld;

@@ -17,6 +17,7 @@ namespace Opaax
     class CameraManager;
     class Config_Engine;
     class Config_Tags;
+    class Config_Renderer;
     class ResourceManager;
     class AudioManager;
     class EngineEventBus;
@@ -196,6 +197,7 @@ namespace Opaax
         /** Read at Startup, followed on change. Not owned. */
         Config_Engine* m_EngineConfig = nullptr;
         Config_Tags*   m_TagsConfig   = nullptr;
+        Config_Renderer* m_RendererConfig = nullptr;   // bVSync changes the refresh snap
 
         //Handle Subsystem lifetime
         EngineSubsystemMgr m_Subsystems;

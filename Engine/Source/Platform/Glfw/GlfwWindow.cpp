@@ -6,7 +6,7 @@
 #include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IWindowManager.h"
 #include "Platform/Window/WindowEvents.h"
-#include "Engine/Config/Config_Engine.h"
+#include "Renderer/Config/Config_Renderer.h"
 
 #include "Input/InputTypesFwd.hpp"
 #include "Platform/Glfw/GlfwGLSurface.h"
@@ -62,10 +62,10 @@ namespace Opaax
 			s_GLFWInitialized = true;
 		}
 		
-		const EngineConfigData& lData = OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Engine>().GetData();
+		const RendererConfigData& lRenderer = OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Renderer>().GetData();
 
-		// Backend from the engine config: drives window hints and context creation.
-		const EBackend lBackend = ResolveSupportedBackend(lData.Render.Backend);
+		// Backend from the renderer config: drives window hints and context creation.
+		const EBackend lBackend = ResolveSupportedBackend(lRenderer.Backend);
 
 		// What the context asks of the window (version, profile, debug), before the window is made.
 		GlfwGLSurface::ApplyHints(IGraphicsContext::DescribeSurface(lBackend));

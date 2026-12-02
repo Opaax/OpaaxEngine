@@ -30,7 +30,6 @@ namespace Opaax
     struct RendererInfo;
     class Renderer2D;
     class Config_Renderer;
-    class Config_Engine;
     class World;
     struct EnvironmentComponent;
     class WorldManager;
@@ -92,7 +91,8 @@ namespace Opaax
         void HandleWindowResize(const WindowResize& InResize);
 
         /**
-         * Renderer.config changed: applies ClearColor, TextureFilter and the world views' settings.
+         * Renderer.config changed: applies ClearColor, TextureFilter, bInterpolation, bVSync and the world
+         * views' settings.
          * Batch limits need a restart.
          */
         void HandleRendererConfigChanged();
@@ -100,11 +100,8 @@ namespace Opaax
         /** Gives the RenderSystem Renderer.config's world view settings. Logged when they change. */
         void ApplySceneTargetSettings();
 
-        /** Engine.config changed: applies Render.bInterpolation and Window.bVSync. Backend needs a restart. */
-        void HandleEngineConfigChanged();
-
         /**
-         * Sets the surface's swap interval: Window.bVSync, each frame for the refreshes a frame cap holds
+         * Sets the surface's swap interval: Renderer.config bVSync, each frame for the refreshes a frame cap holds
          * it (SetHeldRefreshes), off while the frames are paced. Logged when it changes.
          */
         void ApplyVSync();
@@ -310,7 +307,7 @@ namespace Opaax
          */
         void SetFramesPaced(bool bInPaced);
 
-        /** Whether presents wait for the screen's refresh: Window.bVSync, never while the frames are paced. */
+        /** Whether presents wait for the screen's refresh: Renderer.config bVSync, never while the frames are paced. */
         bool IsVSyncOn() const;
 
         /** The main window's screen's stated refresh rate, whole hertz; 0 without a window or when unknown. */
@@ -481,7 +478,6 @@ namespace Opaax
 
         /** Subscribed in Startup, released in Shutdown. Not owned. */
         Config_Renderer* m_RendererConfig = nullptr;
-        Config_Engine*   m_EngineConfig   = nullptr;
         WorldManager*           m_WorldManager  = nullptr; // not owned
 
         // This frame's views, cleared every frame. Keeps its capacity.
@@ -537,7 +533,7 @@ namespace Opaax
         TDynArray<BeforeDrawHook> m_BeforeDraw;
         Uint64                    m_NextBeforeDraw = 1;
 
-        /** Render.bInterpolation — read at Startup, updated on Engine.config change. */
+        /** bInterpolation — read at Startup, updated on Renderer.config change. */
         bool m_bInterpolate = true;
 
         /** The window's surface, for its vsync. Not owned. */
