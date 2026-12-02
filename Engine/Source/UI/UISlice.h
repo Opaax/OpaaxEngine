@@ -5,6 +5,7 @@
 #include "Core/OpaaxTypes.h"
 #include "Core/Maths/Bounds2D.h"
 #include "Core/Maths/MathTypes.h"
+#include "Renderer/Textures/SliceGeometry.h"
 #include "UI/UIMargin.h"
 #include "UI/UIQuad.h"
 
@@ -16,7 +17,8 @@ namespace Opaax
     inline constexpr Uint64 UI_MAX_TILED_QUADS = 1024;
 
     // =============================================================================
-    // Rect -> quads geometry (pure functions, testable without GL).
+    // Rect -> UI quads: the shared slice geometry (Renderer/Textures/SliceGeometry.h) as UIQuads,
+    //   with the UI's tile cap. Pure functions, testable without GL.
     // =============================================================================
 
     /**
@@ -45,9 +47,6 @@ namespace Opaax
      */
     bool BuildTiledQuads(const Bounds2D& InRect, const UIMargin& InBorderPixels, float InBorderScale,
                          const Vector2F& InTextureSize, TDynArray<UIQuad>& OutQuads);
-
-    /** InBorderScale as a slice uses it: zero or less (or not a number) is 1. */
-    float SanitizeBorderScale(float InBorderScale) noexcept;
 
     /**
      * Cuts every quad to InClip, with its UVs; quads fully outside are dropped (used by UIImage fill).
