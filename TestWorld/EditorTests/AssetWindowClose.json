@@ -1,0 +1,54 @@
+[
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 10
+        }
+    },
+    {
+        "id": "open-texture",
+        "command": "asset.open",
+        "params": {
+            "path": "Textures/Circle.png"
+        },
+        "expect": {
+            "class": "Texture2D"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "close-as-window",
+        "command": "asset.close",
+        "params": {
+            "path": "Textures/Circle.png",
+            "asWindow": true
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "closed",
+        "command": "asset.list",
+        "expect": {
+            "assets": []
+        }
+    },
+    {
+        "id": "close-not-open-refused",
+        "command": "asset.close",
+        "params": {
+            "path": "Textures/Circle.png",
+            "asWindow": true
+        },
+        "expectFailure": true
+    }
+]

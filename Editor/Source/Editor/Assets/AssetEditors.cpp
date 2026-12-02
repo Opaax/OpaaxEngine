@@ -129,6 +129,9 @@ namespace Opaax::Editor
             OPAAX_LOG(LogAssetEditors, Info, "Closed asset '{}'", InAbsPath.CStr());
 
             if (m_FocusedPath == InAbsPath) { m_FocusedPath = OpaaxString(); }
+
+            // Released at the next Draw, once the frame that drew the window is rendered.
+            m_Closed.push_back(Move(m_Open[lIndex]));
             m_Open.erase(m_Open.begin() + static_cast<PtrDiff>(lIndex));
             return true;
         }
@@ -136,9 +139,22 @@ namespace Opaax::Editor
         return true;
     }
 
+    bool AssetEditors::RequestClose(const OpaaxString& InAbsPath)
+    {
+        OpenAsset* lOpen = FindOpen(InAbsPath);
+        if (lOpen == nullptr)
+        {
+            return false;
+        }
+
+        lOpen->bWantClose = true;
+        return true;
+    }
+
     void AssetEditors::CloseAll()
     {
         m_Open.clear();
+        m_Closed.clear();
         m_FocusedPath = OpaaxString();
     }
 
@@ -417,6 +433,9 @@ namespace Opaax::Editor
 
     void AssetEditors::Draw(IEditorGui& InGui)
     {
+        // The frame that last drew these windows has been rendered.
+        m_Closed.clear();
+
         m_FocusedPath = OpaaxString();
 
         for (const TUniquePtr<OpenAsset>& lOpen : m_Open)

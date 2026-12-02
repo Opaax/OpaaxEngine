@@ -241,7 +241,7 @@ The editor adds:
 | `asset.duplicate` | `path` | Copies a content file, as saved, beside it under the next free name (`Grunt 1.opaaxasset`), as the Resource Browser's Duplicate does. A map gets its own map id and new entity guids, so it can join a level beside its original. Answers the copy's `path` |
 | `asset.copy`, `asset.paste` | `path` | Puts an asset's values on the clipboard, with its class; `paste` gives them to another asset of the same class as one undo step, not saved (another class is refused) |
 | `asset.save` | `path` | Writes an open asset and reloads it, so a playing game reads the new values |
-| `asset.close` | `path`, `discard` | Closes an asset's window; unsaved changes are refused unless `discard` is true |
+| `asset.close` | `path`, `discard`, `asWindow` | Closes an asset's window; unsaved changes are refused unless `discard` is true. With `asWindow` it closes during the next frame, as the window's close button does (unsaved changes refused) |
 | `asset.list` | | The open assets, in the order they were opened: `path`, `class`, `unsaved` |
 
 An asset `path` is relative to the project's assets, `/Engine/...` for the engine's, or absolute.
