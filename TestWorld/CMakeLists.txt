@@ -35,4 +35,10 @@ if(OPAAX_BUILD_TESTS AND TARGET TestWorldEditor)
                              FIXTURES_REQUIRED TestWorldScratch
                              FAIL_REGULAR_EXPRESSION "Leak at flush;Leak at device end")
     endforeach()
+
+    # Closing a window must not leave the frame drawing a texture it released.
+    if(TEST TestWorldEditor.AssetWindowClose)
+        set_tests_properties(TestWorldEditor.AssetWindowClose PROPERTIES
+                             FAIL_REGULAR_EXPRESSION "Leak at flush;Leak at device end;\\[OpenGL\\] error")
+    endif()
 endif()

@@ -67,6 +67,13 @@ namespace Opaax::Editor
          */
         bool Close(const OpaaxString& InAbsPath, bool bInDiscard = false);
 
+        /**
+         * Closes InAbsPath's window as its close button does: during the next Draw, after the windows are
+         * drawn. Unsaved changes are kept unless the user agrees to lose them.
+         * @return False when it is not open
+         */
+        bool RequestClose(const OpaaxString& InAbsPath);
+
         /** Closes every window without asking (the editor is shutting down). */
         void CloseAll();
 
@@ -170,6 +177,13 @@ namespace Opaax::Editor
         void DrawHeader(OpenAsset& InOpen);
 
         TDynArray<TUniquePtr<OpenAsset>> m_Open;
+
+        /**
+         * Windows closed since the last Draw, kept until the next one: the frame that drew them may
+         * still show their textures (a texture's preview) when it is rendered.
+         */
+        TDynArray<TUniquePtr<OpenAsset>> m_Closed;
+
         OpaaxString                      m_FocusedPath;
         EditorContext*                   m_Context = nullptr;
     };

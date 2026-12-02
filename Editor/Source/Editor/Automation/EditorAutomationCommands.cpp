@@ -1964,7 +1964,9 @@ namespace Opaax::Editor::EditorAutomation
                 });
 
             InCommands.Register("asset.close",
-                "Closes the window of the asset at {path}. Unsaved changes are refused unless \"discard\": true.",
+                "Closes the window of the asset at {path}. Unsaved changes are refused unless \"discard\": true. "
+                "With \"asWindow\": true it closes during the next frame, as the window's close button does "
+                "(unsaved changes are refused).",
                 [&InContext](const nlohmann::json& InParams)
                 {
                     OpaaxString lPath;
@@ -1972,6 +1974,22 @@ namespace Opaax::Editor::EditorAutomation
                     if (!AssetPath(InContext, InParams, lPath, lError))
                     {
                         return AutomationResult::Fail(lError);
+                    }
+
+                    if (InParams.value("asWindow", false))
+                    {
+                        const AssetDocument* lDocument = InContext.Assets.Find(lPath);
+                        if (lDocument == nullptr)
+                        {
+                            return AutomationResult::Fail("the asset is not open: open it first (asset.open)");
+                        }
+                        if (lDocument->IsDirty())
+                        {
+                            return AutomationResult::Fail("the asset has unsaved changes: save them first (asset.save)");
+                        }
+
+                        InContext.Assets.RequestClose(lPath);
+                        return AutomationResult::Ok(nlohmann::json{ { "path", InContext.Paths.AbsoluteToAsset(lPath).CStr() } });
                     }
 
                     if (!InContext.Assets.Close(lPath, InParams.value("discard", false)))
