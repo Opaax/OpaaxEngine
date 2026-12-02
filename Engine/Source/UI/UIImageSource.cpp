@@ -65,8 +65,9 @@ namespace Opaax
         const Margin& lBorder = InOwnBorder.IsZero() ? InImage.Border : InOwnBorder;
 
         // A tiled frame repeats even without a border; past the cap it is drawn as if stretched.
-        const bool bTile  = InImage.SliceMode == ESliceMode::Tile && InImage.Texture != nullptr;
-        const bool bTiled = bTile && BuildTiledQuads(InRect, lBorder, InBorderScale, InImage.SizePx, OutQuads);
+        const bool bTile  = IsTiled(InImage.SliceMode) && InImage.Texture != nullptr;
+        const bool bTiled = bTile && BuildTiledQuads(InRect, lBorder, InBorderScale, InImage.SizePx, OutQuads,
+                                                     InImage.SliceMode);
 
         // A border needs an image to measure against (the frame size for a sheet); else one quad.
         if (!bTiled)

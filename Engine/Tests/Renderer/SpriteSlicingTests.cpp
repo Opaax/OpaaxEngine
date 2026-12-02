@@ -248,3 +248,22 @@ TEST_CASE("SpriteSlicing: a Tiled sprite past 256 pieces is drawn whole and says
     REQUIRE(lPieces.size() == 1);
     CheckPoint(lPieces[0].Min, { -10000.f, -40.f });
 }
+
+TEST_CASE("SpriteSlicing: a TileFit sprite draws whole tiles; its label round-trips")
+{
+    // 48 px art, 16 px border, 16-unit tiles: a 170-unit middle fits 11 tiles of 15.45.
+    SpriteComponent lSprite = SlicedSprite({ 202.f, 80.f }, 1.f);
+    lSprite.DrawMode        = ESpriteDrawMode::TileFit;
+
+    TDynArray<SliceQuad> lPieces;
+    const SpritePiecesInfo lInfo = BuildSpritePieces(lSprite, { 48.f, 48.f }, Uniform(16.f), lPieces);
+
+    CHECK(lInfo.Mode == ESpriteDrawMode::TileFit);
+    CHECK(lInfo.Pieces == 13 * 5);
+    CHECK(lPieces[11].Max.x == 85.f);       // the last middle tile of the bottom row ends at the border
+    CHECK(lPieces[11].UVMax.x == doctest::Approx(2.f / 3.f));
+
+    const nlohmann::json lSaved = lSprite;
+    CHECK(lSaved.at("DrawMode") == "TileFit");
+    CHECK(lSaved.get<SpriteComponent>().DrawMode == ESpriteDrawMode::TileFit);
+}

@@ -42,9 +42,10 @@ namespace Opaax
     }
 
     bool BuildTiledQuads(const Bounds2D& InRect, const UIMargin& InBorderPixels, const float InBorderScale,
-                         const Vector2F& InTextureSize, TDynArray<UIQuad>& OutQuads)
+                         const Vector2F& InTextureSize, TDynArray<UIQuad>& OutQuads, const ESliceMode InMode)
     {
-        return BuildInto(InRect, InBorderPixels, InBorderScale, InTextureSize, ESliceMode::Tile, OutQuads);
+        return BuildInto(InRect, InBorderPixels, InBorderScale, InTextureSize,
+                         InMode == ESliceMode::TileFit ? ESliceMode::TileFit : ESliceMode::Tile, OutQuads);
     }
 
     void ClipQuadsTo(TDynArray<UIQuad>& InOutQuads, const Bounds2D& InClip)

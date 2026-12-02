@@ -223,8 +223,8 @@ namespace Opaax::Editor
             TDynArray<UIQuad> lQuads;
 
             // Tiled as BuildImageQuads tiles; past the cap stretched, as there.
-            const bool bTiled = InFrame.SliceMode == ESliceMode::Tile
-                && BuildTiledQuads(lRect, InFrame.Border, InBorderScale, InFrame.Size, lQuads);
+            const bool bTiled = IsTiled(InFrame.SliceMode)
+                && BuildTiledQuads(lRect, InFrame.Border, InBorderScale, InFrame.Size, lQuads, InFrame.SliceMode);
             if (!bTiled && InFrame.Border.IsZero())
             {
                 lQuads.emplace_back().Bounds = lRect;

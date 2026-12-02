@@ -128,6 +128,30 @@
                 "Top": 16.0
             },
             "borderFrom": "frame",
+            "pieces": 60,
+            "stretched": false
+        }
+    },
+    {
+        "id": "ledge-tilefit",
+        "command": "sprite.info",
+        "params": {
+            "entity": "TileFitLedge"
+        },
+        "expect": {
+            "drawMode": "TileFit",
+            "mode": "TileFit",
+            "imageSize": {
+                "x": 48.0,
+                "y": 48.0
+            },
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
             "pieces": 55,
             "stretched": false
         }
@@ -211,6 +235,48 @@
             },
             "max": {
                 "$sameAs": "simple-twin"
+            }
+        }
+    },
+    {
+        "id": "tilefit-first-tile-end",
+        "command": "frame.sample",
+        "params": {
+            "x": 959,
+            "y": 200,
+            "width": 2,
+            "height": 16
+        }
+    },
+    {
+        "id": "tilefit-last-tile-end",
+        "command": "frame.sample",
+        "params": {
+            "x": 1091,
+            "y": 200,
+            "width": 2,
+            "height": 16
+        },
+        "expect": {
+            "colors": 1,
+            "mean": {
+                "$sameAs": "tilefit-first-tile-end"
+            }
+        }
+    },
+    {
+        "id": "tiled-last-tile-end",
+        "command": "frame.sample",
+        "params": {
+            "x": 1091,
+            "y": 110,
+            "width": 2,
+            "height": 16
+        },
+        "expect": {
+            "colors": 1,
+            "mean": {
+                "$differsFrom": "tilefit-first-tile-end"
             }
         }
     },

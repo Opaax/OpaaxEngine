@@ -252,7 +252,7 @@
                     "Sheet": "Textures/SlicePanel.opaaxasset",
                     "Frame": 0,
                     "Size": {
-                        "x": 176.0,
+                        "x": 180.0,
                         "y": 80.0
                     },
                     "Color": {
@@ -282,6 +282,44 @@
             },
             "guid": "05d63a5686035678a7aef61687e50a1f",
             "name": "TiledLedge",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 180.0,
+                        "y": 80.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "Materials/SlicePanel.opaaxasset",
+                    "DrawMode": "TileFit",
+                    "BorderScale": 1.0,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 380.0,
+                        "y": 150.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "35a8b8f26a74500bac3046e357d0c9a1",
+            "name": "TileFitLedge",
             "ownerMap": "SpriteSlicing"
         },
         {
