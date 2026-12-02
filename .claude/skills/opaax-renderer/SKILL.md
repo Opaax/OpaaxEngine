@@ -63,6 +63,13 @@ description: Change the Opaax 2D renderer - sprites, batching, lights, shadows, 
 - Keep the CPU side testable: packing, culling, layouts, plans and limits are pure functions with
   tests (`Lighting2DTests`, `BatchPlanTests`, `EnvironmentTests`, `SceneTargetPlanTests`,
   `RenderTargetCacheTests`, `TextureSamplingTests`).
+- Sliced and tiled world sprites (`SpriteComponent::DrawMode`): the pieces come from
+  `Renderer/SpriteSlicing` (`BuildSpritePieces`, `PlaceSpritePiece`) on the slice geometry shared with
+  the UI (`Renderer/Textures/SliceGeometry`), and are drawn by `RendererManager::DrawSpriteAt` through
+  `Renderer2D::DrawSpritePiece`, which takes a quad's four corners: neighbouring pieces share their
+  corners exactly, so draw pieces that must not crack with it, not with `DrawSprite`. A tiled world
+  sprite is capped at `WORLD_MAX_TILED_QUADS` (256; the UI's cap is 1024). `sprite.info` answers what
+  a sprite draws. TestWorld: `Levels/SpriteSlicing`.
 - Vertex size changes: update the `static_assert` in `Renderer2D.cpp` and the batch tooltip it names.
 - Prefer Mesa-safe GLSL: no implicit-derivative sampling inside non-uniform loops (use `textureLod`
   or `textureGrad`), no dynamic sampler indexing, no `binding` left after the port.

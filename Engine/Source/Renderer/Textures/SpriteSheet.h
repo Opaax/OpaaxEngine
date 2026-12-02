@@ -36,11 +36,11 @@ namespace Opaax
 
         /**
          * Slice border in texture pixels, inside the frame (Top is the top of the art as seen).
-         * UI images and buttons keep the corners and stretch the rest. All zero: not sliced.
+         * UI images, buttons and sliced world sprites keep the corners. All zero: not sliced.
          */
         Margin Border;
 
-        /** How the edges and centre fill a sliced image: stretched, or repeated. */
+        /** How the edges and centre fill a sliced UI image: stretched, or repeated. World sprites use their DrawMode. */
         ESliceMode SliceMode = ESliceMode::Stretch;
 
         NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(SpriteFrame, Name, Offset, Size, Border, SliceMode)
@@ -51,13 +51,14 @@ namespace Opaax
                          OPAAX_PROP(Offset).SetTooltip("Top-left corner in texture pixels."),
                          OPAAX_PROP(Size).SetTooltip("Width and height in texture pixels."),
                          OPAAX_PROP(Border).SetRange(0.f, 4096.f).SetDragStep(1.f)
-                             .SetTooltip("Slice border in texture pixels, inside the frame. UI images and\n"
-                                         "buttons keep the corners and stretch the edges and centre.\n"
+                             .SetTooltip("Slice border in texture pixels, inside the frame. UI images,\n"
+                                         "buttons and sliced world sprites keep the corners.\n"
                                          "All zero: drawn whole."),
                          OPAAX_PROP(SliceMode).SetTooltip("Stretch: edges and centre stretched to fit.\n"
                                                           "Tile: repeated at their size, the last one cut.\n"
                                                           "TileFit: repeated a whole number of times, stretched to fit.\n"
-                                                          "Without a border the whole frame repeats."))
+                                                          "Without a border the whole frame repeats.\n"
+                                                          "For UI images only: a world sprite uses its Draw Mode."))
     };
 
     /**
