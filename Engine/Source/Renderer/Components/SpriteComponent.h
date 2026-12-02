@@ -4,11 +4,13 @@
 
 #include "Core/Color/LinearColor.h"
 #include "Core/Color/LinearColorJson.h"
+#include "Core/Maths/Margin.h"
 #include "Core/Maths/MathTypes.h"
 #include "Core/Maths/MathsJson.hpp"
 #include "Core/Reflection/OpaaxEnum.h"
 #include "Core/Reflection/OpaaxEnumJson.h"
 #include "Core/Reflection/OpaaxProperty.h"
+#include "Renderer/Components/SpriteDrawMode.h"
 #include "Renderer/Materials/Material2D.h"
 #include "Renderer/RenderLayer.h"
 #include "Resources/Asset/AssetRef.h"
@@ -48,10 +50,19 @@ namespace Opaax
         /** How it takes light (a Material2D asset). Empty: lit, flat, no glow. Needs an Environment in the level. */
         TAssetRef<Material2D> Material;
 
+        /** How the image fills Size: whole, sliced (corners kept) or tiled. */
+        ESpriteDrawMode DrawMode  = ESpriteDrawMode::Simple;
+
+        /** World units a border pixel takes: sizes the corners, edges and tiles, not what they show. */
+        float        BorderScale  = 1.f;
+
+        /** Slice border in texture pixels. All zero: the sheet frame's own, if it has one. */
+        Margin       Border;
+
         // _WITH_DEFAULT: a missing key keeps its default, so maps saved before a new field still load.
         NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(SpriteComponent,
                                                     Texture, Sheet, Frame, Size, Color, bVisible, Layer, OrderInLayer,
-                                                    Material)
+                                                    Material, DrawMode, BorderScale, Border)
 
         // Editable in the Inspector (each field type has its own drawer).
         OPAAX_PROPERTIES(SpriteComponent,
@@ -68,6 +79,16 @@ namespace Opaax
                          OPAAX_PROP(Layer),
                          OPAAX_PROP(OrderInLayer),
                          OPAAX_PROP(Material).SetTooltip("How it takes light: normal map, glow, lit or not.\n"
-                                                         "Empty: lit and flat. Lighting needs an Environment."))
+                                                         "Empty: lit and flat. Lighting needs an Environment."),
+                         OPAAX_PROP(DrawMode).SetTooltip("Simple: the whole image stretched over Size.\n"
+                                                         "Sliced: corners kept, edges and centre stretched.\n"
+                                                         "Tiled: corners kept, edges and centre repeated.\n"
+                                                         "A sheet frame's SliceMode is for UI images only."),
+                         OPAAX_PROP(BorderScale).SetRange(0.01f, 16.f).SetDragStep(0.01f)
+                             .SetTooltip("World units a border pixel takes: sizes the corners and tiles.\n"
+                                         "Not used by Simple. Resize a sliced sprite with Size, not Scale."),
+                         OPAAX_PROP(Border).SetRange(0.f, 4096.f).SetDragStep(1.f)
+                             .SetTooltip("Slice border in texture pixels. All zero: the sheet frame's own.\n"
+                                         "Not used by Simple."))
     };
 }

@@ -224,6 +224,7 @@ set(OPAAX_TEST_SOURCES
     Renderer/SceneTargetPlanTests.cpp
     Renderer/ShaderParamsTests.cpp
     Renderer/SliceGeometryTests.cpp
+    Renderer/SpriteSlicingTests.cpp
     Renderer/SortKeyTests.cpp
     Renderer/SpriteSheetTests.cpp
     Renderer/SpriteShaderTests.cpp
