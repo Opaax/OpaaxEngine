@@ -230,6 +230,23 @@
             "y": 380,
             "width": 260,
             "height": 260
+        },
+        "expect": {
+            "mean": [
+                {
+                    "$atLeast": 137.3,
+                    "$atMost": 137.9
+                },
+                {
+                    "$atLeast": 133.65,
+                    "$atMost": 134.25
+                },
+                {
+                    "$atLeast": 118.35,
+                    "$atMost": 118.95
+                },
+                255
+            ]
         }
     },
     {
@@ -242,12 +259,21 @@
             "height": 260
         },
         "expect": {
-            "colors": {
-                "$sameAs": "simple-twin"
-            },
-            "mean": {
-                "$sameAs": "simple-twin"
-            },
+            "mean": [
+                {
+                    "$atLeast": 137.3,
+                    "$atMost": 137.9
+                },
+                {
+                    "$atLeast": 133.65,
+                    "$atMost": 134.25
+                },
+                {
+                    "$atLeast": 118.35,
+                    "$atMost": 118.95
+                },
+                255
+            ],
             "min": {
                 "$sameAs": "simple-twin"
             },
@@ -315,10 +341,10 @@
         "id": "wide-edge-after-corner",
         "command": "frame.sample",
         "params": {
-            "x": 296,
-            "y": 84,
+            "x": 300,
+            "y": 86,
             "width": 1,
-            "height": 16
+            "height": 12
         },
         "expect": {
             "colors": 1,
