@@ -100,7 +100,7 @@
         "id": "screenshot",
         "command": "screenshot",
         "params": {
-            "path": "SpriteSlicing.png"
+            "path": "SpriteSlicingEditor.png"
         }
     },
     {
@@ -218,7 +218,7 @@
         "id": "screenshot-sheet",
         "command": "screenshot",
         "params": {
-            "path": "SpriteSlicingSheet.png"
+            "path": "SpriteSlicingEditorSheet.png"
         }
     },
     {
