@@ -81,3 +81,29 @@ TEST_CASE("SliceGeometry: MapSliceUVsInto maps the pieces into a sheet frame")
     CHECK(lBottomLeft->UVMax.x == doctest::Approx(0.625f));
     CHECK(lBottomLeft->UVMax.y == doctest::Approx(0.125f));
 }
+
+TEST_CASE("SliceGeometry: neighbouring tiles share their edge exactly")
+{
+    // Tiles of 16 x 1.3 = 20.8 units: sums of them round, products from Low do not drift apart.
+    const Bounds2D lRect = Bounds2D::FromMinMax({ -251.3f, -40.f }, { 251.3f, 40.f });
+
+    TDynArray<SliceQuad> lQuads;
+    REQUIRE(BuildSliceQuads(lRect, Uniform(16.f), 1.3f, { 48.f, 48.f }, ESliceMode::Tile, 1024, lQuads));
+
+    // The bottom row, left to right.
+    TDynArray<const SliceQuad*> lRow;
+    for (const SliceQuad& lQuad : lQuads)
+    {
+        if (lQuad.Min.y == lRect.Min().y)
+        {
+            lRow.push_back(&lQuad);
+        }
+    }
+    REQUIRE(lRow.size() > 20);
+
+    for (Uint64 lIndex = 0; lIndex + 1 < lRow.size(); ++lIndex)
+    {
+        CHECK(lRow[lIndex]->Max.x == lRow[lIndex + 1]->Min.x);
+    }
+    CHECK(lRow.back()->Max.x == lRect.Max().x);
+}

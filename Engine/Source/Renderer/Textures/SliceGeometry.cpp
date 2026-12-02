@@ -100,8 +100,10 @@ namespace Opaax
                 const Uint64 lCount = MiddleCount(InAxis, InMaxQuads);
                 for (Uint64 lIndex = 0; lIndex < lCount; ++lIndex)
                 {
+                    // Both ends from Low + Tile * i: neighbouring tiles share their edge exactly.
                     const float lFrom = InAxis.Low + InAxis.Tile * static_cast<float>(lIndex);
-                    const float lTo   = lIndex + 1 == lCount ? InAxis.High : lFrom + InAxis.Tile;
+                    const float lTo   = lIndex + 1 == lCount ? InAxis.High
+                                                             : InAxis.Low + InAxis.Tile * static_cast<float>(lIndex + 1);
                     const float lPart = Maths::Min(1.f, (lTo - lFrom) / InAxis.Tile);   // below 1 for a cut tile
                     lAdd(lFrom, lTo, InAxis.UVLow, InAxis.UVLow + (InAxis.UVHigh - InAxis.UVLow) * lPart);
                 }

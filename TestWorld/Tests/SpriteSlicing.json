@@ -109,6 +109,78 @@
         }
     },
     {
+        "id": "ledge-tiled",
+        "command": "sprite.info",
+        "params": {
+            "entity": "TiledLedge"
+        },
+        "expect": {
+            "drawMode": "Tiled",
+            "mode": "Tiled",
+            "imageSize": {
+                "x": 48.0,
+                "y": 48.0
+            },
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 55,
+            "stretched": false
+        }
+    },
+    {
+        "id": "floor-tiled",
+        "command": "sprite.info",
+        "params": {
+            "entity": "TiledFloor"
+        },
+        "expect": {
+            "drawMode": "Tiled",
+            "mode": "Tiled",
+            "imageSize": {
+                "x": 96.0,
+                "y": 48.0
+            },
+            "border": {
+                "Left": 0.0,
+                "Right": 0.0,
+                "Bottom": 0.0,
+                "Top": 0.0
+            },
+            "borderFrom": "none",
+            "pieces": 10,
+            "stretched": false
+        }
+    },
+    {
+        "id": "past-cap",
+        "command": "sprite.info",
+        "params": {
+            "entity": "PastCap"
+        },
+        "expect": {
+            "drawMode": "Tiled",
+            "mode": "Simple",
+            "imageSize": {
+                "x": 48.0,
+                "y": 48.0
+            },
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 1,
+            "stretched": true
+        }
+    },
+    {
         "id": "simple-twin",
         "command": "frame.sample",
         "params": {
