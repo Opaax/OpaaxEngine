@@ -252,3 +252,33 @@ TEST_CASE("SheetEditing: a Tile frame previews as the UI tiles it")
         CHECK(lPreview[lIndex].Min.y == doctest::Approx(90.f - lUI[lIndex].Bounds.Max().y));
     }
 }
+
+TEST_CASE("SheetEditing: the preview's Fill shows the frame as a world sprite's Draw Mode would")
+{
+    SpriteFrame lFrame = BracketFrame();
+    lFrame.SliceMode   = ESliceMode::Tile;
+
+    // Fill Stretch: a world sprite set to Sliced ignores the frame's Tile.
+    const TDynArray<SheetEditing::PreviewQuad> lStretch =
+        SheetEditing::PreviewQuads(lFrame, { 512.f, 512.f }, { 420.f, 90.f }, 0.4f, SheetEditing::EPreviewFill::Stretch);
+    CHECK(lStretch.size() <= 9u);
+
+    // Fill TileFit: as BuildTiledQuads fits it.
+    lFrame.SliceMode = ESliceMode::Stretch;
+    const TDynArray<SheetEditing::PreviewQuad> lFit =
+        SheetEditing::PreviewQuads(lFrame, { 512.f, 512.f }, { 420.f, 90.f }, 0.4f, SheetEditing::EPreviewFill::TileFit);
+
+    TDynArray<UIQuad> lUI;
+    REQUIRE(BuildTiledQuads(Bounds2D::FromMinMax({ 0.f, 0.f }, { 420.f, 90.f }), lFrame.Border, 0.4f, lFrame.Size, lUI,
+                            ESliceMode::TileFit));
+    CHECK(lFit.size() > 9u);
+    REQUIRE(lFit.size() == lUI.size());
+    for (Uint64 lIndex = 0; lIndex < lUI.size(); ++lIndex)
+    {
+        CAPTURE(lIndex);
+        CHECK(lFit[lIndex].Max.x - lFit[lIndex].Min.x == doctest::Approx(lUI[lIndex].Bounds.Size().x));
+    }
+
+    // Frame's: the frame's own mode, as before.
+    CHECK(SheetEditing::PreviewQuads(lFrame, { 512.f, 512.f }, { 420.f, 90.f }, 0.4f).size() <= 9u);
+}

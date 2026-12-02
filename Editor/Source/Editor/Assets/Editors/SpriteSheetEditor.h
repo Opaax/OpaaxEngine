@@ -4,6 +4,7 @@
 #include "Core/Maths/MathTypes.h"   // Vector2F
 #include "Core/OpaaxTypes.h"
 #include "Core/String/OpaaxString.hpp"
+#include "Editor/Assets/Editors/SpriteSheetEditing.h"   // EPreviewFill
 #include "Editor/Assets/IAssetEditor.h"
 #include "Editor/UI/EditorRectGeometry.h"   // ERectEdge
 #include "Resources/Asset/AssetHandle.h"
@@ -104,6 +105,9 @@ namespace Opaax::Editor
         /** The preview's rect in canvas units and its border scale: the window's own, not saved. */
         Vector2F m_PreviewSize  = { 420.f, 90.f };
         float    m_PreviewScale = 1.f;
+
+        /** How the preview fills: the frame's mode, or a world sprite's. Not saved. */
+        SheetEditing::EPreviewFill m_PreviewFill = SheetEditing::EPreviewFill::Frame;
 
         /** Largest edge the image is drawn at, in pixels. */
         static constexpr float MAX_CANVAS_SIZE = 420.f;

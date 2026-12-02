@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/OpaaxTypes.h"
+#include "Core/String/OpaaxString.hpp"
 #include "Core/Maths/Margin.h"
 #include "Core/Maths/MathTypes.h"
 #include "Renderer/Components/SpriteDrawMode.h"
@@ -63,6 +64,12 @@ namespace Opaax
      */
     SpritePiecesInfo BuildSpritePieces(const SpriteComponent& InSprite, const Vector2F& InImagePixels,
                                        const Margin& InFrameBorder, TDynArray<SliceQuad>& OutPieces);
+
+    /**
+     * What a sprite draws, for a person: "Sliced: frame 3's border L16 R16 B16 T16, 9 pieces",
+     * "Sliced: no border, drawn whole", "Tiled: past 256 tiles, drawn stretched".
+     */
+    OpaaxString DescribeSpritePieces(const SpritePiecesInfo& InInfo, ESpriteDrawMode InAsked, Int32 InFrame);
 
     /** The entity's pose as applied to a sprite's points: scale, then rotate, then move. */
     struct SpritePlacement

@@ -462,9 +462,20 @@ namespace Opaax::Editor
         ImGui::SetItemTooltip("A UI image or button of this size (canvas units) showing this frame,\n"
                               "with this BorderScale. Only for this window: nothing is saved.");
 
+        Int32 lFill = static_cast<Int32>(m_PreviewFill);
+        if (ImGui::Combo("Fill##preview", &lFill, "Frame's\0Stretch\0Tile\0TileFit\0"))
+        {
+            m_PreviewFill = static_cast<SheetEditing::EPreviewFill>(lFill);
+        }
+        ImGui::SameLine();
+        ImGui::TextDisabled("(?)");
+        ImGui::SetItemTooltip("Frame's: as UI images draw it, with the frame's SliceMode.\n"
+                              "Stretch, Tile, TileFit: as a world sprite set to Sliced, Tiled or TileFit\n"
+                              "draws it (world sprites ignore the frame's SliceMode). Not saved.");
+
         const Vector2F lTextureSize = { static_cast<float>(InTexture->GetWidth()), static_cast<float>(InTexture->GetHeight()) };
         const TDynArray<SheetEditing::PreviewQuad> lQuads =
-            SheetEditing::PreviewQuads(lFrame, lTextureSize, m_PreviewSize, m_PreviewScale);
+            SheetEditing::PreviewQuads(lFrame, lTextureSize, m_PreviewSize, m_PreviewScale, m_PreviewFill);
         if (lQuads.empty())
         {
             return;

@@ -24,10 +24,10 @@ namespace Opaax::Editor
     // =============================================================================
     namespace NativeComponentDrawers
     {
-        /** Texture vs Sheet: the Sheet wins, and the Frame belongs to it. */
+        /** Texture vs Sheet: the Sheet wins, and the Frame belongs to it. Also says what the Draw Mode draws. */
         struct SpriteComponentDrawer
         {
-            void Draw(IEditorWidgets& InWidgets, SpriteComponent& InSprite);
+            void Draw(IEditorWidgets& InWidgets, SpriteComponent& InSprite, Entity& InEntity, EditorContext& InContext);
         };
 
         /** Library + Clip name vs ClipAsset: the Library wins. */

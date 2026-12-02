@@ -193,6 +193,27 @@ namespace Opaax::Editor
         // The sliced preview: what a UI image or button draws with a frame
         // =============================================================================
 
+        /** How the preview fills: as the frame says (UI images), or as a world sprite's Draw Mode would. */
+        enum class EPreviewFill : Uint8
+        {
+            Frame,     // the frame's own SliceMode
+            Stretch,   // a world sprite set to Sliced
+            Tile,      // set to Tiled
+            TileFit    // set to TileFit
+        };
+
+        /** The slice mode a preview fill draws InFrame with. */
+        inline ESliceMode PreviewSliceMode(const SpriteFrame& InFrame, const EPreviewFill InFill) noexcept
+        {
+            switch (InFill)
+            {
+            case EPreviewFill::Stretch: return ESliceMode::Stretch;
+            case EPreviewFill::Tile:    return ESliceMode::Tile;
+            case EPreviewFill::TileFit: return ESliceMode::TileFit;
+            default:                    return InFrame.SliceMode;
+            }
+        }
+
         /** One preview quad: a rect from the preview's top-left (Y down) and the texture's part it shows. */
         struct PreviewQuad
         {
@@ -207,10 +228,14 @@ namespace Opaax::Editor
          * and buttons slice it (BuildSlicedQuads), in the editor's orientation: Y down, UVs from the texture's
          * top-left. No border gives one quad.
          * @param InTextureSize The sheet's texture, in pixels
+         * @param InFill The frame's own slice mode, or the one a world sprite's Draw Mode uses
          */
         inline TDynArray<PreviewQuad> PreviewQuads(const SpriteFrame& InFrame, const Vector2F InTextureSize,
-                                                   const Vector2F InPreviewSize, const float InBorderScale)
+                                                   const Vector2F InPreviewSize, const float InBorderScale,
+                                                   const EPreviewFill InFill = EPreviewFill::Frame)
         {
+            const ESliceMode lMode = PreviewSliceMode(InFrame, InFill);
+
             TDynArray<PreviewQuad> lOut;
             if (InTextureSize.x <= 0.f || InTextureSize.y <= 0.f || InFrame.Size.x <= 0.f || InFrame.Size.y <= 0.f
                 || InPreviewSize.x <= 0.f || InPreviewSize.y <= 0.f)
@@ -223,8 +248,8 @@ namespace Opaax::Editor
             TDynArray<UIQuad> lQuads;
 
             // Tiled as BuildImageQuads tiles; past the cap stretched, as there.
-            const bool bTiled = IsTiled(InFrame.SliceMode)
-                && BuildTiledQuads(lRect, InFrame.Border, InBorderScale, InFrame.Size, lQuads, InFrame.SliceMode);
+            const bool bTiled = IsTiled(lMode)
+                && BuildTiledQuads(lRect, InFrame.Border, InBorderScale, InFrame.Size, lQuads, lMode);
             if (!bTiled && InFrame.Border.IsZero())
             {
                 lQuads.emplace_back().Bounds = lRect;

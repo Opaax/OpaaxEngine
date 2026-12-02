@@ -20,7 +20,10 @@
 #include "Animation/Assets/AnimationClip.h"      // completes the animator's asset references
 #include "Animation/Assets/AnimationLibrary.h"
 #include "Animation/SpriteAnimatorComponent.h"
+#include "Application/Services/IEngine.h"
 #include "Renderer/Components/SpriteComponent.h"
+#include "Renderer/RendererManager.h"
+#include "Renderer/SpriteSlicing.h"
 #include "Renderer/Components/TextComponent.h"
 #include "Renderer/Text/FontFamily.h"           // completes the text's family reference
 #include "Renderer/Textures/SpriteSheet.h"      // completes the sprite's sheet reference
@@ -69,12 +72,21 @@ namespace Opaax::Editor::NativeComponentDrawers
         }
     }
 
-    void SpriteComponentDrawer::Draw(IEditorWidgets& InWidgets, SpriteComponent& InSprite)
+    void SpriteComponentDrawer::Draw(IEditorWidgets& InWidgets, SpriteComponent& InSprite,
+                                     Entity& /*InEntity*/, EditorContext& InContext)
     {
         if (!BeginComponent<SpriteComponent>(InWidgets)) { return; }
 
         DrawActiveSource(InWidgets, "Texture", !InSprite.Texture.IsEmpty(),
                                     "Sheet",   !InSprite.Sheet.IsEmpty());
+
+        // What the renderer draws with the Draw Mode, from the same code as the draw.
+        SpritePiecesInfo lInfo;
+        RendererManager* const lRenderer = InContext.Engine.GetRenderer();
+        if (lRenderer != nullptr && lRenderer->DescribeSprite(InSprite, lInfo))
+        {
+            InWidgets.LabelText("Drawn", DescribeSpritePieces(lInfo, InSprite.DrawMode, InSprite.Frame).CStr());
+        }
 
         DrawProperties(InWidgets, InSprite);
     }
