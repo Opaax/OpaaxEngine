@@ -364,8 +364,11 @@ refuses the file, as a widget's does. What each modifier holds: [UIModifiers.md]
 
 ### Sliced art
 
-An image or a button drawn bigger than its art keeps the art's corners and stretches the rest: it is
-cut in nine (a nine-slice). Where it is cut is a border in texture pixels, set once on the sheet frame
+An image, a button or a world sprite drawn bigger than its art can keep the art's corners and stretch
+the rest: it is cut in nine (a nine-slice). UI images and buttons are below; world sprites have
+[their own section](#sliced-world-sprites).
+
+An image or a button drawn bigger than its art keeps the art's corners and stretches the rest. Where it is cut is a border in texture pixels, set once on the sheet frame
 ([below](#sprites-and-animation-spritesheet-animationclip-animationlibrary)), so every widget showing
 that frame slices it the same way. A widget's own `Border`, when it is not all zero, wins over the
 frame's (and is the only way to slice a plain `Texture`). Without any border the art is one stretched
@@ -381,9 +384,11 @@ A frame's `SliceMode` says how its edges and centre fill the widget. `Stretch` (
 them. `Tile` repeats them at their size on screen (their pixels times `BorderScale`), from the left
 and bottom edges, the last tile of each run cut; corners are unchanged, and a frame with no border
 repeats whole, both ways. A hatch or a pattern keeps its angle and spacing at any widget size this way.
-Tiles are quads (a frame is a part of its sheet), so an image that would take more than 1024 is
-stretched instead, with one warning: raise `BorderScale` or use bigger art. A plain `Texture` always
-stretches.
+`TileFit` repeats them too, but a whole number of times: as many as the nearest whole count,
+`max(1, round(length / tile))`, each tile stretched or squeezed a little so the last one ends on the
+edge and none is cut. Tiles are quads (a frame is a part of its sheet), so an image that would take
+more than 1024 is stretched instead, with one warning: raise `BorderScale` or use bigger art. A plain
+`Texture` always stretches.
 
 A button draws the brush of its state: `Normal`, `Hovered`, `Pressed`, `Focused` or `Disabled`, each
 sliced with its own frame's border. A state brush that names no image (no clip, sheet or texture)
@@ -412,6 +417,49 @@ A button written before it had brushes (version 1, with `Normal`... colours and 
 A game's own button derives from `UIButtonBase` (`UI/UIButtonBase.h`), which takes the presses and
 fires the events. Its `Rebuild` draws what `GetInteractionState()` says, for instance a `UIBrush` per
 state with `DrawBrush` (`UI/UIBrush.h`), as `UIButton` does: [UIStyles.md](UIStyles.md#a-games-widget-that-draws-a-brush).
+
+### Sliced world sprites
+
+A `Sprite` says itself how its image fills its `Size`, with `DrawMode`:
+
+| `DrawMode` | Draws |
+|---|---|
+| `Simple` (the default) | the whole image stretched over `Size`, as before slicing existed |
+| `Sliced` | corners kept, edges and centre stretched |
+| `Tiled` | corners kept, edges and centre repeated from the left and bottom, the last tile cut |
+| `TileFit` | corners kept, edges and centre repeated a whole number of times, stretched a little to fit |
+
+The border is the sprite's own `Border` (texture pixels) when it is not all zero, else its sheet
+frame's. `Sliced` without any border draws whole; `Tiled` and `TileFit` without one repeat the whole
+image. A plain `Texture` has no frame: give the sprite a `Border` to slice it. `BorderScale` is the
+world units a border pixel takes, and so the size of the corners and of a tile: 1 draws them at the
+art's pixel size.
+
+The frame's `SliceMode` is for UI images only: a world sprite ignores it and follows its `DrawMode`,
+so the same frame can be a stretched panel in one place and a tiled ledge in another. The sheet
+window's **Fill** previews a frame as a world sprite would draw it.
+
+`Size` is what resizes a sliced sprite: the corners keep their size. The Transform's `Scale` scales
+the whole result, corners included, and a negative scale mirrors it, as in Unity. The sprite covers
+the same rectangle in every mode, so picking and the selection outline do not change.
+
+A sliced sprite is drawn as several quads, built again each frame it is drawn (in every view, and in
+the shadow pass when it casts a shadow), which share their corners exactly: no crack opens along a
+slice line, rotated or scaled. A tiled sprite that would take more than 256 quads (the UI allows 1024,
+built once) is drawn whole instead, with one warning: raise `BorderScale`, use bigger art or a tilemap.
+Every quad keeps the sprite's tint, layer, order and material, and reads the normal map with its own
+UVs. A material shader that uses its UV as a position across the sprite sees each piece's UVs: a
+pattern across the whole sprite uses `v_WorldPosition`. An animated sprite slices each frame with that
+frame's border (or its own, when it has one).
+
+```json
+"Sprite": { "Sheet": "Sheets/Panels.opaaxasset", "Frame": 2, "Size": { "x": 320.0, "y": 64.0 },
+            "DrawMode": "Tiled", "BorderScale": 2.0 }
+```
+
+A plain texture sliced by the sprite: `"Texture": "Textures/Rock.png", "DrawMode": "Sliced",
+"Border": { "Left": 8.0, "Right": 8.0, "Bottom": 8.0, "Top": 8.0 }`. What a sprite draws is in the
+Inspector's **Drawn** line and in `sprite.info` ([Automation.md](Automation.md)).
 
 ## Input (`InputActionAsset`, `InputMappingContextAsset`)
 
@@ -467,9 +515,11 @@ All three are assets. A sheet cuts a texture into named frames (pixels, from the
     ] } }
 ```
 
-A frame's `Border` is its slice border for UI images and buttons ([Sliced art](#sliced-art)), in
-texture pixels inside the frame, `Top` being the top of the art as seen; all zero (or missing) is not
-sliced. Its `SliceMode` is `Stretch` (the default) or `Tile`. An edit keeps the border inside its frame: no side negative, and two opposite sides that add up to
+A frame's `Border` is its slice border for UI images, buttons and world sprites ([Sliced art](#sliced-art)),
+in texture pixels inside the frame, `Top` being the top of the art as seen; all zero (or missing) is not
+sliced. Its `SliceMode` is `Stretch` (the default), `Tile` or `TileFit`, and is read by UI images and
+buttons only: a world sprite fills by its own `DrawMode` ([Sliced world sprites](#sliced-world-sprites)).
+An edit keeps the border inside its frame: no side negative, and two opposite sides that add up to
 more than the frame shrink in proportion.
 
 A sprite, a `UIImage` or a `UIButton` shows a sheet frame by index (`Frame`; -1 is the sheet's
@@ -483,7 +533,8 @@ Under the selected frame's fields, **Slice border** shows that frame alone, enla
 border's four lines (the image above shows them too, smaller). Dragging a line sets that side in whole
 pixels, never past the opposite line; a press where two lines cross takes both, and a side at zero is
 taken on the frame's edge. **Preview** draws the frame as a UI image or button of `Size` canvas units
-at `BorderScale`, stretched or tiled as its `SliceMode` says; both fields are the window's own and are
+at `BorderScale`, stretched or tiled as its `SliceMode` says; **Fill** draws it instead as a world sprite
+set to `Sliced` (Stretch), `Tiled` (Tile) or `TileFit` would. These fields are the window's own and are
 not saved.
 
 A clip plays frames of a sheet (or whole textures) in order;
