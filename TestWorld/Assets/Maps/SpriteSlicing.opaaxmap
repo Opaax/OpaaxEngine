@@ -513,6 +513,324 @@
             "guid": "52ec2f2efac95c94a8bc77f44e44e2ec",
             "name": "SimpleLight",
             "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Texture": "/Engine/Textures/T_Square_256_White.png",
+                    "Size": {
+                        "x": 1400.0,
+                        "y": 800.0
+                    },
+                    "Color": {
+                        "x": 0.6,
+                        "y": 0.6,
+                        "z": 0.6,
+                        "w": 1.0
+                    },
+                    "Layer": "Background",
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 1500.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "0da65c6c21ac535595ffbbf891cd218c",
+            "name": "Backdrop2",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 240.0,
+                        "y": 120.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "",
+                    "DrawMode": "Sliced",
+                    "BorderScale": 1.0,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 1050.0,
+                        "y": 200.0
+                    },
+                    "Rotation": 30.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "65e61fed8b3a598f96b015079f0e12e9",
+            "name": "Rotated",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 100.0,
+                        "y": 100.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "",
+                    "DrawMode": "Sliced",
+                    "BorderScale": 1.0,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 1350.0,
+                        "y": 200.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 2.0,
+                        "y": 0.5
+                    }
+                }
+            },
+            "guid": "b4274e62feec541a8338cdfc88a64adf",
+            "name": "Squashed",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 120.0,
+                        "y": 80.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "",
+                    "DrawMode": "Sliced",
+                    "BorderScale": 1.0,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 1650.0,
+                        "y": 200.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": -1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "1d16346f24835aa7a4e8024ee8d184d2",
+            "name": "Mirrored",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Transform": {
+                    "Position": {
+                        "x": 1950.0,
+                        "y": 200.0
+                    },
+                    "Rotation": 45.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "333f4fa2dcf457e680715a2e04606770",
+            "name": "TurnedParent",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 140.0,
+                        "y": 70.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "",
+                    "DrawMode": "Sliced",
+                    "BorderScale": 1.0,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "bd615bc5cab35e87a7d7620fa95eaf34",
+            "name": "ChildPanel",
+            "ownerMap": "SpriteSlicing",
+            "parent": "333f4fa2dcf457e680715a2e04606770"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 260.0,
+                        "y": 80.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "",
+                    "DrawMode": "Tiled",
+                    "BorderScale": 1.0,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 1170.0,
+                        "y": -100.0
+                    },
+                    "Rotation": -20.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "1f1e240dfa2d59f3a2c440b87e1682dc",
+            "name": "TiledTurned",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 120.0,
+                        "y": 120.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "Materials/ShaderParam.opaaxasset",
+                    "DrawMode": "Sliced",
+                    "BorderScale": 2.5,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 1650.0,
+                        "y": -150.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "10ed18f204f25d53873656ef0b387a6c",
+            "name": "ShaderSliced",
+            "ownerMap": "SpriteSlicing"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Sheet": "Textures/SlicePanel.opaaxasset",
+                    "Frame": 0,
+                    "Size": {
+                        "x": 120.0,
+                        "y": 120.0
+                    },
+                    "Color": {
+                        "x": 1.0,
+                        "y": 1.0,
+                        "z": 1.0,
+                        "w": 1.0
+                    },
+                    "Layer": "Default",
+                    "OrderInLayer": 0,
+                    "Material": "Materials/ShaderParam.opaaxasset",
+                    "DrawMode": "Simple",
+                    "BorderScale": 1.0,
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 1950.0,
+                        "y": -150.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "acb0d0a42377523ba97deb0789afbfe0",
+            "name": "ShaderSimple",
+            "ownerMap": "SpriteSlicing"
         }
     ],
     "mapId": "SpriteSlicing",

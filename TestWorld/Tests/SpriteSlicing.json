@@ -299,6 +299,35 @@
         }
     },
     {
+        "id": "wide-corner-16px",
+        "command": "frame.sample",
+        "params": {
+            "x": 280,
+            "y": 84,
+            "width": 16,
+            "height": 16
+        },
+        "expect": {
+            "colors": 1
+        }
+    },
+    {
+        "id": "wide-edge-after-corner",
+        "command": "frame.sample",
+        "params": {
+            "x": 296,
+            "y": 84,
+            "width": 1,
+            "height": 16
+        },
+        "expect": {
+            "colors": 1,
+            "mean": {
+                "$differsFrom": "wide-corner-16px"
+            }
+        }
+    },
+    {
         "id": "screenshot",
         "command": "screenshot",
         "params": {
@@ -327,6 +356,263 @@
             },
             "borderFrom": "frame",
             "pieces": 9
+        }
+    },
+    {
+        "id": "to-second-area",
+        "command": "component.set",
+        "params": {
+            "entity": "Camera",
+            "type": "Transform",
+            "value": {
+                "Position": {
+                    "x": 1500.0,
+                    "y": 0.0
+                }
+            }
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "rotated",
+        "command": "sprite.info",
+        "params": {
+            "entity": "Rotated"
+        },
+        "expect": {
+            "mode": "Sliced",
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9,
+            "stretched": false
+        }
+    },
+    {
+        "id": "squashed",
+        "command": "sprite.info",
+        "params": {
+            "entity": "Squashed"
+        },
+        "expect": {
+            "mode": "Sliced",
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9,
+            "stretched": false
+        }
+    },
+    {
+        "id": "mirrored",
+        "command": "sprite.info",
+        "params": {
+            "entity": "Mirrored"
+        },
+        "expect": {
+            "mode": "Sliced",
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9,
+            "stretched": false
+        }
+    },
+    {
+        "id": "under-turned-parent",
+        "command": "sprite.info",
+        "params": {
+            "entity": "ChildPanel"
+        },
+        "expect": {
+            "mode": "Sliced",
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 9,
+            "stretched": false
+        }
+    },
+    {
+        "id": "tiled-turned",
+        "command": "sprite.info",
+        "params": {
+            "entity": "TiledTurned"
+        },
+        "expect": {
+            "mode": "Tiled",
+            "border": {
+                "Left": 16.0,
+                "Right": 16.0,
+                "Bottom": 16.0,
+                "Top": 16.0
+            },
+            "borderFrom": "frame",
+            "pieces": 85,
+            "stretched": false
+        }
+    },
+    {
+        "id": "shader-sliced-info",
+        "command": "sprite.info",
+        "params": {
+            "entity": "ShaderSliced"
+        },
+        "expect": {
+            "mode": "Sliced",
+            "pieces": 9
+        }
+    },
+    {
+        "id": "rotated-left-seam",
+        "command": "frame.sample",
+        "params": {
+            "x": 97,
+            "y": 209,
+            "width": 6,
+            "height": 6
+        },
+        "expect": {
+            "max": [
+                {
+                    "$atMost": 90
+                },
+                {
+                    "$atLeast": 0
+                },
+                {
+                    "$atLeast": 0
+                },
+                255
+            ]
+        }
+    },
+    {
+        "id": "rotated-left-seam-higher",
+        "command": "frame.sample",
+        "params": {
+            "x": 82,
+            "y": 183,
+            "width": 6,
+            "height": 6
+        },
+        "expect": {
+            "max": [
+                {
+                    "$atMost": 90
+                },
+                {
+                    "$atLeast": 0
+                },
+                {
+                    "$atLeast": 0
+                },
+                255
+            ]
+        }
+    },
+    {
+        "id": "rotated-top-seam",
+        "command": "frame.sample",
+        "params": {
+            "x": 165,
+            "y": 119,
+            "width": 6,
+            "height": 6
+        },
+        "expect": {
+            "max": [
+                {
+                    "$atMost": 90
+                },
+                {
+                    "$atLeast": 0
+                },
+                {
+                    "$atLeast": 0
+                },
+                255
+            ]
+        }
+    },
+    {
+        "id": "tiled-turned-centre",
+        "command": "frame.sample",
+        "params": {
+            "x": 305,
+            "y": 455,
+            "width": 10,
+            "height": 10
+        },
+        "expect": {
+            "max": [
+                {
+                    "$atMost": 90
+                },
+                {
+                    "$atLeast": 0
+                },
+                {
+                    "$atLeast": 0
+                },
+                255
+            ]
+        }
+    },
+    {
+        "id": "shader-simple",
+        "command": "frame.sample",
+        "params": {
+            "x": 1020,
+            "y": 440,
+            "width": 140,
+            "height": 140
+        }
+    },
+    {
+        "id": "shader-sliced",
+        "command": "frame.sample",
+        "params": {
+            "x": 720,
+            "y": 440,
+            "width": 140,
+            "height": 140
+        },
+        "expect": {
+            "colors": {
+                "$sameAs": "shader-simple"
+            },
+            "mean": {
+                "$sameAs": "shader-simple"
+            }
+        }
+    },
+    {
+        "id": "screenshot-second-area",
+        "command": "screenshot",
+        "params": {
+            "path": "SpriteSlicingPoses.png"
         }
     }
 ]
