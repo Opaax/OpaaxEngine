@@ -20,7 +20,7 @@ namespace Opaax
             for (const SliceQuad& lPiece : lPieces)
             {
                 UIQuad& lQuad = OutQuads.emplace_back();
-                lQuad.Bounds  = lPiece.Bounds;
+                lQuad.Bounds  = lPiece.Bounds();
                 lQuad.UVMin   = lPiece.UVMin;
                 lQuad.UVMax   = lPiece.UVMax;
             }
