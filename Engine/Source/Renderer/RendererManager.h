@@ -310,6 +310,12 @@ namespace Opaax
          */
         void SetFramesPaced(bool bInPaced);
 
+        /** Whether presents wait for the screen's refresh: Window.bVSync, never while the frames are paced. */
+        bool IsVSyncOn() const;
+
+        /** The main window's screen's stated refresh rate, whole hertz; 0 without a window or when unknown. */
+        Uint32 GetScreenRefreshRate() const;
+
         /**
          * With vsync, each frame is shown for InRefreshes refreshes: a frame cap that divides the
          * screen's rate (FrameLimiter). 0 or 1 for every refresh.

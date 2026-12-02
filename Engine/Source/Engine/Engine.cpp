@@ -9,14 +9,10 @@
 #include "Application/Services/IOnlineServices.h"
 #include "Application/Services/IPaths.h"
 #include "Application/Services/IUserSettings.h"
-#include "Application/Services/IWindowManager.h"
 #include "Audio/AudioManager.h"
 #include "Core/Profiling/Profiler.h"
 #include "Platform/IPlatform.h"
-#include "Platform/Window/Window.h"
 
-#include "Core/Maths/Maths.h"
-#include "Core/Maths/MathsStatics.h"
 #include "Engine/Config/Config_Engine.h"
 #include "Engine/Tags/Config_Tags.h"
 #include "Engine/EngineEvents.h"
@@ -225,7 +221,7 @@ namespace Opaax
         m_WorldManager->SetActiveWorld(lWorld);
 
         // The time spent opening the level is not simulated: the next frame counts from now.
-        m_Clock.Restart(ClockTime());
+        m_Timing.Restart();
 
         OPAAX_ENGINE_LOG(Info, "World '{}' ({}) opened and activated", lName.CStr(), ToString(InSpec.Mode));
 
@@ -346,6 +342,9 @@ namespace Opaax
         m_Subsystems.StartupAll();
 
         CacheSubsystems();
+
+        // The frames' time reads the platform and presents through the renderer.
+        m_Timing.Bind(m_Platform, m_RendererManager);
         
         if (m_Resources != nullptr)
         {
@@ -483,20 +482,14 @@ namespace Opaax
         // 2. Time
         // ----------------------------------------------------------------
 
-        // A paced run makes its own frames' time; any other follows the platform's clock.
-        if (m_Pacer.GetPacing().IsActive())
-        {
-            m_PacedTime += m_Pacer.Next();
-        }
-
-        // The world's time scale owes the fixed steps from this frame on.
-        m_Clock.SetTimeScale(m_WorldManager != nullptr ? m_WorldManager->GetTimeScale() : 1.0);
-        const double lDeltaTime = m_Clock.BeginFrame(ClockTime());
+        // A paced run's own time, or the platform's clock; the world's time scale owes the fixed steps.
+        FrameClock&  lClock     = m_Timing.GetClock();
+        const double lDeltaTime = m_Timing.BeginFrame(m_WorldManager != nullptr ? m_WorldManager->GetTimeScale() : 1.0);
 
         // A step asked of a paused world updates it by the step's own length.
         if (m_WorldManager != nullptr)
         {
-            m_WorldManager->SetFixedDelta(m_Clock.GetFixedDelta());
+            m_WorldManager->SetFixedDelta(lClock.GetFixedDelta());
         }
 
         {
@@ -509,137 +502,44 @@ namespace Opaax
         const Uint32 lAskedSteps = m_WorldManager != nullptr ? m_WorldManager->GetStepsThisFrame() : 0;
         if (lAskedSteps > 0)
         {
-            m_Clock.SetWorldSteps(lAskedSteps);
+            lClock.SetWorldSteps(lAskedSteps);
         }
         else
         {
-            m_Clock.SetWorldTicks(m_WorldManager == nullptr || m_WorldManager->IsTickingThisFrame());
+            lClock.SetWorldTicks(m_WorldManager == nullptr || m_WorldManager->IsTickingThisFrame());
         }
 
-        const Uint64 lDroppedBefore = m_Clock.GetDroppedSteps();
-        while (m_Clock.TakeFixedStep())
+        const Uint64 lDroppedBefore = lClock.GetDroppedSteps();
+        while (lClock.TakeFixedStep())
         {
             // Inside the loop: the scope's Calls is the step count.
             OPAAX_STAT_SCOPE("FixedUpdate");
 
-            FixedUpdate(m_Clock.GetFixedDelta());
+            FixedUpdate(lClock.GetFixedDelta());
         }
 
-        if (m_Clock.GetDroppedSteps() != lDroppedBefore)
+        if (lClock.GetDroppedSteps() != lDroppedBefore)
         {
             OPAAX_ENGINE_LOG(Warn, "A frame owed {} fixed steps past Time.MaxStepsPerFrame ({}): dropped, the game slowed "
-                                   "for it", m_Clock.GetDroppedSteps() - lDroppedBefore, m_Clock.GetMaxStepsPerFrame());
+                                   "for it", lClock.GetDroppedSteps() - lDroppedBefore, lClock.GetMaxStepsPerFrame());
         }
 
         {
             OPAAX_STAT_SCOPE("Render");
-            Render(m_Clock.GetDisplayAlpha());
+            Render(lClock.GetDisplayAlpha());
         }
     }
     
     void Engine::SetFramePacing(const FramePacing& InPacing)
     {
-        m_Pacer     = FramePacer(InPacing);
-        m_PacedTime = 0.0;
-
-        // The next frame counts from now, on the clock now in use.
-        m_Clock.Restart(ClockTime());
-        m_FrameLimiter.Restart();
-
-        if (m_RendererManager != nullptr)
-        {
-            m_RendererManager->SetFramesPaced(InPacing.IsActive());
-        }
-
-        OPAAX_ENGINE_LOG(Info, "Frame pacing: {}", InPacing.ToString().CStr());
-        ApplyRefresh();
-    }
-
-    double Engine::ClockTime() const
-    {
-        if (m_Pacer.GetPacing().IsActive())
-        {
-            return m_PacedTime;
-        }
-        return m_Platform != nullptr ? m_Platform->GetTimeSeconds() : 0.0;
+        m_Timing.SetPacing(InPacing);
     }
 
     void Engine::HandleEngineConfigChanged()
     {
-        if (m_EngineConfig == nullptr)
+        if (m_EngineConfig != nullptr)
         {
-            return;
-        }
-
-        const float  lRate  = Maths::Clamp(m_EngineConfig->GetData().Time.FixedRate, TimeSettings::MIN_FIXED_RATE,
-                                           TimeSettings::MAX_FIXED_RATE);
-        const double lDelta = 1.0 / static_cast<double>(lRate);
-        if (lDelta != m_Clock.GetFixedDelta())
-        {
-            m_Clock.SetFixedDelta(lDelta);
-            OPAAX_ENGINE_LOG(Info, "Fixed steps: {} a second", lRate);
-        }
-
-        m_Clock.SetMaxStepsPerFrame(m_EngineConfig->GetData().Time.MaxStepsPerFrame);
-
-        const Uint32 lCap = Maths::Min(m_EngineConfig->GetData().Window.MaxFrameRate, WindowSettings::MAX_FRAME_RATE);
-        if (lCap != m_MaxFrameRate)
-        {
-            m_MaxFrameRate = lCap;
-            if (lCap > 0)
-            {
-                OPAAX_ENGINE_LOG(Info, "Frame cap: {} a second, while a game runs", lCap);
-            }
-            else
-            {
-                OPAAX_ENGINE_LOG(Info, "Frame cap: none");
-            }
-        }
-
-        ApplyRefresh();
-    }
-
-    void Engine::ApplyRefresh()
-    {
-        const FramePacing& lPacing = m_Pacer.GetPacing();
-        double             lHertz  = 0.0;
-        bool               bStated = false;
-
-        // The screen's stated rate, whole hertz: what the swap interval counts in (the frame cap).
-        const Window* lWindow = OpaaxApplication::GetAppService<IWindowManager>().GetMainWindow();
-        m_ScreenHertz = lWindow != nullptr ? lWindow->GetRefreshRate() : 0;
-
-        // A pacing is its own screen, at its exact rate; else the window's, which only vsync keeps to.
-        if (m_EngineConfig == nullptr || m_EngineConfig->GetData().Time.bSnapToRefresh)
-        {
-            if (lPacing.IsActive())
-            {
-                lHertz = lPacing.Deltas.empty() ? lPacing.Rate : 0.0;
-            }
-            else if (m_EngineConfig == nullptr || m_EngineConfig->GetData().Window.bVSync)
-            {
-                lHertz  = static_cast<double>(m_ScreenHertz);
-                bStated = true;
-            }
-        }
-
-        const double lInterval = lHertz > 0.0 ? 1.0 / lHertz : 0.0;
-        if (lInterval == m_SnappedInterval)
-        {
-            return;
-        }
-
-        m_SnappedInterval = lInterval;
-        m_Clock.SetRefreshInterval(lInterval, bStated);
-
-        if (lInterval > 0.0)
-        {
-            OPAAX_ENGINE_LOG(Info, "Frame deltas snapped to a {} Hz refresh{}", lHertz,
-                             bStated ? " (the screen's stated rate: the real one is measured)" : "");
-        }
-        else
-        {
-            OPAAX_ENGINE_LOG(Info, "Frame deltas as measured");
+            m_Timing.ApplySettings(m_EngineConfig->GetData().Time, m_EngineConfig->GetData().Window.MaxFrameRate);
         }
     }
 
@@ -688,6 +588,7 @@ namespace Opaax
         }
 
         m_Subsystems.ShutdownAll();
+        m_Timing.Bind(m_Platform, nullptr);
         
         m_Resources         = nullptr;
         m_EngineEventBus    = nullptr;
@@ -725,7 +626,8 @@ namespace Opaax
     
     void Engine::PresentBackbuffer()
     {
-        LimitFrameRate();
+        // The editor's own frames are not capped, only Play's.
+        m_Timing.HoldFrame(m_GameInstances != nullptr && m_GameInstances->IsGameRunning());
 
         {
             // Scoped here: the host calls it after the UI pass, and vsync blocks here.
@@ -737,57 +639,7 @@ namespace Opaax
             }
         }
 
-        if (m_Platform != nullptr)
-        {
-            m_FrameLimiter.OnPresented(m_Platform->GetTimeSeconds());
-        }
-    }
-
-    void Engine::LimitFrameRate()
-    {
-        // A paced run goes as fast as it can; the editor's own frames are not capped, only Play's.
-        const bool bCapped = m_Platform != nullptr && !m_Pacer.GetPacing().IsActive() && m_GameInstances != nullptr
-                          && m_GameInstances->IsGameRunning();
-
-        m_FrameLimiter.SetMaxFrameRate(bCapped ? m_MaxFrameRate : 0);
-        m_FrameLimiter.SetRefreshInterval(GetVSyncInterval());
-
-        if (m_FrameLimiter.IsRefreshUnheld() && !m_bLoggedUnheld)
-        {
-            OPAAX_ENGINE_LOG(Info, "Frame cap: the screen shows frames at every refresh whatever the swap interval "
-                                   "(the driver, or a variable-refresh screen): the cap waits for its frames instead");
-        }
-        m_bLoggedUnheld = m_FrameLimiter.IsRefreshUnheld();
-
-        if (m_RendererManager != nullptr)
-        {
-            m_RendererManager->SetHeldRefreshes(m_FrameLimiter.GetHeldRefreshes());
-        }
-
-        if (!bCapped)
-        {
-            return;
-        }
-
-        const double lWait = m_FrameLimiter.WaitBeforePresent(m_Platform->GetTimeSeconds());
-        if (lWait > 0.0)
-        {
-            OPAAX_STAT_SCOPE("FrameCap");
-            m_Platform->SleepPrecise(lWait);
-        }
-    }
-
-    double Engine::GetVSyncInterval() const
-    {
-        if (m_Pacer.GetPacing().IsActive() || (m_EngineConfig != nullptr && !m_EngineConfig->GetData().Window.bVSync))
-        {
-            return 0.0;
-        }
-
-        // The stated rate, not the clock's measured one: the swap interval counts the screen's own
-        // refreshes, and a measure that drifts near a whole number would flip the cap between the
-        // swap interval and the beat.
-        return m_ScreenHertz > 0 ? 1.0 / static_cast<double>(m_ScreenHertz) : 0.0;
+        m_Timing.OnPresented();
     }
     
     RendererInfo Engine::GetRendererInfo() const

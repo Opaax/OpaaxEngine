@@ -12,6 +12,7 @@
 #include "Renderer/Config/Config_Renderer.h"
 
 #include "Core/Events/EventBus.h"
+#include "Platform/Window/Window.h"
 #include "Platform/Window/WindowEvents.h"
 
 #include "RHI/RHIBackend.h"
@@ -1732,6 +1733,17 @@ namespace Opaax
         ApplyVSync();
     }
 
+    bool RendererManager::IsVSyncOn() const
+    {
+        return !m_bFramesPaced && (m_EngineConfig == nullptr || m_EngineConfig->GetData().Window.bVSync);
+    }
+
+    Uint32 RendererManager::GetScreenRefreshRate() const
+    {
+        const Window* lWindow = OpaaxApplication::GetAppService<IWindowManager>().GetMainWindow();
+        return lWindow != nullptr ? lWindow->GetRefreshRate() : 0;
+    }
+
     void RendererManager::SetHeldRefreshes(const Uint32 InRefreshes)
     {
         const Uint32 lRefreshes = InRefreshes > 0 ? InRefreshes : 1;
@@ -1751,7 +1763,7 @@ namespace Opaax
             return;
         }
 
-        const bool   lVSync    = !m_bFramesPaced && (m_EngineConfig == nullptr || m_EngineConfig->GetData().Window.bVSync);
+        const bool   lVSync    = IsVSyncOn();
         const Uint32 lInterval = lVSync ? m_HeldRefreshes : 0;
         if (m_bSwapIntervalSet && lInterval == m_SwapInterval)
         {
