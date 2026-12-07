@@ -32,9 +32,58 @@ namespace Opaax::UIInputRouter
             const Uint16 lIndex = static_cast<Uint16>(InKey);
             if (lIndex < InputManager::KEY_STATE_COUNT) { OutConsumed[lIndex] = true; }
         }
+
+        /** The pointer's Move, buttons and wheel to the canvas; what a widget handled is consumed. */
+        void RoutePointer(const InputManager& InInput, UICanvas& InCanvas, InputKeyMask& OutConsumed)
+        {
+            const Vector2F lPoint = InCanvas.ScreenToCanvas(InInput.GetMousePosition());
+
+            // Move first, so hover is up to date before a press.
+            InCanvas.RoutePointer({ EUIPointerEventType::Move, lPoint, EUIPointerButton::None });
+
+            // The three mouse buttons the UI understands.
+            for (const EKeyCode lButton : { EKeyCode::Mouse_Left, EKeyCode::Mouse_Right, EKeyCode::Mouse_Middle })
+            {
+                const EUIPointerButton lUIButton = ToPointerButton(lButton);
+
+                if (InInput.WasPressedThisFrame(lButton))
+                {
+                    if (InCanvas.RoutePointer({ EUIPointerEventType::Down, lPoint, lUIButton }) == EUIReply::Handled)
+                    {
+                        Consume(OutConsumed, lButton);
+                    }
+                }
+                else if (InInput.WasReleasedThisFrame(lButton))
+                {
+                    if (InCanvas.RoutePointer({ EUIPointerEventType::Up, lPoint, lUIButton }) == EUIReply::Handled)
+                    {
+                        Consume(OutConsumed, lButton);
+                    }
+                }
+                else if (InInput.IsKeyDown(lButton) && InCanvas.GetPressed() != nullptr)
+                {
+                    // Keep consuming a button held after a captured press, so a drag does not reach the world.
+                    Consume(OutConsumed, lButton);
+                }
+            }
+
+            // The wheel to the widget under the pointer; what a widget scrolled, the game does not get.
+            const Vector2F lScroll = InInput.GetScrollDelta();
+            if (lScroll.x != 0.f || lScroll.y != 0.f)
+            {
+                const UIPointerEvent lEvent{ EUIPointerEventType::Scroll, lPoint, EUIPointerButton::None, lScroll };
+                if (InCanvas.RoutePointer(lEvent) == EUIReply::Handled)
+                {
+                    Consume(OutConsumed, EKeyCode::Mouse_WheelUp);
+                    Consume(OutConsumed, EKeyCode::Mouse_WheelDown);
+                    Consume(OutConsumed, EKeyCode::Mouse_WheelAxis);
+                }
+            }
+        }
     }
 
-    void Route(const InputManager& InInput, UICanvas& InCanvas, const EUIInputMode InMode, InputKeyMask& OutConsumed)
+    void Route(const InputManager& InInput, UICanvas& InCanvas, const EUIInputMode InMode, InputKeyMask& OutConsumed,
+               const RouteOptions& InOptions)
     {
         OutConsumed = InputKeyMask{};
 
@@ -44,48 +93,14 @@ namespace Opaax::UIInputRouter
             return;
         }
 
-        const Vector2F lPoint = InCanvas.ScreenToCanvas(InInput.GetMousePosition());
-
-        // Move first, so hover is up to date before a press.
-        InCanvas.RoutePointer({ EUIPointerEventType::Move, lPoint, EUIPointerButton::None });
-
-        // The three mouse buttons the UI understands.
-        for (const EKeyCode lButton : { EKeyCode::Mouse_Left, EKeyCode::Mouse_Right, EKeyCode::Mouse_Middle })
+        if (InOptions.bPointerEnabled)
         {
-            const EUIPointerButton lUIButton = ToPointerButton(lButton);
-
-            if (InInput.WasPressedThisFrame(lButton))
-            {
-                if (InCanvas.RoutePointer({ EUIPointerEventType::Down, lPoint, lUIButton }) == EUIReply::Handled)
-                {
-                    Consume(OutConsumed, lButton);
-                }
-            }
-            else if (InInput.WasReleasedThisFrame(lButton))
-            {
-                if (InCanvas.RoutePointer({ EUIPointerEventType::Up, lPoint, lUIButton }) == EUIReply::Handled)
-                {
-                    Consume(OutConsumed, lButton);
-                }
-            }
-            else if (InInput.IsKeyDown(lButton) && InCanvas.GetPressed() != nullptr)
-            {
-                // Keep consuming a button held after a captured press, so a drag does not reach the world.
-                Consume(OutConsumed, lButton);
-            }
+            RoutePointer(InInput, InCanvas, OutConsumed);
         }
-
-        // The wheel to the widget under the pointer; what a widget scrolled, the game does not get.
-        const Vector2F lScroll = InInput.GetScrollDelta();
-        if (lScroll.x != 0.f || lScroll.y != 0.f)
+        else
         {
-            const UIPointerEvent lEvent{ EUIPointerEventType::Scroll, lPoint, EUIPointerButton::None, lScroll };
-            if (InCanvas.RoutePointer(lEvent) == EUIReply::Handled)
-            {
-                Consume(OutConsumed, EKeyCode::Mouse_WheelUp);
-                Consume(OutConsumed, EKeyCode::Mouse_WheelDown);
-                Consume(OutConsumed, EKeyCode::Mouse_WheelAxis);
-            }
+            // Nothing hovered or pressed stays behind: on again, the next move hovers afresh.
+            InCanvas.ClearPointer();
         }
 
         // Keyboard to the focused widget (mouse was handled above).
@@ -107,8 +122,13 @@ namespace Opaax::UIInputRouter
         if (InMode == EUIInputMode::UIOnly)
         {
             // The game gets nothing this frame.
+            // With the pointer off, the mouse still reaches the game's input mapping.
             for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
             {
+                if (!InOptions.bPointerEnabled && IsPointerCode(static_cast<EKeyCode>(lIndex)))
+                {
+                    continue;
+                }
                 OutConsumed[lIndex] = true;
             }
         }

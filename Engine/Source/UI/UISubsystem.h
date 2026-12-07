@@ -78,6 +78,19 @@ namespace Opaax
         void         SetInputMode(EUIInputMode InMode) noexcept;
         EUIInputMode GetInputMode() const noexcept { return m_InputMode; }
 
+        /**
+         * The UI's pointer on or off, apart from the input mode. Off: the UI hears no move, hover,
+         * press, click or scroll, lets go of what was hovered or pressed, and keeps its keys; the mouse
+         * buttons still reach the input mapping (a jump bound to the left button still jumps). On by default.
+         */
+        void SetPointerEnabled(bool bInEnabled) noexcept { m_bPointerEnabled = bInEnabled; }
+
+        /** Whether the UI hears the pointer: on, and the cursor not hidden. */
+        bool IsPointerEnabled() const noexcept { return m_bPointerEnabled && !m_bCursorHidden; }
+
+        /** Told by CursorSubsystem each frame: a hidden cursor turns the pointer off until it shows. */
+        void SetCursorHidden(bool bInHidden) noexcept { m_bCursorHidden = bInHidden; }
+
         // =========================================================================
         // Override
         // =========================================================================
@@ -116,6 +129,8 @@ namespace Opaax
         UICanvas               m_Canvas;
         UICanvas               m_LoadingCanvas;
         EUIInputMode           m_InputMode = EUIInputMode::GameAndUI;
+        bool                   m_bPointerEnabled = true;
+        bool                   m_bCursorHidden   = false;
         /** The canvases' sounds, on the UI bus: a paused world does not silence them. */
         TUniquePtr<UIAudioPlayer> m_Audio;
 

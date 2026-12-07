@@ -126,6 +126,12 @@ namespace Opaax
         m_InUse    = ChooseCursor();
         m_bVisible = UpdateVisible(static_cast<float>(InDeltaTime));
 
+        // What cannot be seen cannot be pointed with: the UI's pointer is off while hidden.
+        if (m_UI != nullptr)
+        {
+            m_UI->SetCursorHidden(!m_bVisible);
+        }
+
         CursorWish lWish;
         lWish.Shape    = m_InUse.Choice.Shape;
         lWish.bVisible = m_bVisible;
@@ -153,6 +159,10 @@ namespace Opaax
             m_Controller.Release();
         }
         m_Controller.Attach(nullptr, false);
+        if (m_UI != nullptr)
+        {
+            m_UI->SetCursorHidden(false);
+        }
         m_Pictures.clear();
         m_Config = nullptr;
         m_UI     = nullptr;

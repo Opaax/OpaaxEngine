@@ -254,7 +254,10 @@ namespace Opaax
         const bool bHeld = m_Mapping != nullptr && m_Mapping->IsHoldingInput();
 
         InputKeyMask lConsumed{};
-        UIInputRouter::Route(GetContext().Input, m_Canvas, bHeld ? EUIInputMode::GameOnly : m_InputMode, lConsumed);
+        UIInputRouter::RouteOptions lOptions;
+        lOptions.bPointerEnabled = IsPointerEnabled();
+        UIInputRouter::Route(GetContext().Input, m_Canvas, bHeld ? EUIInputMode::GameOnly : m_InputMode, lConsumed,
+                             lOptions);
 
         if (m_Mapping != nullptr)
         {
