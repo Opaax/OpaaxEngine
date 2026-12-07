@@ -89,6 +89,37 @@ The canvas finds what is under the pointer as one tree, the topmost first:
   click passes to the layers under it.
 - One widget is hovered, one pressed and one focused, for the whole canvas.
 
+### When the pointer moves
+
+The pointer is routed to the canvas only when the mouse moves, a button goes down or up, or the
+wheel turns (`UI.bMoveOnMotion` in `Engine.config`, on by default). A menu that slides in under a
+still pointer is not hovered as it passes (no hover sound): its button is hovered at the next real
+move. A press or a scroll without a move still lands, on what is under the pointer.
+
+A hovered widget that slides away from a still pointer, hides, or is covered is left at once (it
+hears Leave), but what is now under the pointer is not hovered until the mouse moves. A pressed
+widget keeps its hover while it holds the press. With `UI.bMoveOnMotion` off, the pointer is routed
+every frame, as before: a widget passing under it is hovered at once.
+
+### The pointer on or off
+
+`UISubsystem::SetPointerEnabled(false)` turns the UI's pointer off, apart from the input mode: the UI
+hears no move, hover, press, click or scroll, lets go of what was hovered or pressed, and keeps its
+keys (a focused widget still gets Enter). Only the UI's routing changes: the mouse buttons and the
+wheel still reach the input mapping, so a jump bound to the left button still jumps over a button.
+On again, the widget under the pointer is hovered at the next move. A cursor hidden by
+[Cursor.config](Customizing.md#the-mouse-cursor) or `CursorSubsystem::SetVisible(false)` turns the
+pointer off too, until it shows again. `GameOnly` routes no pointer and no key, whatever the switch.
+
+## The cursor
+
+A widget's `Cursor` sets the mouse cursor while the pointer is over it, as CSS's `cursor`: an OS
+`Shape` (`Arrow`, `Hand`, `Text`, `Crosshair`) or an `Asset` (a `UICursor` picture, which wins). Unset
+(the default), the nearest parent's shows, else the game's (`CursorSubsystem::SetCursor`), else
+`Cursor.config`'s `Default`. While a widget holds a press, its cursor stays, wherever the pointer goes
+(a drag). The UI panel's inspector edits it with the widget's other fields. The cursor, its policy and
+the editor's case are in [Customizing.md](Customizing.md#the-mouse-cursor).
+
 ## Over the game's canvas
 
 The engine's own canvases draw over all of the game's layers: the loading screen, while a level loads,
@@ -99,7 +130,8 @@ and the dev console. A game's `UI.Layer.Loading` layer is for its own screens, i
 - `ui.layers` answers the layers, bottom to top, with the trees drawn in each.
 - `ui.list` answers each widget's `layer`, in draw order: the top layer last.
 - `ui.click` and `ui.hover` answer `hit`: the widget on top where they point, which is another one when
-  a higher layer covers the widget.
+  a higher layer covers the widget. They fail while the UI's pointer is off.
+- `cursor.info` answers the cursor shown, where it comes from, and whether the UI's pointer is on.
 - `config.set` and `settings.set` change the layers while the game runs.
 
 The commands are in [Automation.md](Automation.md#commands).

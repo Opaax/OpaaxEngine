@@ -284,7 +284,7 @@ A tree of widgets, designed at `ReferenceHeight` (the canvas scales to the scree
 ```
 
 `Type` is the widget's class and the other keys are its properties, the base's (`Name`, `Rect`,
-`Opacity`, `bVisible`, `bHitTestable`, `StateSource`, which every widget has) then its own; `Children` holds the
+`Opacity`, `bVisible`, `bHitTestable`, `StateSource`, `Cursor`, which every widget has) then its own; `Children` holds the
 widgets under it. A game's widget class is written the same way, under its class name. A
 `Rect` anchors the widget in its parent (`AnchorMin`/`AnchorMax`, fractions; equal = a point, apart =
 stretch), places its `Pivot` at `AnchoredPosition` (canvas units, Y up) and gives its `SizeDelta`. A
@@ -640,6 +640,19 @@ pose for `Hovered`, `Pressed`, `Focused` and `Disabled`. A **UI Tween** (`UITwee
 The curves (`EEase`) are `Linear`; `Quad`, `Cubic`, `Sine` and `Back`, each `In`, `Out` and `InOut`
 (`QuadOut`, `BackInOut`...); `ElasticOut` and `BounceOut`.
 
+## Cursors (`UICursor`)
+
+A **UI Cursor** (`UICursor`, New Asset > UI) is a mouse cursor picture: `Image` (a texture file),
+`HotSpot` (the texel that clicks, from the picture's top-left) and `Size` (its height in UI reference
+pixels). It reads the picture's file itself and keeps its pixels. A widget's `Cursor` and
+`Cursor.config`'s `Default` name one as `Asset`, or an OS `Shape`
+([Customizing.md](Customizing.md#the-mouse-cursor)).
+
+```json
+{ "Class": "UICursor", "Version": 1, "Properties": {
+    "Image": "Textures/Chalk.png", "HotSpot": { "x": 3.0, "y": 29.0 }, "Size": 32.0 } }
+```
+
 ## Sound (`AudioClipDef`, `AudioBank`)
 
 Both are assets. A clip definition says how a sound plays; one of its `Clips` is chosen each time:
@@ -737,7 +750,8 @@ text in the selected face and what a style request resolves to.
 `Engine.config` holds the window (vsync included), time (the fixed steps' rate `Time.FixedRate`, and
 `Time.bSnapToRefresh` to count frames as whole refreshes of the screen), rendering
 backend, physics (gravity, world bounds) and audio settings; `Renderer.config` the renderer's;
-`EditorImgui.config` the editor's look. They are edited in the editor's Config panel; a missing key
+`Cursor.config` the game's mouse cursor (its default, when it hides, whether it stays in the window:
+[Customizing.md](Customizing.md#the-mouse-cursor)); `EditorImgui.config` the editor's look. They are edited in the editor's Config panel; a missing key
 keeps its default. Automation reads them with `config.get` and changes one for a run with `config.set`.
 
 The audio settings name the mix tree under the master, `Audio.Bus` (a listed `Buses` replaces the
