@@ -12,6 +12,7 @@
 #include "Core/Templates/TypeTraits.h"
 #include "Object/ObjectMacros.h"
 #include "Object/ObjectPtr.h"
+#include "UI/Cursor/UICursor.h"   // complete: a widget visits its cursor reference
 #include "UI/UIEvents.h"
 #include "UI/UIAssetProvider.h"
 #include "UI/UIModifier.h"
@@ -82,6 +83,8 @@ namespace Opaax
          * its button's hover and press), whatever widgets lie between; my own pointer state does not count.
          */
         EUIStateSource StateSource = EUIStateSource::Self;
+        /** The mouse cursor while the pointer is over me; unset: my parent's, else the game's. */
+        CursorChoice   Cursor;
 
         OPAAX_PROPERTIES(UIWidget,
                          OPAAX_PROP(Name),
@@ -90,7 +93,9 @@ namespace Opaax
                          OPAAX_PROP(bHitTestable),
                          OPAAX_PROP(Opacity).SetRange(0.f, 1.f).SetDragStep(0.01f),
                          OPAAX_PROP(StateSource).SetTooltip("Button: show the state of the nearest button above\n"
-                                                            "(its hover, press, disabled), not my own."))
+                                                            "(its hover, press, disabled), not my own."),
+                         OPAAX_PROP(Cursor).SetTooltip("The mouse cursor while the pointer is over this widget.\n"
+                                                       "Unset: the parent's, else the game's."))
 
         void SetRect(const UIRect& InRect);
 

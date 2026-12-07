@@ -11,6 +11,7 @@
 #include "Engine/GameInstance/GameInstanceContext.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
 #include "UI/Cursor/Config_Cursor.h"
+#include "UI/Cursor/WidgetCursor.h"
 #include "UI/UISubsystem.h"
 
 namespace Opaax
@@ -46,6 +47,14 @@ namespace Opaax
 
     CursorSubsystem::CursorInUse CursorSubsystem::ChooseCursor() const
     {
+        if (m_UI != nullptr)
+        {
+            const UICanvas& lCanvas = m_UI->GetCanvas();
+            if (const CursorChoice* lWidget = ResolveWidgetCursor(lCanvas.GetPressed(), lCanvas.GetHovered()))
+            {
+                return CursorInUse{ *lWidget, ECursorSource::Widget };
+            }
+        }
         if (m_GameCursor.IsSet())
         {
             return CursorInUse{ m_GameCursor, ECursorSource::Game };
