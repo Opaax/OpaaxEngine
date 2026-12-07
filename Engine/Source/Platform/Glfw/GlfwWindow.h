@@ -91,7 +91,29 @@ namespace Opaax
 
         // Placement
         /*-------------------------------------------------------------------------*/
+
+        /*-------------------------------------------------------------------------*/
+        // Cursor
+
+        void SetCursor(const CursorImage& InImage) override;
+        void SetStandardCursor(ECursorShape InShape) override;
+        void ResetCursor() override;
+        void SetCursorVisible(bool bInVisible) override;
+        bool IsCursorVisible() const override { return m_bCursorVisible; }
+        void SetCursorConfined(bool bInConfined) override;
+        bool IsCursorConfined() const override { return m_bCursorConfined; }
+        bool IsFocused() const override;
+
+        // Cursor
+        /*-------------------------------------------------------------------------*/
         //~End Window interface
+
+    private:
+        /** Sets GLFW's cursor mode and picture from the visible and confined wishes. */
+        void ApplyCursor();
+
+        /** Destroys every cursor made for this window. */
+        void DestroyCursors();
 
         // =============================================================================
         // Members
@@ -122,6 +144,16 @@ namespace Opaax
         };
 
         WindowData  m_Data;
+
+        // Cursors made for this window, kept until Shutdown: pictures by key, OS shapes by shape.
+        TUnorderedMap<Uint64, GLFWcursor*> m_ImageCursors;
+        TFixedArray<GLFWcursor*, 5>        m_ShapeCursors = {};
+        GLFWcursor*                        m_BlankCursor  = nullptr;
+
+        // The picture asked for (null: the OS default); the blank one stands in while hidden and held.
+        GLFWcursor* m_ChosenCursor    = nullptr;
+        bool        m_bCursorVisible  = true;
+        bool        m_bCursorConfined = false;
     };
 }
 
