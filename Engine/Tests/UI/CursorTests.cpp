@@ -15,6 +15,10 @@
 #include "UI/Cursor/CursorController.h"
 #include "UI/Cursor/CursorImageBuild.h"
 #include "UI/Cursor/UICursor.h"
+#include "UI/Cursor/WidgetCursor.h"
+#include "UI/UICanvasFile.h"
+#include "UI/Widgets/UIButton.h"
+#include "UI/Widgets/UIPanel.h"
 
 using namespace Opaax;
 
@@ -334,3 +338,61 @@ TEST_CASE("Cursor: released, the window is given back as it was")
     CHECK_FALSE(lWindow.bConfined);
 }
 
+// =============================================================================
+// A cursor per widget
+// =============================================================================
+TEST_CASE("Cursor: a widget's cursor over it, its parent's over an unset child, none elsewhere")
+{
+    auto       lRoot  = NewObject<UIPanel>();
+    UIWidget*  lMenu  = lRoot->AddChild(NewObject<UIPanel>());
+    UIWidget*  lChalk = lMenu->AddChild(NewObject<UIButton>());
+    UIWidget*  lLabel = lChalk->AddChild(NewObject<UIPanel>());
+    UIWidget*  lOther = lRoot->AddChild(NewObject<UIPanel>());
+
+    lMenu->Cursor.Shape        = ECursorShape::Hand;
+    lChalk->Cursor.Asset.Path  = OpaaxString("Cursors/Chalk.opaaxasset");
+
+    // Its own.
+    const CursorChoice* lOver = ResolveWidgetCursor(nullptr, lChalk);
+    REQUIRE(lOver != nullptr);
+    CHECK(lOver->Asset.Path == "Cursors/Chalk.opaaxasset");
+
+    // An unset child: the nearest parent that sets one.
+    CHECK(ResolveWidgetCursor(nullptr, lLabel) == &lChalk->Cursor);
+
+    lChalk->Cursor = CursorChoice{};
+    CHECK(ResolveWidgetCursor(nullptr, lLabel) == &lMenu->Cursor);
+
+    // Nothing sets one: the game's cursor shows.
+    CHECK(ResolveWidgetCursor(nullptr, lOther) == nullptr);
+    CHECK(ResolveWidgetCursor(nullptr, nullptr) == nullptr);
+
+    // A pressed widget keeps its cursor while the pointer is over another (a drag).
+    CHECK(ResolveWidgetCursor(lLabel, lOther) == &lMenu->Cursor);
+}
+
+TEST_CASE("Cursor: a widget's cursor is saved in its canvas; an older canvas loads unset")
+{
+    struct Classes final : ObjectClassRegistry
+    {
+        Classes() { Register<UIWidget>(); Register<UIPanel>(); }
+    };
+    const Classes lClasses;
+
+    UICanvasFile::UICanvasDoc lDoc;
+    lDoc.Root = NewObject<UIPanel>();
+    UIWidget* const lPanel = lDoc.Root->AddChild(NewObject<UIPanel>());
+    lPanel->Cursor.Shape = ECursorShape::Crosshair;
+
+    UICanvasFile::UICanvasDoc lBack;
+    REQUIRE(UICanvasFile::Deserialize(UICanvasFile::Serialize(lDoc), lClasses, lBack));
+    REQUIRE(lBack.Root->GetChildren().size() == 1u);
+    CHECK(lBack.Root->GetChildren()[0]->Cursor.Shape == ECursorShape::Crosshair);
+    CHECK_FALSE(lBack.Root->Cursor.IsSet());
+
+    UICanvasFile::UICanvasDoc lOld;
+    REQUIRE(UICanvasFile::Deserialize(OpaaxString(R"({ "ReferenceHeight": 1080.0,
+        "Root": { "Type": "UIPanel", "Children": [ { "Type": "UIPanel", "Name": "Old" } ] } })"), lClasses, lOld));
+    REQUIRE(lOld.Root->GetChildren().size() == 1u);
+    CHECK_FALSE(lOld.Root->GetChildren()[0]->Cursor.IsSet());
+}

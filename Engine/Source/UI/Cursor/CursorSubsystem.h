@@ -88,7 +88,7 @@ namespace Opaax
         // Internal
         // =========================================================================
     private:
-        /** The cursor to show: the game's, else the default. */
+        /** The cursor to show: the widget's under the pointer, else the game's, else the default. */
         CursorInUse ChooseCursor() const;
 
         /** InChoice's picture (loaded once and kept), or null when it names none or it did not load. */
