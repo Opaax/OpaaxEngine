@@ -4,6 +4,8 @@
 
 #include "Input/InputCodes.h"
 #include "Input/InputManager.h"
+#include "Input/Mapping/InputActionEvaluator.h"
+#include "Input/Mapping/InputTypes.h"
 #include "UI/UIInputRouter.h"
 #include "UI/UICanvas.h"
 #include "UI/Widgets/UIButton.h"
@@ -62,9 +64,9 @@ namespace
             Canvas.Update();
         }
 
-        void Frame(const EUIInputMode InMode)
+        void Frame(const EUIInputMode InMode, const UIInputRouter::RouteOptions& InOptions = {})
         {
-            UIInputRouter::Route(Input, Canvas, InMode, Consumed);
+            UIInputRouter::Route(Input, Canvas, InMode, Consumed, InOptions);
             Input.EndFrame();
         }
 
@@ -206,4 +208,129 @@ TEST_CASE("UIInputRouter: the pointer is the canvas's, so the same pixel hits at
     lF.Input.OnMouseButtonPressed(EKeyCode::Mouse_Left);
     lF.Frame(EUIInputMode::GameAndUI);
     CHECK(lF.Canvas.GetPressed() == lF.Button);
+}
+
+// =============================================================================
+// The pointer off
+// =============================================================================
+namespace
+{
+    UIInputRouter::RouteOptions PointerOff()
+    {
+        UIInputRouter::RouteOptions lOptions;
+        lOptions.bPointerEnabled = false;
+        return lOptions;
+    }
+}
+
+TEST_CASE("UIInputRouter: with the pointer off, no hover, no click, no scroll")
+{
+    Fixture lF;
+    auto* const lTaker = static_cast<WheelTaker*>(lF.Canvas.Root().AddChild(NewObject<WheelTaker>()));
+    UIRect lRect;
+    lRect.AnchoredPosition = { 400.f, 0.f };   // pixel (1360, 540)
+    lRect.SizeDelta        = { 200.f, 200.f };
+    lTaker->SetRect(lRect);
+    lF.Canvas.Update();
+
+    lF.Input.OnMouseMoved(960.f, 540.f);
+    lF.Input.OnMouseButtonPressed(EKeyCode::Mouse_Left);
+    lF.Frame(EUIInputMode::GameAndUI, PointerOff());
+    CHECK(lF.Canvas.GetHovered() == nullptr);
+    CHECK(lF.Canvas.GetPressed() == nullptr);
+    CHECK_FALSE(lF.Consumed[Idx(EKeyCode::Mouse_Left)]);
+
+    lF.Input.OnMouseButtonReleased(EKeyCode::Mouse_Left);
+    lF.Frame(EUIInputMode::GameAndUI, PointerOff());
+    CHECK(lF.Clicks == 0);
+
+    lF.Input.OnMouseMoved(1360.f, 540.f);
+    lF.Input.OnMouseScrolled(0.f, -1.f);
+    lF.Frame(EUIInputMode::GameAndUI, PointerOff());
+    CHECK(lTaker->Notches == doctest::Approx(0.f));
+    CHECK(lF.ConsumedCount() == 0);
+}
+
+TEST_CASE("UIInputRouter: turning the pointer off lets go of the hovered and pressed widget")
+{
+    Fixture lF;
+    lF.Input.OnMouseMoved(960.f, 540.f);
+    lF.Input.OnMouseButtonPressed(EKeyCode::Mouse_Left);
+    lF.Frame(EUIInputMode::GameAndUI);
+    REQUIRE(lF.Canvas.GetPressed() == lF.Button);
+
+    lF.Frame(EUIInputMode::GameAndUI, PointerOff());
+    CHECK(lF.Canvas.GetHovered() == nullptr);
+    CHECK(lF.Canvas.GetPressed() == nullptr);
+
+    // The release, pointer off: no click.
+    lF.Input.OnMouseButtonReleased(EKeyCode::Mouse_Left);
+    lF.Frame(EUIInputMode::GameAndUI, PointerOff());
+    CHECK(lF.Clicks == 0);
+}
+
+TEST_CASE("UIInputRouter: with the pointer off, the keys still reach the focused widget")
+{
+    Fixture lF;
+    lF.Canvas.SetFocus(lF.Eater);
+
+    lF.Input.OnKeyPressed(EKeyCode::Enter, false);
+    lF.Frame(EUIInputMode::GameAndUI, PointerOff());
+    CHECK(lF.Eater->Keys == 1);
+    CHECK(lF.Consumed[Idx(EKeyCode::Enter)]);
+
+    // UIOnly still mutes the game's keys, but the mouse is the game's.
+    lF.Input.OnMouseButtonPressed(EKeyCode::Mouse_Left);
+    lF.Frame(EUIInputMode::UIOnly, PointerOff());
+    CHECK(lF.Consumed[Idx(EKeyCode::Space)]);
+    CHECK_FALSE(lF.Consumed[Idx(EKeyCode::Mouse_Left)]);
+    CHECK_FALSE(lF.Consumed[Idx(EKeyCode::Mouse_WheelUp)]);
+}
+
+TEST_CASE("UIInputRouter: with the pointer off, a jump bound to the left button still jumps over a button")
+{
+    Fixture lF;
+
+    InputActionEvaluator lMapping;
+    InputAction          lJump;
+    lJump.Name      = OPAAX_ID("Jump");
+    lJump.ValueType = EInputValueType::Bool;
+    lMapping.RegisterAction(lJump);
+
+    InputMappingContext lContext;
+    lContext.Name = OPAAX_ID("Gameplay");
+    InputKeyBinding lBinding;
+    lBinding.Action = OPAAX_ID("Jump");
+    lBinding.Key    = EKeyCode::Mouse_Left;
+    lContext.Bindings.emplace_back(lBinding);
+    REQUIRE(lMapping.AddContext(lContext));
+
+    // The pointer on: the button under it takes the press, the jump does not fire.
+    lF.Input.OnMouseMoved(960.f, 540.f);
+    lF.Input.OnMouseButtonPressed(EKeyCode::Mouse_Left);
+    UIInputRouter::Route(lF.Input, lF.Canvas, EUIInputMode::GameAndUI, lF.Consumed);
+    lMapping.Evaluate(lF.Input, 1.0 / 60.0, &lF.Consumed);
+    CHECK_FALSE(lMapping.GetValue(OPAAX_ID("Jump")).AsBool());
+    lF.Input.OnMouseButtonReleased(EKeyCode::Mouse_Left);
+    lF.Frame(EUIInputMode::GameAndUI);
+    lMapping.Evaluate(lF.Input, 1.0 / 60.0, &lF.Consumed);
+
+    // The pointer off: the same press jumps.
+    lF.Input.OnMouseButtonPressed(EKeyCode::Mouse_Left);
+    UIInputRouter::Route(lF.Input, lF.Canvas, EUIInputMode::GameAndUI, lF.Consumed, PointerOff());
+    lMapping.Evaluate(lF.Input, 1.0 / 60.0, &lF.Consumed);
+    CHECK(lMapping.GetValue(OPAAX_ID("Jump")).AsBool());
+    CHECK(lF.Clicks == 0);
+}
+
+TEST_CASE("UIInputRouter: the pointer on again, the widget under it is hovered at the next move")
+{
+    Fixture lF;
+    lF.Input.OnMouseMoved(960.f, 540.f);
+    lF.Frame(EUIInputMode::GameAndUI, PointerOff());
+    CHECK(lF.Canvas.GetHovered() == nullptr);
+
+    lF.Input.OnMouseMoved(961.f, 540.f);
+    lF.Frame(EUIInputMode::GameAndUI);
+    CHECK(lF.Canvas.GetHovered() == lF.Button);
 }

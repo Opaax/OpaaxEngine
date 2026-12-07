@@ -15,15 +15,24 @@ namespace Opaax
     // =============================================================================
     namespace UIInputRouter
     {
+        /** How the pointer is routed, apart from the input mode. */
+        struct RouteOptions
+        {
+            // Off: the UI hears no pointer (no hover, press, click or scroll; what was hovered or pressed
+            // is let go) and takes no mouse button or wheel from the game. Its keys still reach it.
+            bool bPointerEnabled = true;
+        };
+
         /**
          * Routes this frame according to the mode:
          *  - GameOnly:  nothing routed or consumed.
          *  - GameAndUI: pointer, wheel and keys routed; what a widget handled is marked in OutConsumed
          *               (a scroll it handled: every wheel code).
-         *  - UIOnly:    routed, and every key is marked in OutConsumed.
+         *  - UIOnly:    routed, and every key is marked in OutConsumed (but the mouse's while the
+         *               pointer is off).
          * @param OutConsumed Pass it to InputMappingSubsystem::ConsumeThisFrame
          */
         void Route(const InputManager& InInput, UICanvas& InCanvas, EUIInputMode InMode,
-                             InputKeyMask& OutConsumed);
+                   InputKeyMask& OutConsumed, const RouteOptions& InOptions = RouteOptions{});
     }
 }
