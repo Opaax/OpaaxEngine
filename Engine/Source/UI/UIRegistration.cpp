@@ -2,6 +2,9 @@
 #include "Engine/Registries/AutoRegistration.h"
 #include "Renderer/Textures/SpriteSheet.h"   // completes the widgets' sheet references
 #include "UI/Animation/UITransition.h"
+#include "UI/Cursor/Config_Cursor.h"
+#include "UI/Cursor/CursorSubsystem.h"
+#include "UI/Cursor/UICursor.h"
 #include "UI/Styles/UIButtonStyle.h"
 #include "UI/Animation/UITween.h"
 #include "UI/Modifiers/UIAspectRatioModifier.h"
@@ -84,4 +87,9 @@ namespace Opaax
 
     // Created first: it routes raw input and consumes what the UI used, before input mapping runs.
     OPAAX_REGISTER_OBJECT(UISubsystem);
+
+    // The mouse cursor: a picture asset, the game's cursor before the UI routes the pointer, its config.
+    OPAAX_REGISTER_OBJECT(UICursor);
+    OPAAX_REGISTER_OBJECT(CursorSubsystem);
+    OPAAX_REGISTER_OBJECT(Config_Cursor);
 }

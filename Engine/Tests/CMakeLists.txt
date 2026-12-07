@@ -235,6 +235,7 @@ set(OPAAX_TEST_SOURCES
     Renderer/Texture2DTests.cpp
 
     # Runtime UI (layout, events, serialization; no GL context needed)
+    UI/CursorTests.cpp
     UI/UIBindingTests.cpp
     UI/UIBrushTests.cpp
     UI/UIDateModifierTests.cpp
