@@ -92,6 +92,12 @@ namespace Opaax
         /** Wheel movement this frame, in notches: y up positive, x from a tilting wheel or a touchpad. */
         Vector2F GetScrollDelta() const noexcept { return m_ScrollDelta; }
 
+        /** Whether the mouse moved this frame: a new position, or the first one known. */
+        bool WasMouseMovedThisFrame() const noexcept { return m_bMouseMovedThisFrame; }
+
+        /** Whether a keyboard key went down this frame (not a repeat, not a mouse button or the wheel). */
+        bool WasKeyboardPressedThisFrame() const noexcept { return m_bKeyboardPressedThisFrame; }
+
         // =============================================================================
         // Query — text
         // =============================================================================
@@ -184,6 +190,10 @@ namespace Opaax
 
         // The first mouse event has no previous position: no delta.
         bool m_bHasMousePosition = false;
+
+        // Set by the feed, cleared by EndFrame.
+        bool m_bMouseMovedThisFrame      = false;
+        bool m_bKeyboardPressedThisFrame = false;
 
         mutable bool m_bWarnedOutOfRange = false;
     };

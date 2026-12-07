@@ -428,3 +428,45 @@ TEST_CASE("input: ResetState drops the text typed this frame")
     lInput.ResetState();
     CHECK(lInput.GetTypedText().empty());
 }
+
+// =============================================================================
+// Moved and pressed this frame (the cursor's policy)
+// =============================================================================
+TEST_CASE("input: the mouse moved this frame only when its position changed")
+{
+    InputManager lInput;
+    CHECK_FALSE(lInput.WasMouseMovedThisFrame());
+
+    // The first position known counts: a script's first move must reach the UI.
+    lInput.OnMouseMoved(10.f, 20.f);
+    CHECK(lInput.WasMouseMovedThisFrame());
+    lInput.EndFrame();
+    CHECK_FALSE(lInput.WasMouseMovedThisFrame());
+
+    // The same position fed again (the editor feeds one every frame) is no move.
+    lInput.OnMouseMoved(10.f, 20.f);
+    CHECK_FALSE(lInput.WasMouseMovedThisFrame());
+
+    lInput.OnMouseMoved(11.f, 20.f);
+    CHECK(lInput.WasMouseMovedThisFrame());
+
+    lInput.ResetState();
+    CHECK_FALSE(lInput.WasMouseMovedThisFrame());
+}
+
+TEST_CASE("input: a keyboard press this frame, not a mouse button, a repeat or the wheel")
+{
+    InputManager lInput;
+
+    lInput.OnMouseButtonPressed(EKeyCode::Mouse_Left);
+    lInput.OnMouseScrolled(0.f, 1.f);
+    CHECK_FALSE(lInput.WasKeyboardPressedThisFrame());
+
+    lInput.OnKeyPressed(EKeyCode::Space, false);
+    CHECK(lInput.WasKeyboardPressedThisFrame());
+    lInput.EndFrame();
+    CHECK_FALSE(lInput.WasKeyboardPressedThisFrame());
+
+    lInput.OnKeyPressed(EKeyCode::Space, true);   // held: the OS repeats it
+    CHECK_FALSE(lInput.WasKeyboardPressedThisFrame());
+}

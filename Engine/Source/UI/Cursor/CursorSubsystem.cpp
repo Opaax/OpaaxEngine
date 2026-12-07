@@ -10,7 +10,9 @@
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceContext.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
+#include "Input/InputManager.h"
 #include "UI/Cursor/Config_Cursor.h"
+#include "UI/Cursor/CursorPolicy.h"
 #include "UI/Cursor/WidgetCursor.h"
 #include "UI/UISubsystem.h"
 
@@ -43,6 +45,34 @@ namespace Opaax
     void CursorSubsystem::ResetCursor()
     {
         m_GameCursor = CursorChoice{};
+    }
+
+    void CursorSubsystem::SetVisible(const bool bInVisible)
+    {
+        m_ForcedVisible = bInVisible;
+    }
+
+    void CursorSubsystem::ReleaseVisible()
+    {
+        m_ForcedVisible.reset();
+    }
+
+    bool CursorSubsystem::UpdateVisible(const float InDeltaSeconds)
+    {
+        const InputManager& lInput = GetContext().Input;
+        const bool          bMoved = lInput.WasMouseMovedThisFrame();
+        m_IdleSeconds = bMoved ? 0.f : m_IdleSeconds + InDeltaSeconds;
+
+        const EUIInputMode lMode = m_UI != nullptr ? m_UI->GetInputMode() : EUIInputMode::GameAndUI;
+        const bool bPolicy = m_Config == nullptr
+                          || CursorPolicy::IsVisible(m_Config->GetData(), lMode, bMoved,
+                                                     lInput.WasKeyboardPressedThisFrame(), m_IdleSeconds,
+                                                     m_bShownByMove);
+
+        // Shown in GameOnly only because the mouse moved: hidden again by the idle time or a key.
+        m_bShownByMove = bPolicy && lMode == EUIInputMode::GameOnly;
+
+        return m_ForcedVisible.has_value() ? *m_ForcedVisible : bPolicy;
     }
 
     CursorSubsystem::CursorInUse CursorSubsystem::ChooseCursor() const
@@ -90,12 +120,14 @@ namespace Opaax
                                : OpaaxApplication::GetAppService<IProjectManager>().UIReferenceHeight();
     }
 
-    void CursorSubsystem::Update(double)
+    void CursorSubsystem::Update(const double InDeltaTime)
     {
-        m_InUse = ChooseCursor();
+        m_InUse    = ChooseCursor();
+        m_bVisible = UpdateVisible(static_cast<float>(InDeltaTime));
 
         CursorWish lWish;
-        lWish.Shape = m_InUse.Choice.Shape;
+        lWish.Shape    = m_InUse.Choice.Shape;
+        lWish.bVisible = m_bVisible;
         if (const UICursor* lPicture = LoadPicture(m_InUse.Choice))
         {
             lWish.Pixels    = lPicture->GetPixels(GetContext().Paths);
