@@ -302,6 +302,8 @@ namespace Opaax
 			return;
 		}
 		
+		DestroyCursors();
+
 		glfwMakeContextCurrent(nullptr);
 		m_Context.reset();         // before its surface and its window
 		m_Surface.reset();
@@ -528,4 +530,163 @@ namespace Opaax
 	{
 		return m_Window != nullptr && glfwGetWindowAttrib(m_Window, GLFW_MAXIMIZED) == GLFW_TRUE;
 	}
+
+    // =============================================================================
+    // Cursor
+    // =============================================================================
+
+    namespace
+    {
+        int ToGlfwShape(const ECursorShape InShape)
+        {
+            switch (InShape)
+            {
+            case ECursorShape::Hand:      return GLFW_POINTING_HAND_CURSOR;
+            case ECursorShape::Text:      return GLFW_IBEAM_CURSOR;
+            case ECursorShape::Crosshair: return GLFW_CROSSHAIR_CURSOR;
+            case ECursorShape::Arrow:
+            case ECursorShape::None:      break;
+            }
+            return GLFW_ARROW_CURSOR;
+        }
+
+        int ToGlfwMode(const ECursorMode InMode)
+        {
+            switch (InMode)
+            {
+            case ECursorMode::Hidden:   return GLFW_CURSOR_HIDDEN;
+            case ECursorMode::Captured: return GLFW_CURSOR_CAPTURED;
+            case ECursorMode::Normal:   break;
+            }
+            return GLFW_CURSOR_NORMAL;
+        }
+    }
+
+    void GlfwWindow::SetCursor(const CursorImage& InImage)
+    {
+        if (m_Window == nullptr) { return; }
+
+        if (!InImage.IsValid())
+        {
+            OPAAX_LOG(LogGlfwWindow, Warn, "SetCursor: the picture is empty or its pixels do not match {}x{}",
+                      InImage.Width, InImage.Height);
+            return;
+        }
+
+        GLFWcursor*& lCursor = m_ImageCursors[InImage.Key];
+        if (lCursor == nullptr)
+        {
+            // GLFW copies the pixels: the image can go once the cursor is made.
+            GLFWimage lImage;
+            lImage.width  = InImage.Width;
+            lImage.height = InImage.Height;
+            lImage.pixels = const_cast<unsigned char*>(InImage.Rgba.data());
+            lCursor       = glfwCreateCursor(&lImage, InImage.HotX, InImage.HotY);
+        }
+
+        if (lCursor == nullptr)
+        {
+            m_ImageCursors.erase(InImage.Key);
+            OPAAX_LOG(LogGlfwWindow, Warn, "SetCursor: the OS refused a {}x{} cursor", InImage.Width, InImage.Height);
+            return;
+        }
+
+        m_ChosenCursor = lCursor;
+        ApplyCursor();
+    }
+
+    void GlfwWindow::SetStandardCursor(const ECursorShape InShape)
+    {
+        if (m_Window == nullptr) { return; }
+
+        if (InShape == ECursorShape::None)
+        {
+            ResetCursor();
+            return;
+        }
+
+        GLFWcursor*& lCursor = m_ShapeCursors[static_cast<size_t>(InShape)];
+        if (lCursor == nullptr)
+        {
+            lCursor = glfwCreateStandardCursor(ToGlfwShape(InShape));
+        }
+
+        // A shape the OS lacks falls back to its default cursor.
+        m_ChosenCursor = lCursor;
+        ApplyCursor();
+    }
+
+    void GlfwWindow::ResetCursor()
+    {
+        m_ChosenCursor = nullptr;
+        ApplyCursor();
+    }
+
+    void GlfwWindow::SetCursorVisible(const bool bInVisible)
+    {
+        m_bCursorVisible = bInVisible;
+        ApplyCursor();
+    }
+
+    void GlfwWindow::SetCursorConfined(const bool bInConfined)
+    {
+        m_bCursorConfined = bInConfined;
+        ApplyCursor();
+    }
+
+    bool GlfwWindow::IsFocused() const
+    {
+        return m_Window != nullptr && glfwGetWindowAttrib(m_Window, GLFW_FOCUSED) == GLFW_TRUE;
+    }
+
+    void GlfwWindow::ApplyCursor()
+    {
+        if (m_Window == nullptr) { return; }
+
+        const CursorModeChoice lChoice = ResolveCursorMode(m_bCursorVisible, m_bCursorConfined);
+
+        // GLFW has one cursor mode: hidden and held is the held mode showing a blank picture.
+        if (lChoice.bBlank && m_BlankCursor == nullptr)
+        {
+            unsigned char lPixel[4] = { 0, 0, 0, 0 };
+            GLFWimage     lImage;
+            lImage.width  = 1;
+            lImage.height = 1;
+            lImage.pixels = lPixel;
+            m_BlankCursor = glfwCreateCursor(&lImage, 0, 0);
+        }
+
+        glfwSetCursor(m_Window, lChoice.bBlank ? m_BlankCursor : m_ChosenCursor);
+        glfwSetInputMode(m_Window, GLFW_CURSOR, ToGlfwMode(lChoice.Mode));
+    }
+
+    void GlfwWindow::DestroyCursors()
+    {
+        if (m_Window != nullptr)
+        {
+            glfwSetCursor(m_Window, nullptr);
+        }
+
+        for (const auto& lEntry : m_ImageCursors)
+        {
+            glfwDestroyCursor(lEntry.second);
+        }
+        m_ImageCursors.clear();
+
+        for (GLFWcursor*& lCursor : m_ShapeCursors)
+        {
+            if (lCursor != nullptr)
+            {
+                glfwDestroyCursor(lCursor);
+                lCursor = nullptr;
+            }
+        }
+
+        if (m_BlankCursor != nullptr)
+        {
+            glfwDestroyCursor(m_BlankCursor);
+            m_BlankCursor = nullptr;
+        }
+        m_ChosenCursor = nullptr;
+    }
 }

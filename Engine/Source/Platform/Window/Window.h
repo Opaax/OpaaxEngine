@@ -4,6 +4,7 @@
 #include "Core/OpaaxTypes.h"
 #include "Core/Reflection/OpaaxEnum.h"   // OPAAX_ENUM_VALUES
 #include "Core/String/OpaaxString.hpp"
+#include "Platform/Window/CursorTypes.h"
 #include "Platform/Window/DisplayMode.h"
 
 namespace Opaax
@@ -169,6 +170,32 @@ namespace Opaax
         virtual bool IsMaximized() const = 0;
 
         // Placement
+        /*-------------------------------------------------------------------------*/
+
+        /*-------------------------------------------------------------------------*/
+        // Cursor — the OS cursor over this window: its picture, shown or hidden, held inside or free.
+
+        /** Shows InImage as the cursor. Made once per InImage.Key and kept until Shutdown. */
+        virtual void SetCursor(const CursorImage& InImage)  = 0;
+
+        /** Shows an OS shape as the cursor; None is the same as ResetCursor. */
+        virtual void SetStandardCursor(ECursorShape InShape) = 0;
+
+        /** Back to the OS's default cursor. */
+        virtual void ResetCursor()                           = 0;
+
+        /** Hidden: not drawn over the window. The position is still read. */
+        virtual void SetCursorVisible(bool bInVisible)       = 0;
+        virtual bool IsCursorVisible() const                 = 0;
+
+        /** Confined: the cursor cannot leave the window (a second screen stays out of reach). */
+        virtual void SetCursorConfined(bool bInConfined)     = 0;
+        virtual bool IsCursorConfined() const                = 0;
+
+        /** Whether the window has the keyboard focus. */
+        virtual bool IsFocused() const                       = 0;
+
+        // Cursor
         /*-------------------------------------------------------------------------*/
 
         /**
