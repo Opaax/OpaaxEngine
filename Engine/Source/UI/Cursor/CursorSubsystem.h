@@ -34,7 +34,8 @@ namespace Opaax
 
     // =============================================================================
     // CursorSubsystem — the game's mouse cursor: a picture (UICursor) or an OS shape, the default from
-    //   Cursor.config, another while a call asks for it (a drawing tool picked).
+    //   Cursor.config, another while a call asks for it (a drawing tool picked). Shown or hidden by
+    //   Cursor.config's policy (CursorPolicy), or as a call forces it.
     //
     //   It drives the game's own window only. In the editor the game runs in a viewport of the
     //   editor's window, whose cursor stays the editor's: the cursor is worked out (cursor.info says
@@ -68,6 +69,22 @@ namespace Opaax
         /** The cursor shown this frame. */
         const CursorInUse& GetCursorInUse() const noexcept { return m_InUse; }
 
+        // =========================================================================
+        // Shown or hidden
+        // =========================================================================
+    public:
+        /** Forces the cursor shown or hidden, whatever Cursor.config's policy says, until ReleaseVisible. */
+        void SetVisible(bool bInVisible);
+
+        /** Gives the cursor's visibility back to Cursor.config's policy. */
+        void ReleaseVisible();
+
+        /** Whether the cursor shows this frame. */
+        bool IsVisible() const noexcept { return m_bVisible; }
+
+        /** Whether a call forces it shown or hidden. */
+        bool IsVisibilityForced() const noexcept { return m_ForcedVisible.has_value(); }
+
         /** Whether the cursor reaches a window: false in the editor and without a window. */
         bool IsApplied() const noexcept { return m_Controller.IsApplying(); }
 
@@ -97,6 +114,9 @@ namespace Opaax
         /** The UI's reference height, for the picture's size. */
         float ReferenceHeight() const;
 
+        /** Whether the cursor shows this frame: forced, else Cursor.config's policy. */
+        bool UpdateVisible(float InDeltaSeconds);
+
         // =========================================================================
         // Members
         // =========================================================================
@@ -107,6 +127,12 @@ namespace Opaax
 
         CursorChoice m_GameCursor;
         CursorInUse  m_InUse;
+
+        // Shown or hidden: forced by a call, else the policy's, with what it remembers.
+        TOptional<bool> m_ForcedVisible;
+        bool            m_bVisible      = true;
+        bool            m_bShownByMove  = false;
+        float           m_IdleSeconds   = 0.f;
 
         // Pictures loaded, by asset path: kept so each loads once.
         TUnorderedMap<OpaaxString, TAssetHandle<UICursor>> m_Pictures;

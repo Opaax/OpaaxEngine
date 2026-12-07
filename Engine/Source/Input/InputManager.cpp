@@ -140,6 +140,11 @@ namespace Opaax
             m_Current[lIndex]          = true;
             m_PressedThisFrame[lIndex] = true;
         }
+
+        if (!IsMouseButton(InKey))
+        {
+            m_bKeyboardPressedThisFrame = true;
+        }
     }
 
     void InputManager::OnKeyReleased(EKeyCode InKey)
@@ -169,6 +174,12 @@ namespace Opaax
 
     void InputManager::OnMouseMoved(float InX, float InY)
     {
+        // A position fed again unchanged (the editor feeds one each frame) is no move.
+        if (!m_bHasMousePosition || InX != m_MousePosition.x || InY != m_MousePosition.y)
+        {
+            m_bMouseMovedThisFrame = true;
+        }
+
         m_MousePosition = Vector2F{InX, InY};
 
         if (!m_bHasMousePosition)
@@ -236,6 +247,9 @@ namespace Opaax
         m_ScrollDelta       = Vector2F{0.f, 0.f};
         m_MousePrevious     = m_MousePosition;
         m_bHasMousePosition = false;
+
+        m_bMouseMovedThisFrame      = false;
+        m_bKeyboardPressedThisFrame = false;
     }
 
     void InputManager::EndFrame()
@@ -247,5 +261,8 @@ namespace Opaax
 
         m_MousePrevious = m_MousePosition;
         m_ScrollDelta   = Vector2F{0.f, 0.f};
+
+        m_bMouseMovedThisFrame      = false;
+        m_bKeyboardPressedThisFrame = false;
     }
 }

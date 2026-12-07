@@ -1,0 +1,27 @@
+#pragma once
+
+#include "UI/UIInputMode.h"
+
+namespace Opaax
+{
+    struct CursorConfigData;
+
+    // =============================================================================
+    // CursorPolicy — when the game's cursor shows and when it is kept in the window, from Cursor.config.
+    //   Pure, so each rule is tested without a window.
+    // =============================================================================
+    namespace CursorPolicy
+    {
+        /**
+         * Whether the cursor shows this frame. Shown while the UI takes the pointer (any mode but
+         * GameOnly). In GameOnly, hidden (bHideInGame); a move shows it (bShowOnMove), until it stays
+         * still HideAfterIdle seconds (0: never) or a key is pressed (bHideOnKey).
+         * @param bInMoved        the mouse moved this frame
+         * @param bInKeyPressed   a keyboard key went down this frame
+         * @param InIdleSeconds   time since the mouse last moved
+         * @param bInShownByMove  the cursor shows in GameOnly because of an earlier move
+         */
+        bool IsVisible(const CursorConfigData& InConfig, EUIInputMode InMode, bool bInMoved, bool bInKeyPressed,
+                       float InIdleSeconds, bool bInShownByMove);
+    }
+}
