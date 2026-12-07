@@ -40,6 +40,7 @@
 #include "Editor/Panels/UICanvasPanel.h"
 #include "Editor/EditorUICanvasDocument.h"
 #include "UI/Animation/UITransition.h"
+#include "UI/Cursor/UICursor.h"
 #include "UI/Sounds/UISoundSet.h"
 #include "UI/Styles/UIButtonStyle.h"
 #include "UI/Animation/UITween.h"
@@ -621,6 +622,12 @@ namespace Opaax::Editor
             .SetLabel(OpaaxString("UI Tween"))
             .SetCategory(OpaaxString("UI"))
             .SetGlyph(OpaaxString("[TW]"));
+
+        // A mouse cursor picture: the game's, a widget's, or one shown while a tool is picked.
+        lTypes.Register<UICursor>()
+            .SetLabel(OpaaxString("UI Cursor"))
+            .SetCategory(OpaaxString("UI"))
+            .SetGlyph(OpaaxString("[CU]"));
         lTypes.Register<AudioClipDef>().SetCategory(OpaaxString("Audio"));
         lTypes.Register<AudioBank>().SetCategory(OpaaxString("Audio"));
 
