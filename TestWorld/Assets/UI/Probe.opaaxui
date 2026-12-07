@@ -243,6 +243,10 @@
                         ]
                     },
                     {
+                        "Cursor": {
+                            "Asset": "",
+                            "Shape": "Hand"
+                        },
                         "Name": "ClickButton",
                         "Opacity": 1.0,
                         "Rect": {

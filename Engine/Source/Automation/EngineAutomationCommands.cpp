@@ -5,6 +5,7 @@
 #include "Application/Services/IEngine.h"
 #include "Application/Services/IPaths.h"
 #include "Application/Services/IWindowManager.h"
+#include "Automation/CursorAutomationCommands.h"
 #include "Automation/InputAutomationCommands.h"
 #include "Automation/OnlineAutomationCommands.h"
 #include "Automation/SaveAutomationCommands.h"
@@ -104,6 +105,28 @@ namespace Opaax::EngineAutomation
                 return nullptr;
             }
             return &lUI->GetCanvas();
+        }
+
+        /**
+         * Readies the game UI's pointer for a scripted move: a Move routed next frame even at the same
+         * pixel. False with OutError while the UI's pointer is off (SetPointerEnabled, a hidden cursor).
+         */
+        bool ReadyPointer(IEngine& InEngine, OpaaxString& OutError)
+        {
+            GameInstance* const lGame = InEngine.GetGameInstances().GetGameInstance();
+            UISubsystem* const  lUI   = (lGame != nullptr) ? lGame->GetSubsystems().GetSubsystem<UISubsystem>() : nullptr;
+            if (lUI == nullptr)
+            {
+                return true;   // GameCanvas said why
+            }
+
+            OutError = CursorAutomation::PointerOffError(lUI->IsPointerEnabled());
+            if (!OutError.IsEmpty())
+            {
+                return false;
+            }
+            lUI->RefreshPointer();
+            return true;
         }
 
         /** A tag's text, empty for none (a tag's ToString says "None"). */
@@ -811,7 +834,7 @@ namespace Opaax::EngineAutomation
             InCommands.Add(CommandSpec("ui.click",
                 "Clicks the game UI's widget named {widget}: the pointer moves to its centre and the left button "
                 "is tapped (down for {frames}, default 2). Answers {x, y, hit}, hit the widget on top there: another "
-                "one when a higher layer covers it.")
+                "one when a higher layer covers it. Fails while the UI's pointer is off (cursor.info: pointer).")
                     .Param("widget", ECommandParamType::String, "the widget's name")
                     .Param("frames", ECommandParamType::Int, "frames the button is held (2)").Optional(),
                 [&InEngine](const nlohmann::json& InParams)
@@ -819,7 +842,7 @@ namespace Opaax::EngineAutomation
                     OpaaxString     lError;
                     UICanvas* const lCanvas = GameCanvas(InEngine, lError);
                     Vector2F        lPixel  = { 0.f, 0.f };
-                    if (lCanvas == nullptr
+                    if (lCanvas == nullptr || !ReadyPointer(InEngine, lError)
                         || !FindWidgetCentre(*lCanvas, InParams.value("widget", OpaaxString()), lPixel, lError))
                     {
                         return AutomationResult::Fail(lError);
@@ -840,14 +863,14 @@ namespace Opaax::EngineAutomation
             InCommands.Add(CommandSpec("ui.hover",
                 "Moves the game's pointer to the centre of the UI widget named {widget}, and answers {x, y, hit} after "
                 "the frame that routes the move: hit is the widget on top there, then hovered (another one when a "
-                "higher layer covers it).")
+                "higher layer covers it). Fails while the UI's pointer is off (cursor.info: pointer).")
                     .Param("widget", ECommandParamType::String, "the widget's name"),
                 [&InEngine](const nlohmann::json& InParams)
                 {
                     OpaaxString     lError;
                     UICanvas* const lCanvas = GameCanvas(InEngine, lError);
                     Vector2F        lPixel  = { 0.f, 0.f };
-                    if (lCanvas == nullptr
+                    if (lCanvas == nullptr || !ReadyPointer(InEngine, lError)
                         || !FindWidgetCentre(*lCanvas, InParams.value("widget", OpaaxString()), lPixel, lError))
                     {
                         return AutomationResult::Fail(lError);
@@ -2069,6 +2092,7 @@ namespace Opaax::EngineAutomation
         RegisterCamera(InCommands, InEngine);
         RegisterExpectations(InCommands, InEngine);
         SaveAutomation::Register(InCommands, InEngine);
+        CursorAutomation::Register(InCommands, InEngine);
         OnlineAutomation::Register(InCommands);
         SettingsAutomation::Register(InCommands);
     }
