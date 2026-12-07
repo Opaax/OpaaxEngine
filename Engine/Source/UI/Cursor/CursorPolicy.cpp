@@ -30,4 +30,9 @@ namespace Opaax::CursorPolicy
 
         return InConfig.HideAfterIdle <= 0.f || InIdleSeconds < InConfig.HideAfterIdle;
     }
+
+    bool IsConfined(const CursorConfigData& InConfig, const EWindowMode InWindowMode, const bool bInFocused)
+    {
+        return InConfig.bConfineInFullscreen && InWindowMode != EWindowMode::Windowed && bInFocused;
+    }
 }

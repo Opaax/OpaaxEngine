@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Platform/Window/Window.h"   // EWindowMode
 #include "UI/UIInputMode.h"
 
 namespace Opaax
@@ -23,5 +24,11 @@ namespace Opaax
          */
         bool IsVisible(const CursorConfigData& InConfig, EUIInputMode InMode, bool bInMoved, bool bInKeyPressed,
                        float InIdleSeconds, bool bInShownByMove);
+
+        /**
+         * Whether the cursor is kept inside the window: in Borderless and Fullscreen when
+         * bConfineInFullscreen, never in a plain window, and never while the window has lost the focus.
+         */
+        bool IsConfined(const CursorConfigData& InConfig, EWindowMode InWindowMode, bool bInFocused);
     }
 }
