@@ -10,6 +10,7 @@ namespace Opaax
 {
     class Config_Cursor;
     class UISubsystem;
+    class Window;
 
     inline constexpr LogCategory LogCursor{"Cursor"};
 
@@ -82,6 +83,9 @@ namespace Opaax
         /** Whether the cursor shows this frame. */
         bool IsVisible() const noexcept { return m_bVisible; }
 
+        /** Whether the cursor is kept in the window this frame (Cursor.config's bConfineInFullscreen). */
+        bool IsConfined() const noexcept { return m_bConfined; }
+
         /** Whether a call forces it shown or hidden. */
         bool IsVisibilityForced() const noexcept { return m_ForcedVisible.has_value(); }
 
@@ -123,6 +127,7 @@ namespace Opaax
     private:
         Config_Cursor*   m_Config = nullptr;   // resolved in Startup
         UISubsystem*     m_UI     = nullptr;   // resolved in Startup; may be null
+        Window*          m_Window = nullptr;   // the game's window, resolved in Startup; null in the editor
         CursorController m_Controller;
 
         CursorChoice m_GameCursor;
@@ -131,6 +136,7 @@ namespace Opaax
         // Shown or hidden: forced by a call, else the policy's, with what it remembers.
         TOptional<bool> m_ForcedVisible;
         bool            m_bVisible      = true;
+        bool            m_bConfined     = false;
         bool            m_bShownByMove  = false;
         float           m_IdleSeconds   = 0.f;
 

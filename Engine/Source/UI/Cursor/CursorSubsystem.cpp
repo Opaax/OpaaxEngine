@@ -30,7 +30,8 @@ namespace Opaax
 
         // Only a game's own window: the editor's follows no game config, and its cursor is the editor's.
         const IWindowManager& lWindows = OpaaxApplication::GetAppService<IWindowManager>();
-        m_Controller.Attach(lWindows.GetMainWindow(), lWindows.IsFollowingEngineConfig());
+        m_Window = lWindows.IsFollowingEngineConfig() ? lWindows.GetMainWindow() : nullptr;
+        m_Controller.Attach(m_Window, m_Window != nullptr);
 
         OPAAX_LOG(LogCursor, Trace, "Cursor: {}", m_Controller.IsApplying() ? "drives the game's window"
                                                                              : "not shown (no game window)");
@@ -128,6 +129,11 @@ namespace Opaax
         CursorWish lWish;
         lWish.Shape    = m_InUse.Choice.Shape;
         lWish.bVisible = m_bVisible;
+
+        // Freed while the window has lost the focus (another program in front), held again on its return.
+        m_bConfined     = m_Window != nullptr && m_Config != nullptr
+                       && CursorPolicy::IsConfined(m_Config->GetData(), m_Window->GetWindowMode(), m_Window->IsFocused());
+        lWish.bConfined = m_bConfined;
         if (const UICursor* lPicture = LoadPicture(m_InUse.Choice))
         {
             lWish.Pixels    = lPicture->GetPixels(GetContext().Paths);
@@ -150,5 +156,6 @@ namespace Opaax
         m_Pictures.clear();
         m_Config = nullptr;
         m_UI     = nullptr;
+        m_Window = nullptr;
     }
 }

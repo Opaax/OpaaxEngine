@@ -9,7 +9,7 @@ namespace Opaax
 {
     // =============================================================================
     // CursorConfigData — the game's mouse cursor (Cursor.config): which one it shows when nothing else
-    //   asks for another, and when it shows.
+    //   asks for another, when it shows, and whether it stays in the window.
     // =============================================================================
     struct CursorConfigData
     {
@@ -21,9 +21,12 @@ namespace Opaax
         float HideAfterIdle = 2.f;
         bool  bHideOnKey    = true;
 
+        // Kept in the window: borderless and fullscreen, never a plain window.
+        bool  bConfineInFullscreen = true;
+
         // _WITH_DEFAULT: a missing key keeps its default.
         NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(CursorConfigData, Default, bHideInGame, bShowOnMove, HideAfterIdle,
-                                                    bHideOnKey)
+                                                    bHideOnKey, bConfineInFullscreen)
 
         OPAAX_PROPERTIES(CursorConfigData,
                          OPAAX_PROP(Default).SetTooltip("The game's cursor when no widget and no call sets one. "
@@ -33,6 +36,8 @@ namespace Opaax
                          OPAAX_PROP(bShowOnMove).SetTooltip("A mouse move shows it again while hidden."),
                          OPAAX_PROP(HideAfterIdle).SetRange(0.f, 60.f).SetDragStep(0.1f)
                                                   .SetTooltip("Seconds still before it hides again. 0: never."),
-                         OPAAX_PROP(bHideOnKey).SetTooltip("A keyboard key press hides it again."))
+                         OPAAX_PROP(bHideOnKey).SetTooltip("A keyboard key press hides it again."),
+                         OPAAX_PROP(bConfineInFullscreen).SetTooltip("Kept inside the window in Borderless and Fullscreen "
+                                                                     "(never in a plain window), freed while it lost the focus."))
     };
 }

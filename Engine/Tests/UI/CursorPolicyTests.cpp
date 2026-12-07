@@ -1,8 +1,12 @@
 // Suite: CursorPolicy — when the game's cursor shows, from Cursor.config: hidden while the game alone
-// takes the input, shown by a move, hidden again when still or on a key.
+// takes the input, shown by a move, hidden again when still or on a key; kept in a borderless or
+// fullscreen window while it has the focus.
 #include <doctest.h>
 
+#include "../Platform/FakeWindow.h"
+
 #include "UI/Cursor/CursorConfigData.h"
+#include "UI/Cursor/CursorController.h"
 #include "UI/Cursor/CursorPolicy.h"
 
 using namespace Opaax;
@@ -71,4 +75,53 @@ TEST_CASE("CursorPolicy: the defaults")
     CHECK(lConfig.bShowOnMove);
     CHECK(lConfig.HideAfterIdle == doctest::Approx(2.f));
     CHECK(lConfig.bHideOnKey);
+}
+
+// =============================================================================
+// Kept in the window
+// =============================================================================
+TEST_CASE("CursorPolicy: confined in borderless and fullscreen, never in a plain window")
+{
+    const CursorConfigData lConfig;
+    CHECK(CursorPolicy::IsConfined(lConfig, EWindowMode::Borderless, true));
+    CHECK(CursorPolicy::IsConfined(lConfig, EWindowMode::Fullscreen, true));
+    CHECK_FALSE(CursorPolicy::IsConfined(lConfig, EWindowMode::Windowed, true));
+
+    CursorConfigData lOff;
+    lOff.bConfineInFullscreen = false;
+    CHECK_FALSE(CursorPolicy::IsConfined(lOff, EWindowMode::Borderless, true));
+}
+
+TEST_CASE("CursorPolicy: freed when the window loses the focus, confined again on its return")
+{
+    const CursorConfigData lConfig;
+    Tests::FakeWindow      lWindow;
+    lWindow.Mode = EWindowMode::Borderless;
+
+    CursorController lController;
+    lController.Attach(&lWindow, true);
+
+    const auto Frame = [&]()
+    {
+        CursorWish lWish;
+        lWish.bConfined = CursorPolicy::IsConfined(lConfig, lWindow.GetWindowMode(), lWindow.IsFocused());
+        lController.Apply(lWish, 1080.f);
+    };
+
+    Frame();
+    CHECK(lWindow.bConfined);
+
+    lWindow.bFocused = false;   // another program in front
+    Frame();
+    CHECK_FALSE(lWindow.bConfined);
+
+    lWindow.bFocused = true;
+    Frame();
+    CHECK(lWindow.bConfined);
+    CHECK(lWindow.ConfinedCalls == 3);
+
+    // The player picks a plain window in the settings.
+    lWindow.Mode = EWindowMode::Windowed;
+    Frame();
+    CHECK_FALSE(lWindow.bConfined);
 }
