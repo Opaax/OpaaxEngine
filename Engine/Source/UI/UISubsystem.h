@@ -88,6 +88,9 @@ namespace Opaax
         /** Whether the UI hears the pointer: on, and the cursor not hidden. */
         bool IsPointerEnabled() const noexcept { return m_bPointerEnabled && !m_bCursorHidden; }
 
+        /** Routes a pointer move next frame even if the mouse is still (a script put the pointer on a widget). */
+        void RefreshPointer() noexcept { m_bRefreshPointer = true; }
+
         /** Told by CursorSubsystem each frame: a hidden cursor turns the pointer off until it shows. */
         void SetCursorHidden(bool bInHidden) noexcept { m_bCursorHidden = bInHidden; }
 
@@ -131,6 +134,7 @@ namespace Opaax
         EUIInputMode           m_InputMode = EUIInputMode::GameAndUI;
         bool                   m_bPointerEnabled = true;
         bool                   m_bCursorHidden   = false;
+        bool                   m_bRefreshPointer = false;
         /** The canvases' sounds, on the UI bus: a paused world does not silence them. */
         TUniquePtr<UIAudioPlayer> m_Audio;
 
