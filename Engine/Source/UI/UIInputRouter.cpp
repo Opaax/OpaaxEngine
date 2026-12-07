@@ -34,12 +34,32 @@ namespace Opaax::UIInputRouter
         }
 
         /** The pointer's Move, buttons and wheel to the canvas; what a widget handled is consumed. */
-        void RoutePointer(const InputManager& InInput, UICanvas& InCanvas, InputKeyMask& OutConsumed)
+        void RoutePointer(const InputManager& InInput, UICanvas& InCanvas, const RouteOptions& InOptions,
+                          InputKeyMask& OutConsumed)
         {
-            const Vector2F lPoint = InCanvas.ScreenToCanvas(InInput.GetMousePosition());
+            const Vector2F lPoint  = InCanvas.ScreenToCanvas(InInput.GetMousePosition());
+            const Vector2F lScroll = InInput.GetScrollDelta();
 
-            // Move first, so hover is up to date before a press.
-            InCanvas.RoutePointer({ EUIPointerEventType::Move, lPoint, EUIPointerButton::None });
+            bool bButtonChanged = false;
+            for (const EKeyCode lButton : { EKeyCode::Mouse_Left, EKeyCode::Mouse_Right, EKeyCode::Mouse_Middle })
+            {
+                bButtonChanged = bButtonChanged || InInput.WasPressedThisFrame(lButton)
+                              || InInput.WasReleasedThisFrame(lButton);
+            }
+
+            const bool bMove = !InOptions.bMoveOnMotion || InOptions.bForceMove || InInput.WasMouseMovedThisFrame()
+                            || bButtonChanged || lScroll.x != 0.f || lScroll.y != 0.f;
+
+            if (bMove)
+            {
+                // Move first, so hover is up to date before a press or a scroll.
+                InCanvas.RoutePointer({ EUIPointerEventType::Move, lPoint, EUIPointerButton::None });
+            }
+            else
+            {
+                // A still pointer hovers nothing new, but lets go of what slid away from it.
+                InCanvas.DropStaleHover(lPoint);
+            }
 
             // The three mouse buttons the UI understands.
             for (const EKeyCode lButton : { EKeyCode::Mouse_Left, EKeyCode::Mouse_Right, EKeyCode::Mouse_Middle })
@@ -68,7 +88,6 @@ namespace Opaax::UIInputRouter
             }
 
             // The wheel to the widget under the pointer; what a widget scrolled, the game does not get.
-            const Vector2F lScroll = InInput.GetScrollDelta();
             if (lScroll.x != 0.f || lScroll.y != 0.f)
             {
                 const UIPointerEvent lEvent{ EUIPointerEventType::Scroll, lPoint, EUIPointerButton::None, lScroll };
@@ -95,7 +114,7 @@ namespace Opaax::UIInputRouter
 
         if (InOptions.bPointerEnabled)
         {
-            RoutePointer(InInput, InCanvas, OutConsumed);
+            RoutePointer(InInput, InCanvas, InOptions, OutConsumed);
         }
         else
         {

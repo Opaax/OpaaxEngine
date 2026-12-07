@@ -334,3 +334,90 @@ TEST_CASE("UIInputRouter: the pointer on again, the widget under it is hovered a
     lF.Frame(EUIInputMode::GameAndUI);
     CHECK(lF.Canvas.GetHovered() == lF.Button);
 }
+// =============================================================================
+// A Move only on a move
+// =============================================================================
+namespace
+{
+    UIInputRouter::RouteOptions MoveOnMotion()
+    {
+        UIInputRouter::RouteOptions lOptions;
+        lOptions.bMoveOnMotion = true;
+        return lOptions;
+    }
+
+    /** Puts the button at InOffset from the canvas centre and lays the canvas out, as a slide-in does. */
+    void Slide(Fixture& InF, const Vector2F InOffset)
+    {
+        UIRect lRect;
+        lRect.AnchoredPosition = InOffset;
+        lRect.SizeDelta        = { 200.f, 80.f };
+        InF.Button->SetRect(lRect);
+        InF.Canvas.Update();
+    }
+}
+
+TEST_CASE("UIInputRouter: a button sliding under a still pointer is not hovered until the mouse moves")
+{
+    Fixture lF;
+    Slide(lF, { -600.f, 0.f });   // off to the left, not under the pointer
+    lF.Input.OnMouseMoved(960.f, 540.f);
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    REQUIRE(lF.Canvas.GetHovered() == nullptr);
+
+    // The menu slides in under the still pointer: no hover (no hover sound), frame after frame.
+    Slide(lF, { 0.f, 0.f });
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    CHECK(lF.Canvas.GetHovered() == nullptr);
+
+    // The player moves the mouse: hovered.
+    lF.Input.OnMouseMoved(962.f, 541.f);
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    CHECK(lF.Canvas.GetHovered() == lF.Button);
+}
+
+TEST_CASE("UIInputRouter: a still pointer still clicks, and a hovered button sliding away is left at once")
+{
+    Fixture lF;
+    lF.Input.OnMouseMoved(960.f, 540.f);
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    REQUIRE(lF.Canvas.GetHovered() == lF.Button);
+
+    // A press without a move: the Move is routed first, so it lands.
+    lF.Input.OnMouseButtonPressed(EKeyCode::Mouse_Left);
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    lF.Input.OnMouseButtonReleased(EKeyCode::Mouse_Left);
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    CHECK(lF.Clicks == 1);
+
+    Slide(lF, { 600.f, 0.f });
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    CHECK(lF.Canvas.GetHovered() == nullptr);
+}
+
+TEST_CASE("UIInputRouter: a script's forced move hovers under a still pointer")
+{
+    Fixture lF;
+    Slide(lF, { -600.f, 0.f });
+    lF.Input.OnMouseMoved(960.f, 540.f);
+    lF.Frame(EUIInputMode::GameAndUI, MoveOnMotion());
+    Slide(lF, { 0.f, 0.f });
+
+    UIInputRouter::RouteOptions lForced = MoveOnMotion();
+    lForced.bForceMove = true;
+    lF.Frame(EUIInputMode::GameAndUI, lForced);
+    CHECK(lF.Canvas.GetHovered() == lF.Button);
+}
+
+TEST_CASE("UIInputRouter: with the option off, a Move every frame hovers a sliding button at once")
+{
+    Fixture lF;
+    Slide(lF, { -600.f, 0.f });
+    lF.Input.OnMouseMoved(960.f, 540.f);
+    lF.Frame(EUIInputMode::GameAndUI);
+
+    Slide(lF, { 0.f, 0.f });
+    lF.Frame(EUIInputMode::GameAndUI);
+    CHECK(lF.Canvas.GetHovered() == lF.Button);
+}

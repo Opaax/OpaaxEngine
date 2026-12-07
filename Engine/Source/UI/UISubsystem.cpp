@@ -256,6 +256,9 @@ namespace Opaax
         InputKeyMask lConsumed{};
         UIInputRouter::RouteOptions lOptions;
         lOptions.bPointerEnabled = IsPointerEnabled();
+        lOptions.bMoveOnMotion   = m_EngineConfig == nullptr || m_EngineConfig->GetData().UI.bMoveOnMotion;
+        lOptions.bForceMove      = m_bRefreshPointer;
+        m_bRefreshPointer        = false;
         UIInputRouter::Route(GetContext().Input, m_Canvas, bHeld ? EUIInputMode::GameOnly : m_InputMode, lConsumed,
                              lOptions);
 

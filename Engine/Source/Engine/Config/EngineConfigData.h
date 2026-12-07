@@ -206,12 +206,18 @@ namespace Opaax
         /** The game canvas's layers: a higher order on top. Applied at once (the mounted trees move). */
         TDynArray<UILayerSettings> Layers = DefaultUILayers();
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(UISettings, Layers)
+        /** A pointer move routed only when the mouse moves: a widget sliding under a still pointer is not hovered. */
+        bool bMoveOnMotion = true;
+
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(UISettings, Layers, bMoveOnMotion)
 
         OPAAX_PROPERTIES(UISettings,
                          OPAAX_PROP(Layers).SetTagRoot("UI.Layer")
                                            .SetTooltip("The game UI's layers: a higher order on top. Code mounts a tree in\n"
-                                                       "one by its tag; \"UI.Layer.Menu.Pause\" orders inside Menu. Applies at once."))
+                                                       "one by its tag; \"UI.Layer.Menu.Pause\" orders inside Menu. Applies at once."),
+                         OPAAX_PROP(bMoveOnMotion).SetTooltip("Routes a pointer move only when the mouse moves (or a button or\n"
+                                                              "the wheel does): a widget sliding under a still pointer is hovered\n"
+                                                              "at the next move, one sliding away is left at once. Off: every frame."))
     };
 
     struct EngineConfigData

@@ -156,6 +156,13 @@ namespace Opaax
         void ClearPointer();
 
         /**
+         * For a frame with no Move: the hovered widget is left when it is no longer under InCanvasPoint
+         * (it slid away, hid, or another covers it). Nothing new is entered until the pointer moves; a
+         * pressed widget keeps its hover while it holds the capture.
+         */
+        void DropStaleHover(Vector2F InCanvasPoint);
+
+        /**
          * Releases the capture when InWidget holds it: its press ended without a release (a button
          * disabled while held). The Up that follows goes to the widget under the pointer.
          */

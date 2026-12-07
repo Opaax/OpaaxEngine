@@ -21,6 +21,14 @@ namespace Opaax
             // Off: the UI hears no pointer (no hover, press, click or scroll; what was hovered or pressed
             // is let go) and takes no mouse button or wheel from the game. Its keys still reach it.
             bool bPointerEnabled = true;
+
+            // On: a pointer Move only when the mouse moved, a button changed or the wheel turned, so a
+            // widget sliding under a still pointer is not hovered until it moves (one sliding away is
+            // left at once). Off: a Move every frame.
+            bool bMoveOnMotion = false;
+
+            // A Move this frame whatever the mouse did (a script put the pointer on a widget).
+            bool bForceMove = false;
         };
 
         /**

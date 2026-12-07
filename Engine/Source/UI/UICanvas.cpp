@@ -413,6 +413,19 @@ namespace Opaax
         RefreshStates(lBefore);
     }
 
+    void UICanvas::DropStaleHover(const Vector2F InCanvasPoint)
+    {
+        if (m_Hovered == nullptr || m_Pressed != nullptr || HitTest(InCanvasPoint) == m_Hovered)
+        {
+            return;
+        }
+
+        const InteractionSnapshot lBefore = SnapshotInteraction();
+        m_Hovered->OnPointerEvent(InLayoutSpace(*m_Hovered, { EUIPointerEventType::Leave, InCanvasPoint, EUIPointerButton::None }));
+        m_Hovered = nullptr;
+        RefreshStates(lBefore);
+    }
+
     void UICanvas::ReleaseCapture(const UIWidget& InWidget)
     {
         if (m_Pressed != &InWidget)
