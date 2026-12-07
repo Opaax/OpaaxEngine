@@ -9,7 +9,7 @@ how to extend each part.
 | Module | Holds |
 |---|---|
 | `Core` | Types and aliases over the standard library, strings and paths, files, time, logging, reflection (`OPAAX_PROPERTIES`), events, jobs, maths |
-| `Platform` | The window and input devices (GLFW), the file system |
+| `Platform` | The window (and its OS cursor: picture, shown or hidden, kept inside) and input devices (GLFW), the file system |
 | `RHI` | The rendering interface and its OpenGL 4.1 backend (`RHI/OpenGL`) |
 | `Renderer` | Sprites, text and debug drawing in batches, cameras, and the HDR path: lights, soft shadows, ambient occlusion, bloom, tonemapping (`Post/ScenePipeline2D`) |
 | `Object` | The root of the engine's object types: classes with properties and a default object, the table that handles and object pointers resolve through ([Objects.md](Objects.md)) |

@@ -189,6 +189,41 @@ can be `const` members.
   project's `Tags.config`; `UI.Layer.Menu.Pause` is a sub-layer inside Menu). A screen is mounted
   in one: `GetContext().UI->MountAsset("UI/Pause.opaaxui", nullptr, UILayerMenu())`. A higher layer
   draws on top and takes the pointer first, whatever the mount order ([UI.md](UI.md)).
+- **The pointer:** `UISubsystem::SetPointerEnabled(false)` turns the UI's pointer off and leaves the
+  keys to it; the mouse buttons still reach the input mapping. `UI.bMoveOnMotion` (on) routes a
+  pointer move only when the mouse moves, so a menu sliding in under a still pointer is not hovered
+  ([UI.md](UI.md#the-pointer-across-layers)).
+
+### The mouse cursor
+
+`Cursor.config` holds the game's cursor and when it shows, so the common cases need no code:
+
+| Value | Default | Does |
+|---|---|---|
+| `Default` | unset | The cursor when no widget and no call sets one: a `Shape` (`None`, `Arrow`, `Hand`, `Text`, `Crosshair`) or an `Asset` (a `UICursor`, which wins). Unset: the OS's arrow |
+| `bHideInGame` | `true` | Hidden while the UI's input mode is `GameOnly`: no UI takes the pointer. Every other mode shows it |
+| `bShowOnMove` | `true` | A mouse move shows it again while hidden |
+| `HideAfterIdle` | `2.0` | Seconds still before it hides again; `0`: never |
+| `bHideOnKey` | `true` | A keyboard key press hides it again |
+| `bConfineInFullscreen` | `true` | Kept inside the window in Borderless and Fullscreen (never in a plain window), freed while another program has the focus, held again when it comes back |
+
+A cursor picture is a `UICursor` asset ("UI Cursor" in the editor): an `Image` (any texture file), its
+`HotSpot` (the texel that clicks, from the top-left) and its `Size` (its height in UI reference
+pixels, 32 by default): it keeps its size on screen at any resolution, scaled by the window's height
+over the project's `uiReferenceHeight`. A widget can set its own (`Cursor`, [UI.md](UI.md#the-cursor)).
+
+From code, `CursorSubsystem` (a game instance subsystem: `GetGameSubsystem<CursorSubsystem>()`):
+
+- `SetCursor(CursorChoice)` shows another one (a drawing tool picked) when no widget sets one;
+  `ResetCursor()` goes back to the default.
+- `SetVisible(bool)` forces it shown or hidden, `ReleaseVisible()` gives it back to the policy. A
+  hidden cursor turns the UI's pointer off until it shows again.
+- `GetCursorInUse()` says which one shows and where it comes from (widget, game or default).
+
+It drives the game's own window only. In the editor the game runs in a viewport of the editor's
+window: the editor's cursor and ImGui's stay, nothing is hidden or confined, and the game's picture
+is not shown over the viewport (ImGui sets the cursor every frame). `cursor.info` still says which one
+the game would show.
 
 ### Online
 
