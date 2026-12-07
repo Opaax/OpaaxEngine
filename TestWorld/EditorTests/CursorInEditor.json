@@ -1,0 +1,11 @@
+[
+    { "id": "open", "command": "level.open", "params": { "path": "Levels/UI.opaaxlevel" } },
+    { "command": "frames.wait", "params": { "count": 5 } },
+    { "id": "play", "command": "editor.play" },
+    { "command": "frames.wait", "params": { "count": 10 } },
+    { "id": "not-applied", "command": "cursor.info", "expect": { "applied": false, "confined": false, "visible": true } },
+    { "id": "hidden-not-applied", "command": "cursor.visible", "params": { "visible": false },
+      "expect": { "visible": false, "applied": false } },
+    { "id": "policy", "command": "cursor.visible", "params": { "policy": true }, "expect": { "visible": true } },
+    { "id": "stop", "command": "editor.stop" }
+]

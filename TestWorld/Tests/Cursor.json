@@ -1,0 +1,33 @@
+[
+    { "id": "play", "command": "level.play", "params": { "path": "Levels/UI.opaaxlevel" } },
+    { "command": "world.wait", "params": { "seconds": 0.2 } },
+
+    { "id": "default", "command": "cursor.info",
+      "expect": { "cursor": { "shape": "None", "asset": "" }, "source": "default", "visible": true, "forced": false,
+                  "confined": false, "pointer": true, "applied": true } },
+
+    { "id": "set-shape", "command": "cursor.set", "params": { "shape": "Crosshair" },
+      "expect": { "cursor": { "shape": "Crosshair" }, "source": "game" } },
+    { "id": "set-asset", "command": "cursor.set", "params": { "asset": "UI/Cursors/Ring.opaaxasset" },
+      "expect": { "cursor": { "asset": "UI/Cursors/Ring.opaaxasset" }, "source": "game" } },
+    { "id": "bad-shape", "command": "cursor.set", "params": { "shape": "Pointer" }, "expectFailure": true },
+
+    { "id": "over-button", "command": "ui.hover", "params": { "widget": "ClickButton" } },
+    { "id": "widget", "command": "cursor.info", "expect": { "cursor": { "shape": "Hand" }, "source": "widget" } },
+
+    { "id": "hidden", "command": "cursor.visible", "params": { "visible": false },
+      "expect": { "visible": false, "forced": true, "pointer": false } },
+    { "id": "click-refused", "command": "ui.click", "params": { "widget": "ClickButton" }, "expectFailure": true },
+    { "id": "hover-refused", "command": "ui.hover", "params": { "widget": "ClickButton" }, "expectFailure": true },
+
+    { "id": "policy", "command": "cursor.visible", "params": { "policy": true },
+      "expect": { "visible": true, "forced": false, "pointer": true } },
+    { "id": "click", "command": "ui.click", "params": { "widget": "ClickButton" } },
+    { "command": "world.wait", "params": { "seconds": 0.2 } },
+    { "id": "clicked", "command": "expect.value", "params": { "entity": "Hud", "path": "UIProbe/Clicks", "equals": 1 } },
+
+    { "id": "reset", "command": "cursor.set", "params": { "reset": true } },
+    { "id": "back-to-default", "command": "input.mouse", "params": { "x": 5, "y": 5 } },
+    { "command": "frames.wait", "params": { "count": 2 } },
+    { "id": "default-again", "command": "cursor.info", "expect": { "cursor": { "shape": "None", "asset": "" }, "source": "default" } }
+]

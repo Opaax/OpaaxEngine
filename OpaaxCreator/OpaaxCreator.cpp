@@ -6,7 +6,7 @@
 //         .gitignore
 //         CMakeLists.txt                <Name>Module (static) + <Name>.exe + <Name>Editor.exe + tests
 //         Assets/                       project content (layout derived by convention — IPaths)
-//         Configs/                      Engine.config / Renderer.config
+//         Configs/                      Engine.config / Renderer.config / Cursor.config
 //         Source/<Name>/                the game module (types register themselves) — linked by BOTH exes
 //         Source/<Name>Runtime/         runtime host (<Name>App : OpaaxApplication)
 //         Editor/Source/<Name>Editor/   editor host (<Name>EditorApp : EditorApplication
