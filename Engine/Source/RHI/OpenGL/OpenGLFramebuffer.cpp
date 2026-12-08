@@ -13,9 +13,9 @@ namespace Opaax
     // =============================================================================
     OpenGLFramebuffer::OpenGLFramebuffer(const FramebufferSpec& InSpec, const Uint32 InWindowFramebuffer,
                                          Uint64* InAllocations)
-        : m_Width(InSpec.Width  ? InSpec.Width  : 1u)   // avoid a zero size
+        : m_WindowFramebuffer(InWindowFramebuffer)
+        , m_Width(InSpec.Width  ? InSpec.Width  : 1u)   // avoid a zero size
         , m_Height(InSpec.Height ? InSpec.Height : 1u)
-        , m_WindowFramebuffer(InWindowFramebuffer)
         , m_DepthStencil(InSpec.DepthStencil)
         , m_Format(InSpec.ColorFormat)
         , m_bLinearFilter(InSpec.bLinearFilter)

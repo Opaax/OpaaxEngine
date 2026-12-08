@@ -224,9 +224,12 @@ control panel's "Vulkan/OpenGL present method" to "Prefer layered on DXGI Swapch
 players will not change it, so the engine does the same itself.
 
 `DxgiGLPresenter` (`Platform/Windows`) is the only D3D, DXGI and WGL code. When the window's
-context is first made current, `GlfwGLSurface` asks it for a Direct3D 11 device on the default
-adapter, a flip-discard swapchain on the window (two buffers, one frame of latency, Alt+Enter left
-to the engine), and a texture shared with GL through `WGL_NV_DX_interop2`. A frame then goes:
+context is first made current, `GlfwGLSurface` asks it for a Direct3D 11 device on the adapter of
+GL's vendor (read from `GL_VENDOR`: on a laptop the default adapter may be the other GPU), a texture
+shared with GL through `WGL_NV_DX_interop2`, and a flip-discard swapchain on the window (two
+buffers, one frame of latency, Alt+Enter left to the engine). The swapchain comes last: a window
+that had a flip-model swapchain no longer shows GL's own `SwapBuffers`, so whatever can fail is
+tried before it. A frame then goes:
 
 1. The engine draws into a GL framebuffer of the presenter's: `IGLSurface::GetFramebuffer`, which
    the GL backend binds wherever it bound framebuffer 0 (`BeginFrame`, the end of every target,
@@ -242,9 +245,11 @@ to the engine), and a texture shared with GL through `WGL_NV_DX_interop2`. A fra
 
 Without the extension (AMD and Intel drivers may lack it), without Direct3D 11, or with
 `Renderer.config` `bDxgiPresent` off, the frames go through `SwapBuffers` as before; the log says
-which path is used (`GLSurface`, `GLPresent`). A failure while running (a lost device) logs an
-error and moves to `SwapBuffers` for good. Godot 4 does the same on Windows; ANGLE and Chrome draw
-GL through Direct3D for the same reason.
+which path is used (`GLSurface`, `GLPresent`); a driver that already shows the window through DXGI
+(NVIDIA's "Prefer layered on DXGI Swapchain") is one of them, and loses nothing. A failure while
+running (a lost device) builds the Direct3D side again, up to three times; only then do the frames go
+to `SwapBuffers`, which that window may not show, and the error says to turn `bDxgiPresent` off.
+Godot 4 does the same on Windows; ANGLE and Chrome draw GL through Direct3D for the same reason.
 
 - **For:** captures, overlays and the compositor see every frame in every window mode; flip model
   keeps independent flip, so a full-screen window loses no latency; vsync off can still tear.
