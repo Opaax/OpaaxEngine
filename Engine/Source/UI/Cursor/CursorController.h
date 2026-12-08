@@ -15,7 +15,7 @@ namespace Opaax
         // A picture wins over Shape; PictureId names it (the same id, the same picture).
         const DecodedImage* Pixels    = nullptr;
         Uint64              PictureId = 0;
-        Vector2F            HotSpot   = { 0.f, 0.f };
+        Vector2F            HotSpot   = { 0.f, 0.f };   // 0-1 fraction of the picture, from its top-left
         float               Size      = 32.f;
 
         ECursorShape Shape     = ECursorShape::None;

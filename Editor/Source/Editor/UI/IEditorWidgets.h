@@ -104,6 +104,9 @@ namespace Opaax::Editor
         virtual bool DragFloat(const char* InLabel, float* InValues, Uint32 InCount, float InStep,
                                float InMin, float InMax) = 0;
 
+        /** One to four floats as sliders between InMin and InMax (a set range). */
+        virtual bool SliderFloat(const char* InLabel, float* InValues, Uint32 InCount, float InMin, float InMax) = 0;
+
         /**
          * Integer drags, one per type: going through a wider type would let a drag wrap past the real
          * type's bounds.

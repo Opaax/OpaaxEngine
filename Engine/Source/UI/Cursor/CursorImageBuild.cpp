@@ -29,8 +29,9 @@ namespace Opaax
 
         lImage.Width  = lWidth;
         lImage.Height = lHeight;
-        lImage.HotX   = Maths::Clamp(Maths::RoundToInt32(InHotSpot.x * lScale), 0, lWidth - 1);
-        lImage.HotY   = Maths::Clamp(Maths::RoundToInt32(InHotSpot.y * lScale), 0, lHeight - 1);
+        // The hot spot is a fraction of the picture: the same point at any built size.
+        lImage.HotX   = Maths::Clamp(Maths::RoundToInt32(InHotSpot.x * static_cast<float>(lWidth)), 0, lWidth - 1);
+        lImage.HotY   = Maths::Clamp(Maths::RoundToInt32(InHotSpot.y * static_cast<float>(lHeight)), 0, lHeight - 1);
         lImage.Rgba   = ResizeRgba(InPixels.Rgba, InPixels.Width, InPixels.Height, static_cast<Uint32>(lWidth),
                                    static_cast<Uint32>(lHeight));
 

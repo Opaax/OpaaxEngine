@@ -2,8 +2,8 @@
     "Class": "UICursor",
     "Properties": {
         "HotSpot": {
-            "x": 8.0,
-            "y": 8.0
+            "x": 0.0625,
+            "y": 0.0625
         },
         "Image": "Textures/Circle.png",
         "Size": 32.0

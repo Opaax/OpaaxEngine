@@ -23,8 +23,8 @@ namespace Opaax
     Int32 CursorPixelHeight(float InSize, Uint32 InWindowHeight, float InReferenceHeight);
 
     /**
-     * InPixels at CursorPixelHeight (the width keeps the picture's aspect), the hot spot moved with it and
-     * kept inside the picture. Key: InId with the size, so each size is its own OS cursor.
+     * InPixels at CursorPixelHeight (the width keeps the picture's aspect). InHotSpot is a 0-1 fraction of
+     * the picture from its top-left, turned into a texel kept inside the picture. Key: InId with the size, so each size is its own OS cursor.
      * @return an empty picture when InPixels is empty
      */
     CursorImage BuildCursorImage(const DecodedImage& InPixels, Vector2F InHotSpot, float InSize, Uint32 InWindowHeight,

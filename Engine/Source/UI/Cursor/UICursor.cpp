@@ -37,8 +37,8 @@ namespace Opaax
     void UICursor::PostEditChange()
     {
         Size      = Maths::Clamp(Size, 1.f, 256.f);
-        HotSpot.x = Maths::Max(HotSpot.x, 0.f);
-        HotSpot.y = Maths::Max(HotSpot.y, 0.f);
+        HotSpot.x = Maths::Clamp(HotSpot.x, 0.f, 1.f);
+        HotSpot.y = Maths::Clamp(HotSpot.y, 0.f, 1.f);
 
         // Read again at next use: the picture may be another one.
         m_bPixelsRead = false;
