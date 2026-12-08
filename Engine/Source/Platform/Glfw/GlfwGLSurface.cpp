@@ -89,13 +89,13 @@ namespace Opaax
     {
         m_bPresenterTried = true;
 
-#ifdef OPAAX_PLATFORM_WINDOWS
         if (!m_bDxgiPresent)
         {
             OPAAX_LOG(LogGLSurface, Info, "OpenGL frames shown with SwapBuffers: Renderer.config bDxgiPresent is off");
             return;
         }
 
+#ifdef OPAAX_PLATFORM_WINDOWS
         int lWidth  = 0;
         int lHeight = 0;
         glfwGetFramebufferSize(m_Window, &lWidth, &lHeight);
@@ -108,9 +108,10 @@ namespace Opaax
             return;
         }
 
-        if (lRefusal.bDriverUsesDxgi)
+        if (lRefusal.bExpected)
         {
-            // NVIDIA's "Prefer layered on DXGI Swapchain": the compositor sees every frame already.
+            // NVIDIA's "Prefer layered on DXGI Swapchain" (the compositor sees every frame already), or a
+            // driver without the interop, whose present is not the one that skips the compositor.
             OPAAX_LOG(LogGLSurface, Info, "OpenGL frames shown with SwapBuffers: {}", lRefusal.Why);
         }
         else

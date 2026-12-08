@@ -41,6 +41,19 @@ TEST_CASE("DxgiPresent: an extension is found only as a whole name of the list")
     CHECK_FALSE(HasExtensionName("", "WGL_NV_DX_interop2"));
 }
 
+TEST_CASE("DxgiPresent: the Direct3D adapter is the GL driver's vendor, read from GL_VENDOR")
+{
+    CHECK(GpuVendorFromGLVendor("NVIDIA Corporation") == GPU_VENDOR_NVIDIA);
+    CHECK(GpuVendorFromGLVendor("ATI Technologies Inc.") == GPU_VENDOR_AMD);
+    CHECK(GpuVendorFromGLVendor("AMD") == GPU_VENDOR_AMD);
+    CHECK(GpuVendorFromGLVendor("Intel") == GPU_VENDOR_INTEL);
+
+    // Mesa or Microsoft's software renderer: no vendor, the default adapter.
+    CHECK(GpuVendorFromGLVendor("Mesa") == 0u);
+    CHECK(GpuVendorFromGLVendor("Microsoft Corporation") == 0u);
+    CHECK(GpuVendorFromGLVendor("") == 0u);
+}
+
 TEST_CASE("DxgiPresent: the buffers change size with the window, and a minimized window keeps them")
 {
     CHECK(ShouldResizeSwapchain(1280, 720, 2560, 1440));

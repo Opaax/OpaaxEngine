@@ -66,6 +66,23 @@ namespace Opaax
         return false;
     }
 
+    /** PCI vendor ids of the GPU makers whose GL drivers may share frames with Direct3D. */
+    inline constexpr Uint32 GPU_VENDOR_NVIDIA = 0x10DE;
+    inline constexpr Uint32 GPU_VENDOR_AMD    = 0x1002;
+    inline constexpr Uint32 GPU_VENDOR_INTEL  = 0x8086;
+
+    /**
+     * The PCI vendor id of a GL driver, from its GL_VENDOR text ("NVIDIA Corporation", "ATI Technologies
+     * Inc.", "Intel"): the Direct3D device is made on that vendor's adapter, the GPU GL draws on. 0 when unknown.
+     */
+    constexpr Uint32 GpuVendorFromGLVendor(const OpaaxStringView InVendor) noexcept
+    {
+        if (InVendor.Contains("NVIDIA"))                          { return GPU_VENDOR_NVIDIA; }
+        if (InVendor.Contains("ATI") || InVendor.Contains("AMD")) { return GPU_VENDOR_AMD; }
+        if (InVendor.Contains("Intel"))                           { return GPU_VENDOR_INTEL; }
+        return 0;
+    }
+
     /** True when the swapchain's buffers must change size: a new size that is not zero (a minimized window keeps its buffers). */
     constexpr bool ShouldResizeSwapchain(const Uint32 InWidth, const Uint32 InHeight, const Uint32 InNewWidth,
                                          const Uint32 InNewHeight) noexcept

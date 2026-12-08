@@ -150,6 +150,59 @@ namespace Opaax
             }
         }
 
+        /** The GPU vendor of the current GL context (GpuVendorFromGLVendor): 0 when unknown. */
+        Uint32 FindGLVendor(const GLProcLoader InLoader)
+        {
+            using PfnGetString = const Uint8* (WINAPI*)(Uint32);
+            constexpr Uint32 GL_VENDOR_ID = 0x1F00;
+
+            PfnGetString lGetString = nullptr;
+            if (!Load(InLoader, "glGetString", lGetString))
+            {
+                return 0;
+            }
+            const char* lVendor = reinterpret_cast<const char*>(lGetString(GL_VENDOR_ID));
+            return lVendor != nullptr ? GpuVendorFromGLVendor(OpaaxStringView(lVendor)) : 0;
+        }
+
+        /**
+         * The first hardware adapter of InVendor, held: on a laptop with two GPUs the default adapter may
+         * be the one GL does not draw on, and the interop then fails. Null when none: the default adapter.
+         */
+        IDXGIAdapter1* FindAdapter(const Uint32 InVendor)
+        {
+            if (InVendor == 0)
+            {
+                return nullptr;
+            }
+
+            IDXGIFactory1* lFactory = nullptr;
+            if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&lFactory))))
+            {
+                return nullptr;
+            }
+
+            IDXGIAdapter1* lFound = nullptr;
+            IDXGIAdapter1* lAdapter = nullptr;
+            for (UINT lIndex = 0; lFound == nullptr && SUCCEEDED(lFactory->EnumAdapters1(lIndex, &lAdapter)); ++lIndex)
+            {
+                DXGI_ADAPTER_DESC1 lDesc = {};
+                const bool bMatch = SUCCEEDED(lAdapter->GetDesc1(&lDesc)) && lDesc.VendorId == InVendor
+                                    && (lDesc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE) == 0;
+                if (bMatch)
+                {
+                    lFound = lAdapter;
+                    lAdapter = nullptr;
+                }
+                else
+                {
+                    SafeRelease(lAdapter);
+                }
+            }
+            SafeRelease(lFactory);
+            return lFound;
+        }
+
         constexpr DXGI_FORMAT SWAPCHAIN_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM;
 
         // Two buffers, one on screen and one drawn: Present then waits for the refresh. With three, a
@@ -159,6 +212,9 @@ namespace Opaax
 
         // Frames the CPU may queue ahead of the screen: one, as a GL driver's double buffering did.
         constexpr UINT MAX_FRAME_LATENCY = 1;
+
+        // Times the Direct3D side is built again after failures while running, before giving up.
+        constexpr Uint32 MAX_REBUILDS = 3;
     }
 
     // =============================================================================
@@ -193,6 +249,11 @@ namespace Opaax
         Uint32 Height = 0;
         bool   bDxgi  = true;
 
+        Uint32 Vendor         = 0;       // the GL driver's GPU vendor, whose adapter the device is made on
+        bool   bVendorAdapter = false;   // the device is on that vendor's adapter, not the default one
+        bool   bFlipDiscard   = true;    // FLIP_DISCARD, else FLIP_SEQUENTIAL (Windows 8)
+        Uint32 Rebuilds       = 0;       // times the Direct3D side was built again after a failure
+
         /** Gives the window's GL renderbuffer the current size. */
         void SizeWindowRenderbuffer()
         {
@@ -220,16 +281,13 @@ namespace Opaax
         }
 
         /**
-         * The swapchain's buffer, the texture GL writes and its GL side, at the current size.
+         * The texture GL writes and its GL side, at the current size. Made before the swapchain: a window
+         * that had a flip-model swapchain may not show GL's own frames again, so nothing that can fail
+         * comes after it.
          * @return Why it failed, or null
          */
-        const char* MakeSharedTarget()
+        const char* MakeSharedTexture()
         {
-            if (FAILED(SwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&BackBuffer))))
-            {
-                return "the swapchain's buffer could not be read";
-            }
-
             D3D11_TEXTURE2D_DESC lDesc = {};
             lDesc.Width            = Width;
             lDesc.Height           = Height;
@@ -289,7 +347,13 @@ namespace Opaax
             return nullptr;
         }
 
-        /** Undoes MakeSharedTarget, so the swapchain's buffers can change. */
+        /** Holds the swapchain's buffer 0: in Direct3D 11 it is always the one drawn next. */
+        HRESULT GetBackBuffer()
+        {
+            return SwapChain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&BackBuffer));
+        }
+
+        /** Releases the shared texture and the held back buffer, so the swapchain's buffers can change. */
         void ReleaseSharedTarget()
         {
             if (InteropObject != nullptr)
@@ -336,19 +400,8 @@ namespace Opaax
             GL.BindFramebuffer(GL_DRAW_FRAMEBUFFER_ID, static_cast<Uint32>(lDraw));
         }
 
-        /** Gives up on DXGI for good: the frames go through the context's SwapBuffers from now on. */
-        void Fail(const char* InWhy, const HRESULT InResult)
-        {
-            OPAAX_LOG(LogGLPresent, Error,
-                      "OpenGL frames can no longer be shown through DXGI ({}, HRESULT 0x{:08X}): they are shown with "
-                      "SwapBuffers from now on, which a full-screen window on NVIDIA may send past the compositor",
-                      InWhy, static_cast<Uint32>(InResult));
-            bDxgi = false;
-            ReleaseSharedTarget();
-        }
-
-        /** Releases what the presenter made. The context must be current. */
-        void Release()
+        /** Releases everything Direct3D: the interop, the shared texture, the swapchain, the device. */
+        void ReleaseDirect3D()
         {
             ReleaseSharedTarget();
             if (InteropDevice != nullptr)
@@ -356,6 +409,209 @@ namespace Opaax
                 GL.DXCloseDevice(InteropDevice);
                 InteropDevice = nullptr;
             }
+            if (FrameLatencyWait != nullptr)
+            {
+                CloseHandle(FrameLatencyWait);
+                FrameLatencyWait = nullptr;
+            }
+            SafeRelease(SwapChain);
+            if (DeviceContext != nullptr)
+            {
+                // The swapchain goes now, not when the context next flushes: the window is GL's again.
+                DeviceContext->ClearState();
+                DeviceContext->Flush();
+            }
+            SafeRelease(DeviceContext);
+            SafeRelease(Device);
+        }
+
+        /**
+         * Builds the Direct3D side on the window, at the current size: the device on GL's adapter, the
+         * interop, the shared texture, then the swapchain. Everything that can fail comes before the
+         * swapchain: GL's own SwapBuffers no longer reaches a window that had a flip-model swapchain.
+         * @return False (with why in OutRefusal, nothing left made) when it could not
+         */
+        bool BuildDirect3D(DxgiPresenterRefusal& OutRefusal)
+        {
+            auto lRefuse = [&](const char* InWhy, const HRESULT InResult)
+            {
+                OutRefusal.Why = OpaaxString::Format("{} (HRESULT 0x{:08X})", InWhy, static_cast<Uint32>(InResult));
+                ReleaseDirect3D();
+                return false;
+            };
+
+            IDXGIAdapter1* lAdapter = FindAdapter(Vendor);
+            bVendorAdapter = lAdapter != nullptr;
+            HRESULT lResult = D3D11CreateDevice(lAdapter, bVendorAdapter ? D3D_DRIVER_TYPE_UNKNOWN : D3D_DRIVER_TYPE_HARDWARE,
+                                                nullptr, 0, nullptr, 0, D3D11_SDK_VERSION, &Device, nullptr,
+                                                &DeviceContext);
+            SafeRelease(lAdapter);
+            if (FAILED(lResult))
+            {
+                return lRefuse("no Direct3D 11 device", lResult);
+            }
+
+            IDXGIDevice1*  lDxgiDevice    = nullptr;
+            IDXGIAdapter*  lDeviceAdapter = nullptr;
+            IDXGIFactory2* lFactory       = nullptr;
+            lResult = Device->QueryInterface(__uuidof(IDXGIDevice1), reinterpret_cast<void**>(&lDxgiDevice));
+            if (SUCCEEDED(lResult))
+            {
+                // Read where the swapchain has no frame-latency object of its own (before Windows 8.1).
+                lDxgiDevice->SetMaximumFrameLatency(MAX_FRAME_LATENCY);
+                lResult = lDxgiDevice->GetAdapter(&lDeviceAdapter);
+            }
+            if (SUCCEEDED(lResult))
+            {
+                lResult = lDeviceAdapter->GetParent(__uuidof(IDXGIFactory2), reinterpret_cast<void**>(&lFactory));
+            }
+            SafeRelease(lDeviceAdapter);
+            SafeRelease(lDxgiDevice);
+            if (FAILED(lResult))
+            {
+                return lRefuse("no DXGI 1.2 factory", lResult);
+            }
+
+            bTearing = false;
+            IDXGIFactory5* lFactory5 = nullptr;
+            if (SUCCEEDED(lFactory->QueryInterface(__uuidof(IDXGIFactory5), reinterpret_cast<void**>(&lFactory5))))
+            {
+                BOOL bAllowed = FALSE;
+                if (SUCCEEDED(lFactory5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &bAllowed, sizeof(bAllowed))))
+                {
+                    bTearing = bAllowed == TRUE;
+                }
+                SafeRelease(lFactory5);
+            }
+            SwapFlags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT | (bTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0);
+
+            InteropDevice = GL.DXOpenDevice(Device);
+            if (InteropDevice == nullptr)
+            {
+                SafeRelease(lFactory);
+                return lRefuse("GL refused the Direct3D 11 device (wglDXOpenDeviceNV)", static_cast<HRESULT>(GetLastError()));
+            }
+
+            if (const char* lWhy = MakeSharedTexture())
+            {
+                SafeRelease(lFactory);
+                return lRefuse(lWhy, S_OK);
+            }
+
+            DXGI_SWAP_CHAIN_DESC1 lDesc = {};
+            lDesc.Width            = Width;
+            lDesc.Height           = Height;
+            lDesc.Format           = SWAPCHAIN_FORMAT;
+            lDesc.SampleDesc.Count = 1;
+            lDesc.BufferUsage      = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+            lDesc.BufferCount      = SWAPCHAIN_BUFFERS;
+            lDesc.Scaling          = DXGI_SCALING_STRETCH;
+            lDesc.SwapEffect       = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+            lDesc.AlphaMode        = DXGI_ALPHA_MODE_IGNORE;
+            lDesc.Flags            = SwapFlags;
+
+            lResult = lFactory->CreateSwapChainForHwnd(Device, Window, &lDesc, nullptr, nullptr, &SwapChain);
+            if (FAILED(lResult) && lResult != E_ACCESSDENIED)
+            {
+                // Windows 8 has no FLIP_DISCARD.
+                lDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+                lResult = lFactory->CreateSwapChainForHwnd(Device, Window, &lDesc, nullptr, nullptr, &SwapChain);
+            }
+            if (SUCCEEDED(lResult))
+            {
+                // The window's modes are the engine's (GlfwWindow): DXGI must not answer Alt+Enter itself.
+                lFactory->MakeWindowAssociation(Window, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES);
+            }
+            SafeRelease(lFactory);
+            if (lResult == E_ACCESSDENIED)
+            {
+                // A window takes one swapchain: the GL driver made its own when the context was made.
+                OutRefusal.bExpected = true;
+                return lRefuse("the GL driver already shows this window through a DXGI swapchain of its own", lResult);
+            }
+            if (FAILED(lResult))
+            {
+                return lRefuse("no flip-model swapchain for the window", lResult);
+            }
+            bFlipDiscard = lDesc.SwapEffect == DXGI_SWAP_EFFECT_FLIP_DISCARD;
+
+            IDXGISwapChain2* lSwapChain2 = nullptr;
+            if (SUCCEEDED(SwapChain->QueryInterface(__uuidof(IDXGISwapChain2), reinterpret_cast<void**>(&lSwapChain2))))
+            {
+                lSwapChain2->SetMaximumFrameLatency(MAX_FRAME_LATENCY);
+                FrameLatencyWait = lSwapChain2->GetFrameLatencyWaitableObject();
+                SafeRelease(lSwapChain2);
+            }
+
+            lResult = GetBackBuffer();
+            if (FAILED(lResult))
+            {
+                return lRefuse("the swapchain's buffer could not be read", lResult);
+            }
+            return true;
+        }
+
+        /** The line that says the frames go through DXGI, and how. */
+        void LogShown(const char* InWhen) const
+        {
+            OPAAX_LOG(LogGLPresent, Info,
+                      "OpenGL frames shown through DXGI{}: Direct3D 11 {} swapchain on the {} adapter (vendor "
+                      "0x{:04X}), {} buffers, {}x{}, tearing {} with vsync off", InWhen,
+                      bFlipDiscard ? "flip-discard" : "flip-sequential", bVendorAdapter ? "GL's" : "default", Vendor,
+                      SWAPCHAIN_BUFFERS, Width, Height, bTearing ? "allowed" : "not supported");
+        }
+
+        /**
+         * DXGI failed while running (a lost device). GL's own SwapBuffers no longer reaches a window that
+         * had a flip-model swapchain, so the Direct3D side is built again, a few times at most. Only when
+         * that fails do the frames go to SwapBuffers, and the window may then stop updating (logged).
+         */
+        void Fail(const char* InWhy, const HRESULT InResult)
+        {
+            OPAAX_LOG(LogGLPresent, Warn, "Showing OpenGL frames through DXGI failed ({}, HRESULT 0x{:08X})", InWhy,
+                      static_cast<Uint32>(InResult));
+            ReleaseDirect3D();
+
+            DxgiPresenterRefusal lRefusal;
+            if (Rebuilds < MAX_REBUILDS)
+            {
+                ++Rebuilds;
+                if (BuildDirect3D(lRefusal))
+                {
+                    LogShown(" again");
+                    return;
+                }
+            }
+            else
+            {
+                lRefusal.Why = "it failed too often";
+            }
+
+            bDxgi = false;
+            OPAAX_LOG(LogGLPresent, Error,
+                      "OpenGL frames can no longer be shown through DXGI ({}): they go to SwapBuffers, which a window "
+                      "that had a DXGI swapchain may not show, so the picture may stop. Restart the game; if it "
+                      "happens again, turn Renderer.config bDxgiPresent off", lRefusal.Why);
+        }
+
+        /**
+         * What Present answers after Fail: true when DXGI was built again (this frame is not shown, the next
+         * one is), else false with the frame copied into the context's own framebuffer for SwapBuffers.
+         */
+        bool AfterFailedPresent()
+        {
+            if (bDxgi)
+            {
+                return true;
+            }
+            CopyFrame(0, false);
+            return false;
+        }
+
+        /** Releases what the presenter made. The context must be current. */
+        void Release()
+        {
+            ReleaseDirect3D();
             if (SharedFramebuffer != 0)
             {
                 GL.DeleteFramebuffers(1, &SharedFramebuffer);
@@ -371,14 +627,6 @@ namespace Opaax
                 GL.DeleteRenderbuffers(1, &WindowRenderbuffer);
                 WindowRenderbuffer = 0;
             }
-            if (FrameLatencyWait != nullptr)
-            {
-                CloseHandle(FrameLatencyWait);
-                FrameLatencyWait = nullptr;
-            }
-            SafeRelease(SwapChain);
-            SafeRelease(DeviceContext);
-            SafeRelease(Device);
         }
     };
 
@@ -402,7 +650,8 @@ namespace Opaax
                                                     : nullptr;
         if (lExtensions == nullptr || !HasExtensionName(OpaaxStringView(lExtensions), "WGL_NV_DX_interop2"))
         {
-            OutRefusal.Why = "the GL driver has no WGL_NV_DX_interop2";
+            OutRefusal.Why       = "the GL driver has no WGL_NV_DX_interop2";
+            OutRefusal.bExpected = true;
             return nullptr;
         }
 
@@ -419,120 +668,21 @@ namespace Opaax
             return nullptr;
         }
 
-        // Each failure below releases what was made with the presenter.
-        auto lRefuse = [&](const char* InWhy, const HRESULT InResult) -> TUniquePtr<DxgiGLPresenter>
-        {
-            OutRefusal.Why = OpaaxString::Format("{} (HRESULT 0x{:08X})", InWhy, static_cast<Uint32>(InResult));
-            return nullptr;
-        };
-
-        HRESULT lResult = D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, nullptr, 0,
-                                            D3D11_SDK_VERSION, &lImpl.Device, nullptr, &lImpl.DeviceContext);
-        if (FAILED(lResult))
-        {
-            return lRefuse("no Direct3D 11 device", lResult);
-        }
-
-        IDXGIDevice1* lDxgiDevice = nullptr;
-        IDXGIAdapter* lAdapter    = nullptr;
-        IDXGIFactory2* lFactory   = nullptr;
-        lResult = lImpl.Device->QueryInterface(__uuidof(IDXGIDevice1), reinterpret_cast<void**>(&lDxgiDevice));
-        if (SUCCEEDED(lResult))
-        {
-            lDxgiDevice->SetMaximumFrameLatency(MAX_FRAME_LATENCY);
-            lResult = lDxgiDevice->GetAdapter(&lAdapter);
-        }
-        if (SUCCEEDED(lResult))
-        {
-            lResult = lAdapter->GetParent(__uuidof(IDXGIFactory2), reinterpret_cast<void**>(&lFactory));
-        }
-        SafeRelease(lAdapter);
-        SafeRelease(lDxgiDevice);
-        if (FAILED(lResult))
-        {
-            return lRefuse("no DXGI 1.2 factory", lResult);
-        }
-
-        IDXGIFactory5* lFactory5 = nullptr;
-        if (SUCCEEDED(lFactory->QueryInterface(__uuidof(IDXGIFactory5), reinterpret_cast<void**>(&lFactory5))))
-        {
-            BOOL bAllowed = FALSE;
-            if (SUCCEEDED(lFactory5->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &bAllowed, sizeof(bAllowed))))
-            {
-                lImpl.bTearing = bAllowed == TRUE;
-            }
-            SafeRelease(lFactory5);
-        }
-        lImpl.SwapFlags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT
-                          | (lImpl.bTearing ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0);
-
-        DXGI_SWAP_CHAIN_DESC1 lDesc = {};
-        lDesc.Width            = lImpl.Width;
-        lDesc.Height           = lImpl.Height;
-        lDesc.Format           = SWAPCHAIN_FORMAT;
-        lDesc.SampleDesc.Count = 1;
-        lDesc.BufferUsage      = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-        lDesc.BufferCount      = SWAPCHAIN_BUFFERS;
-        lDesc.Scaling          = DXGI_SCALING_STRETCH;
-        lDesc.SwapEffect       = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-        lDesc.AlphaMode        = DXGI_ALPHA_MODE_IGNORE;
-        lDesc.Flags            = lImpl.SwapFlags;
-
-        lResult = lFactory->CreateSwapChainForHwnd(lImpl.Device, lWindow, &lDesc, nullptr, nullptr, &lImpl.SwapChain);
-        if (FAILED(lResult))
-        {
-            // Windows before 10 has no FLIP_DISCARD.
-            lDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
-            lResult = lFactory->CreateSwapChainForHwnd(lImpl.Device, lWindow, &lDesc, nullptr, nullptr, &lImpl.SwapChain);
-        }
-        if (SUCCEEDED(lResult))
-        {
-            IDXGISwapChain2* lSwapChain2 = nullptr;
-            if (SUCCEEDED(lImpl.SwapChain->QueryInterface(__uuidof(IDXGISwapChain2), reinterpret_cast<void**>(&lSwapChain2))))
-            {
-                lSwapChain2->SetMaximumFrameLatency(MAX_FRAME_LATENCY);
-                lImpl.FrameLatencyWait = lSwapChain2->GetFrameLatencyWaitableObject();
-                SafeRelease(lSwapChain2);
-            }
-
-            // The window's modes are the engine's (GlfwWindow): DXGI must not answer Alt+Enter itself.
-            lFactory->MakeWindowAssociation(lWindow, DXGI_MWA_NO_ALT_ENTER | DXGI_MWA_NO_WINDOW_CHANGES);
-        }
-        SafeRelease(lFactory);
-        if (lResult == E_ACCESSDENIED)
-        {
-            // A window takes one swapchain: the GL driver made its own when the context was made.
-            OutRefusal.bDriverUsesDxgi = true;
-            return lRefuse("the GL driver already shows this window through a DXGI swapchain of its own", lResult);
-        }
-        if (FAILED(lResult))
-        {
-            return lRefuse("no flip-model swapchain for the window", lResult);
-        }
-
-        lImpl.InteropDevice = lImpl.GL.DXOpenDevice(lImpl.Device);
-        if (lImpl.InteropDevice == nullptr)
-        {
-            return lRefuse("GL refused the Direct3D 11 device (wglDXOpenDeviceNV)", static_cast<HRESULT>(GetLastError()));
-        }
-
+        lImpl.Vendor = FindGLVendor(InLoader);
         if (!lImpl.MakeWindowFramebuffer())
         {
-            return lRefuse("the window's GL framebuffer is incomplete", S_OK);
+            OutRefusal.Why = "the window's GL framebuffer is incomplete";
+            return nullptr;
         }
 
-        if (const char* lWhy = lImpl.MakeSharedTarget())
+        if (!lImpl.BuildDirect3D(OutRefusal))
         {
-            return lRefuse(lWhy, S_OK);
+            return nullptr;
         }
 
         // What is drawn before the first frame begins lands in the window's framebuffer too.
         lImpl.GL.BindFramebuffer(GL_FRAMEBUFFER_ID, lImpl.WindowFramebuffer);
-
-        OPAAX_LOG(LogGLPresent, Info,
-                  "OpenGL frames shown through DXGI: Direct3D 11 {} swapchain, {} buffers, {}x{}, tearing {} with vsync off",
-                  lDesc.SwapEffect == DXGI_SWAP_EFFECT_FLIP_DISCARD ? "flip-discard" : "flip-sequential",
-                  SWAPCHAIN_BUFFERS, lImpl.Width, lImpl.Height, lImpl.bTearing ? "allowed" : "not supported");
+        lImpl.LogShown("");
         return lPresenter;
     }
 
@@ -592,9 +742,16 @@ namespace Opaax
             return;
         }
 
-        if (const char* lWhy = lImpl.MakeSharedTarget())
+        if (const char* lWhy = lImpl.MakeSharedTexture())
         {
             lImpl.Fail(lWhy, S_OK);
+            return;
+        }
+
+        const HRESULT lBufferResult = lImpl.GetBackBuffer();
+        if (FAILED(lBufferResult))
+        {
+            lImpl.Fail("the swapchain's buffer could not be read", lBufferResult);
         }
     }
 
@@ -610,8 +767,7 @@ namespace Opaax
         if (!lImpl.GL.DXLockObjects(lImpl.InteropDevice, 1, &lImpl.InteropObject))
         {
             lImpl.Fail("GL could not lock the shared texture", static_cast<HRESULT>(GetLastError()));
-            lImpl.CopyFrame(0, false);
-            return false;
+            return lImpl.AfterFailedPresent();
         }
 
         // GL's first row is the bottom one, Direct3D's the top one.
@@ -628,8 +784,7 @@ namespace Opaax
         if (FAILED(lResult))
         {
             lImpl.Fail("Present failed", lResult);
-            lImpl.CopyFrame(0, false);
-            return false;
+            return lImpl.AfterFailedPresent();
         }
 
         // The next frame starts once the swapchain can take it: at the screen's rate with vsync. A second

@@ -14,10 +14,11 @@ namespace Opaax
         OpaaxString Why;
 
         /**
-         * The window already has a DXGI swapchain: the GL driver shows it through DXGI itself (NVIDIA's
-         * "Vulkan/OpenGL present method" set to "Prefer layered on DXGI Swapchain"). Nothing is lost.
+         * Nothing is lost: the window already has a DXGI swapchain, the GL driver's own (NVIDIA's
+         * "Vulkan/OpenGL present method" set to "Prefer layered on DXGI Swapchain"), or the driver cannot
+         * share frames with Direct3D (no WGL_NV_DX_interop2), and its present is not NVIDIA's legacy one.
          */
-        bool bDriverUsesDxgi = false;
+        bool bExpected = false;
     };
 
     // =============================================================================
@@ -71,12 +72,14 @@ namespace Opaax
         /**
          * Shows the frame drawn into GetFramebuffer, held InRefreshes refreshes (0: at once, tearing
          * when the screen allows it).
-         * @return False when DXGI could not show it: the frame was copied into the context's own
-         *         framebuffer instead, which the caller swaps. Once DXGI failed, it is not tried again.
+         * A failure (a lost device) builds the Direct3D side again, a few times at most: that frame is
+         * not shown.
+         * @return False once DXGI gave up: the frame was copied into the context's own framebuffer, which
+         *         the caller swaps (a window that had a DXGI swapchain may no longer show it; logged).
          */
         bool Present(Uint32 InRefreshes);
 
-        /** True while frames go through DXGI; false after a failure, when they go through SwapBuffers. */
+        /** True while frames go through DXGI; false once it gave up, when they go through SwapBuffers. */
         bool IsPresentingThroughDxgi() const noexcept;
 
         // =============================================================================
