@@ -403,7 +403,7 @@ void OpaaxApplication::RunApplication()
         // ----------------------------------------------------------------
         if (lCapturePath != nullptr && m_FrameIndex == Maths::Max<Uint64>(lCaptureAt, 1))
         {
-            RequestScreenshot(*lCapturePath);
+            RequestScreenshot(*lCapturePath, CapturePoint::WholeFrame());
             lWindow->RequestClose();
         }
 
@@ -661,11 +661,11 @@ void OpaaxApplication::UnknownEvent(EventDispatcher& Dispatcher, Event& InEvent)
 // IAutomationHost
 // =============================================================================
 
-void OpaaxApplication::RequestScreenshot(const OpaaxString& InPath)
+void OpaaxApplication::RequestScreenshot(const OpaaxString& InPath, const CapturePoint InPoint)
 {
     if (RendererManager* const lRenderer = Engine().GetRenderer())
     {
-        lRenderer->GetCapture().RequestPng(InPath);
+        lRenderer->GetCapture().RequestPng(InPath, InPoint);
         return;
     }
     OPAAX_APP_LOG(Error, "Screenshot '{}': no frame to read (no render device)", InPath.CStr());

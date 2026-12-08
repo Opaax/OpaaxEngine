@@ -26,14 +26,14 @@ namespace Opaax
         class EngineFrameReader final : public IFrameReader
         {
         public:
-            void ReadFrame(CaptureSink InSink) override
+            void ReadFrame(CaptureSink InSink, const CapturePoint InPoint) override
             {
                 if (RendererManager* const lRenderer = OpaaxApplication::GetAppService<IEngine>().GetRenderer())
                 {
-                    lRenderer->GetCapture().Request(Move(InSink));
+                    lRenderer->GetCapture().Request(Move(InSink), InPoint);
                     return;
                 }
-                IFrameReader::Null().ReadFrame(Move(InSink));
+                IFrameReader::Null().ReadFrame(Move(InSink), InPoint);
             }
         };
     }

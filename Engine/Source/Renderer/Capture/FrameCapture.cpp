@@ -10,29 +10,82 @@ namespace Opaax
         constexpr LogCategory LogFrameCapture{"FrameCapture"};
     }
 
-    void FrameCapture::Request(CaptureSink InSink)
+    void FrameCapture::Request(CaptureSink InSink, const CapturePoint InPoint)
     {
         if (InSink)
         {
-            m_Sinks.push_back(Move(InSink));
+            m_Requests.push_back(CaptureRequest{ Move(InSink), InPoint });
         }
     }
 
-    void FrameCapture::RequestPng(const OpaaxString& InAbsPath)
+    void FrameCapture::RequestPng(const OpaaxString& InAbsPath, const CapturePoint InPoint)
     {
-        Request(ToPng(InAbsPath));
+        Request(ToPng(InAbsPath), InPoint);
+    }
+
+    bool FrameCapture::IsDue(const CapturePoint& InPoint, const ECaptureMoment InMoment, const Int32 InLayer) noexcept
+    {
+        switch (InMoment)
+        {
+            case ECaptureMoment::AfterWorld:  return InPoint.Stage == CapturePoint::EStage::World;
+            case ECaptureMoment::BeforeLayer: return InPoint.Stage == CapturePoint::EStage::UI && InPoint.BelowLayer <= InLayer;
+            case ECaptureMoment::AfterUI:     return InPoint.Stage == CapturePoint::EStage::UI;
+            case ECaptureMoment::Present:     return true;
+        }
+        return false;
+    }
+
+    bool FrameCapture::HasDue(const ECaptureMoment InMoment, const Int32 InLayer) const
+    {
+        for (const CaptureRequest& lRequest : m_Requests)
+        {
+            if (IsDue(lRequest.Point, InMoment, InLayer))
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void FrameCapture::ResolveDue(const ECaptureMoment InMoment, const Int32 InLayer, const TDynArray<Uint8>& InRGBA,
+                                  const Uint32 InWidth, const Uint32 InHeight)
+    {
+        // Taken first: a sink may ask for the next frame.
+        TDynArray<CaptureSink> lDue;
+        for (auto lIt = m_Requests.begin(); lIt != m_Requests.end();)
+        {
+            if (IsDue(lIt->Point, InMoment, InLayer))
+            {
+                lDue.push_back(Move(lIt->Sink));
+                lIt = m_Requests.erase(lIt);
+            }
+            else
+            {
+                ++lIt;
+            }
+        }
+
+        for (const CaptureSink& lSink : lDue)
+        {
+            lSink(InRGBA, InWidth, InHeight);
+        }
     }
 
     void FrameCapture::Resolve(const TDynArray<Uint8>& InRGBA, const Uint32 InWidth, const Uint32 InHeight)
     {
-        // Taken first: a sink may ask for the next frame.
-        TDynArray<CaptureSink> lSinks = Move(m_Sinks);
-        m_Sinks.clear();
-
-        for (const CaptureSink& lSink : lSinks)
+        // A world or UI capture still here was not read at its point: no view drew on the backbuffer (the
+        // editor draws the game in a panel). It gets the frame as shown.
+        for (const CaptureRequest& lRequest : m_Requests)
         {
-            lSink(InRGBA, InWidth, InHeight);
+            if (lRequest.Point.Stage != CapturePoint::EStage::Frame)
+            {
+                OPAAX_LOG(LogFrameCapture, Warn, "A capture before the UI was not read there (no game view on the "
+                                                 "window this frame): it gets the whole frame");
+                break;
+            }
         }
+
+        ResolveDue(ECaptureMoment::Present, 0, InRGBA, InWidth, InHeight);
     }
 
     CaptureSink FrameCapture::ToPng(const OpaaxString& InAbsPath)

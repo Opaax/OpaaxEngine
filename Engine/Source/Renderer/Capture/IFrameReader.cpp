@@ -7,7 +7,7 @@ namespace Opaax
         class NullFrameReader final : public IFrameReader
         {
         public:
-            void ReadFrame(CaptureSink InSink) override
+            void ReadFrame(CaptureSink InSink, CapturePoint) override
             {
                 if (InSink)
                 {
