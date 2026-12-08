@@ -39,6 +39,13 @@ What working on this repository taught, kept short so the next session starts fr
   From Git Bash write every flag with a dash (`-std:c++20`, `-EHsc`, `-DOPAAX_DEV_BUILD=1`): Bash
   turns `/flags` into paths, and the errors ("exceptions disabled", `OPAAX_DEV_BUILD`) look like code
   bugs. The defines and includes are in the target's `.vcxproj` (editor: `Editor/Vendors/imgui`).
+  Add `--extra-arg=--target=x86_64-pc-windows-msvc`: clang-cl's default is 32-bit, and every file
+  then stops on `EngineAPI.h`'s "32-bit Windows is not supported".
+- `build.bat test` builds `OpaaxTests` only: after an engine change the feature tests run on the
+  games built before it (a new command answers "unknown command"). Run `build.bat` first, then
+  `build.bat test`.
+- A feature test that waits for a job (a PNG written on a worker) waits in game time
+  (`world.wait`), not frames: an unpaced test run does thousands of frames a second.
 - A failed CI job's log needs admin rights through the API, but its annotations (the compiler errors)
   are public: `api.github.com/repos/Opaax/OpaaxEngine/check-runs/<job id>/annotations`.
 - From the PowerShell tool (5.1), `git commit -F -` fed by a here-string gets nothing on stdin: the
