@@ -21,7 +21,10 @@ namespace Opaax
         /** Registers the online.* commands, over the app's online services. */
         void Register(ICommandRegistry& InCommands);
 
-        /** online.info: {backend, reason, available, capabilities, player, overlay, pending, leaderboards, profile}. */
+        /**
+         * online.info: {backend, reason, available, capabilities, player, overlay, gameTakesScreenshots, pending,
+         * leaderboards, profile}.
+         */
         AutomationResult Info(IOnlineServices& InOnline);
 
         /**
@@ -50,5 +53,11 @@ namespace Opaax
 
         /** online.fake.player {name, friend, nameKnown, board, score}: adds a player to the fake store: {id}. */
         AutomationResult AddFakePlayer(IOnlineServices& InOnline, const nlohmann::json& InParams);
+
+        /** online.screenshots: the fake store's library, {gameTakesScreenshots, screenshots: [...]}. */
+        AutomationResult Screenshots(IOnlineServices& InOnline);
+
+        /** online.screenshot.key: presses the fake store's key, {requested, id}. */
+        AutomationResult PressScreenshotKey(IOnlineServices& InOnline);
     }
 }

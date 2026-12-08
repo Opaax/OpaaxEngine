@@ -354,3 +354,88 @@ TEST_CASE("FakeOnlineBackend: a game's results screen, tested without a store")
         CHECK(lScreen.Lines == TDynArray<OpaaxString>{ "1. Ada 1000", "2. Player 1200", "3. Bob 1300" });
     }
 }
+
+TEST_CASE("FakeOnlineBackend: as Steam, shots reach the library tagged; as Epic and GOG there is none")
+{
+    FakeOnlineBackend*         lStore  = nullptr;
+    TUniquePtr<OnlineServices> lOnline = MakeOnline(EFakeStoreProfile::Steam, lStore);
+
+    const OnlineCapabilities lSteam = lOnline->GetCapabilities();
+    CHECK(lSteam.bScreenshots);
+    CHECK(lSteam.bScreenshotKey);
+    CHECK(lSteam.MaxScreenshotPlayers == 32);
+    CHECK(lSteam.MaxScreenshotLocationBytes == 255);
+
+    ScreenshotImage lImage;
+    lImage.Width  = 4;
+    lImage.Height = 2;
+    lImage.RGB.resize(4 * 2 * 3, 128);
+
+    OnlineScreenshotId lId;
+    lOnline->AddScreenshot(lImage, ScreenshotInfo{ "Cave", { lStore->GetLocalPlayer().Id } },
+                           [&lId](const EOnlineResult InResult, const OnlineScreenshotId& InId)
+                           {
+                               CHECK(InResult == EOnlineResult::Ok);
+                               lId = InId;
+                           });
+    lOnline->Pump();
+    REQUIRE(lStore->GetScreenshotLibrary().size() == 1);
+    const FakeOnlineBackend::FakeScreenshot& lShot = lStore->GetScreenshotLibrary()[0];
+    CHECK(lShot.Id == lId);
+    CHECK(lShot.Width == 4);
+    CHECK(lShot.Height == 2);
+    CHECK(lShot.Info.Location == "Cave");
+    CHECK(lShot.Info.Players.size() == 1);
+    CHECK_FALSE(lShot.bTakenByStore);
+
+    for (const EFakeStoreProfile lProfile : { EFakeStoreProfile::Epic, EFakeStoreProfile::Gog })
+    {
+        const OnlineCapabilities lNone = GetFakeStoreCapabilities(lProfile);
+        CHECK_FALSE(lNone.bScreenshots);
+        CHECK_FALSE(lNone.bScreenshotKey);
+
+        FakeOnlineBackend*         lOther       = nullptr;
+        TUniquePtr<OnlineServices> lOtherOnline = MakeOnline(lProfile, lOther);
+        EOnlineResult lResult = EOnlineResult::Ok;
+        lOtherOnline->AddScreenshot(lImage, {}, [&lResult](const EOnlineResult InResult, const OnlineScreenshotId&) { lResult = InResult; });
+        lOtherOnline->Pump();
+        CHECK(lResult == EOnlineResult::Unsupported);
+        CHECK_FALSE(lOther->PressScreenshotKey());
+    }
+}
+
+TEST_CASE("FakeOnlineBackend: the store's key asks the game, or takes its own shot that the game tags")
+{
+    FakeOnlineBackend*         lStore  = nullptr;
+    TUniquePtr<OnlineServices> lOnline = MakeOnline(EFakeStoreProfile::Full, lStore);
+
+    Uint32             lRequested = 0;
+    OnlineScreenshotId lTaken;
+    lOnline->OnScreenshotRequested().Add([&lRequested]() { ++lRequested; });
+    lOnline->OnScreenshotTakenByStore().Add([&lTaken](const OnlineScreenshotId& InId) { lTaken = InId; });
+
+    // Hooked: the game is asked, nothing reaches the library by itself.
+    CHECK(lOnline->SetGameTakesScreenshots(true));
+    CHECK(lStore->IsGameTakingScreenshots());
+    CHECK(lStore->PressScreenshotKey());
+    CHECK(lRequested == 1);
+    CHECK(lStore->GetScreenshotLibrary().empty());
+
+    // Not hooked: the store's own shot, reported, then tagged by the game.
+    CHECK(lOnline->SetGameTakesScreenshots(false));
+    CHECK(lOnline->TriggerScreenshot());
+    CHECK(lRequested == 1);
+    REQUIRE(lTaken.IsValid());
+    REQUIRE(lStore->GetScreenshotLibrary().size() == 1);
+    CHECK(lStore->GetScreenshotLibrary()[0].bTakenByStore);
+
+    EOnlineResult lTagged = EOnlineResult::Failed;
+    lOnline->TagScreenshot(lTaken, ScreenshotInfo{ "Lighthouse", {} }, [&lTagged](const EOnlineResult InResult) { lTagged = InResult; });
+    lOnline->Pump();
+    CHECK(lTagged == EOnlineResult::Ok);
+    CHECK(lStore->GetScreenshotLibrary()[0].Info.Location == "Lighthouse");
+
+    lOnline->TagScreenshot(OnlineScreenshotId{ "fake-shot:99" }, {}, [&lTagged](const EOnlineResult InResult) { lTagged = InResult; });
+    lOnline->Pump();
+    CHECK(lTagged == EOnlineResult::NotFound);
+}

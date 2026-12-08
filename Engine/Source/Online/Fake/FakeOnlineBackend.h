@@ -17,7 +17,7 @@ namespace Opaax
         /** Every feature. */
         Full,
 
-        /** Leaderboards made at run time, a friends range, files on entries. */
+        /** Leaderboards made at run time, a friends range, files on entries, a screenshot library and key. */
         Steam,
 
         /** Leaderboards only as defined in the store's portal, no friends range, no files. */
@@ -52,7 +52,8 @@ namespace Opaax
     //   store. It answers inside each call, or a number of pumps later (SetLatency).
     // =============================================================================
     class FakeOnlineBackend final : public IOnlineBackend, public IOnlineIdentity, public IOnlineLeaderboards,
-                                    public IOnlineFiles, public IOnlineAchievements, public IOnlineOverlay
+                                    public IOnlineFiles, public IOnlineAchievements, public IOnlineOverlay,
+                                    public IOnlineScreenshots
     {
         // =============================================================================
         // CTOR
@@ -93,6 +94,12 @@ namespace Opaax
         /** Opens or closes the overlay, as the player's overlay key does. */
         void SetOverlayActive(bool bInActive);
 
+        /**
+         * Presses the store's screenshot key: asks the game when it takes the shots, else the store takes
+         * its own (no pixels) and reports it. False without a library.
+         */
+        bool PressScreenshotKey();
+
         // =============================================================================
         // Read — what the store holds
         // =============================================================================
@@ -101,6 +108,24 @@ namespace Opaax
         const TDynArray<LeaderboardEntry>* FindEntries(const OpaaxString& InBoard) const;
 
         bool IsAchievementUnlocked(const OpaaxString& InName) const;
+
+        /** A shot in the library. */
+        struct FakeScreenshot
+        {
+            OnlineScreenshotId Id;
+            Uint32             Width  = 0;
+            Uint32             Height = 0;
+            ScreenshotInfo     Info;
+
+            /** Taken by the store's own key: no pixels. */
+            bool bTakenByStore = false;
+        };
+
+        /** The screenshot library, oldest first. */
+        const TDynArray<FakeScreenshot>& GetScreenshotLibrary() const noexcept { return m_Screenshots; }
+
+        /** True while the store's key asks the game. */
+        bool IsGameTakingScreenshots() const noexcept { return m_bGameTakesScreenshots; }
 
         // =============================================================================
         // Override
@@ -116,6 +141,7 @@ namespace Opaax
         IOnlineFiles*        GetFiles() override        { return m_Capabilities.bLeaderboardFiles ? this : nullptr; }
         IOnlineAchievements* GetAchievements() override { return this; }
         IOnlineOverlay*      GetOverlay() override      { return this; }
+        IOnlineScreenshots*  GetScreenshots() override  { return m_Capabilities.bScreenshots ? this : nullptr; }
         //~End IOnlineBackend interface
 
         //~Begin IOnlineIdentity interface
@@ -156,6 +182,14 @@ namespace Opaax
         bool IsActive() const override { return m_bOverlayActive; }
         bool Open(EOverlayPage InPage, const OnlinePlayerId& InPlayer) override;
         //~End IOnlineOverlay interface
+
+        //~Begin IOnlineScreenshots interface
+    public:
+        void Add(const ScreenshotImage& InImage, const ScreenshotInfo& InInfo, FOnScreenshotAdded InDone) override;
+        bool SetGameTakesScreenshots(bool bInGameTakes) override;
+        bool Trigger() override { return PressScreenshotKey(); }
+        void Tag(const OnlineScreenshotId& InId, const ScreenshotInfo& InInfo, FOnOnlineDone InDone) override;
+        //~End IOnlineScreenshots interface
 
         // =============================================================================
         // Internal
@@ -209,6 +243,10 @@ namespace Opaax
 
         TDynArray<OnlineAchievement> m_Achievements;
         bool                         m_bOverlayActive = false;
+
+        TDynArray<FakeScreenshot> m_Screenshots;
+        Uint64                    m_NextScreenshot        = 1;
+        bool                      m_bGameTakesScreenshots = false;
 
         /** Answers waiting for their pump: pumps left, then the call. */
         TDynArray<TPair<Uint32, TFunction<void()>>> m_Delayed;

@@ -59,7 +59,11 @@ namespace Opaax::OnlineAutomation
                 { "maxFileBytes",          InCapabilities.MaxFileBytes },
                 { "maxDetails",            InCapabilities.MaxDetails },
                 { "achievements",          InCapabilities.bAchievements },
-                { "overlay",               InCapabilities.bOverlay } };
+                { "overlay",               InCapabilities.bOverlay },
+                { "screenshots",           InCapabilities.bScreenshots },
+                { "screenshotKey",         InCapabilities.bScreenshotKey },
+                { "maxScreenshotPlayers",  InCapabilities.MaxScreenshotPlayers },
+                { "maxScreenshotLocationBytes", InCapabilities.MaxScreenshotLocationBytes } };
         }
 
         nlohmann::json EntryJson(const LeaderboardEntry& InEntry)
@@ -116,8 +120,8 @@ namespace Opaax::OnlineAutomation
         const auto lOnline = []() -> IOnlineServices& { return OpaaxApplication::GetAppService<IOnlineServices>(); };
 
         InCommands.Add("online.info",
-            "The player's store: {backend, reason, available, capabilities, player, overlay, pending, leaderboards, "
-            "profile (fake)}.",
+            "The player's store: {backend, reason, available, capabilities, player, overlay, gameTakesScreenshots "
+            "(the store's screenshot key asks the game), pending, leaderboards, profile (fake)}.",
             [lOnline](const nlohmann::json&) { return Info(lOnline()); });
 
         InCommands.Add(CommandSpec("online.use",
@@ -171,6 +175,16 @@ namespace Opaax::OnlineAutomation
                 .Param("friend", ECommandParamType::Bool, "a friend of the player").Optional()
                 .Param("nameKnown", ECommandParamType::Bool, "whether the store knows the name").Optional().Cheat(),
             [lOnline](const nlohmann::json& InParams) { return AddFakePlayer(lOnline(), InParams); });
+
+        InCommands.Add("online.screenshots",
+            "The fake store's screenshot library, oldest first: {gameTakesScreenshots, screenshots: [{id, width, "
+            "height, location, players, takenByStore}]}.",
+            [lOnline](const nlohmann::json&) { return Screenshots(lOnline()); });
+
+        InCommands.Add("online.screenshot.key",
+            "Presses the fake store's screenshot key: the game takes the shot when it took the key over, else the "
+            "store takes its own (no pixels). {requested (the game was asked), id (the store's own shot)}.",
+            [lOnline](const nlohmann::json&) { return PressScreenshotKey(lOnline()); });
     }
 
     // =========================================================================
@@ -193,6 +207,7 @@ namespace Opaax::OnlineAutomation
             { "capabilities", CapabilitiesJson(InOnline.GetCapabilities()) },
             { "player",       nlohmann::json{ { "id", lPlayer.Id.Value }, { "name", lPlayer.Name } } },
             { "overlay",      InOnline.IsOverlayActive() },
+            { "gameTakesScreenshots", InOnline.IsGameTakingScreenshots() },
             { "pending",      InOnline.GetPendingCount() },
             { "leaderboards", lBoards } };
 
@@ -423,5 +438,58 @@ namespace Opaax::OnlineAutomation
             }
         }
         return AutomationResult::Ok(nlohmann::json{ { "id", lId.Value } });
+    }
+
+    AutomationResult Screenshots(IOnlineServices& InOnline)
+    {
+        const FakeOnlineBackend* lFake = FakeStore(InOnline);
+        if (lFake == nullptr)
+        {
+            return AutomationResult::Fail("only the fake store's library can be read: run with --online fake");
+        }
+
+        nlohmann::json lShots = nlohmann::json::array();
+        for (const FakeOnlineBackend::FakeScreenshot& lShot : lFake->GetScreenshotLibrary())
+        {
+            nlohmann::json lPlayers = nlohmann::json::array();
+            for (const OnlinePlayerId& lPlayer : lShot.Info.Players)
+            {
+                lPlayers.push_back(lPlayer.Value);
+            }
+            lShots.push_back(nlohmann::json{
+                { "id",           lShot.Id.Value },
+                { "width",        lShot.Width },
+                { "height",       lShot.Height },
+                { "location",     lShot.Info.Location },
+                { "players",      lPlayers },
+                { "takenByStore", lShot.bTakenByStore } });
+        }
+        return AutomationResult::Ok(nlohmann::json{
+            { "gameTakesScreenshots", lFake->IsGameTakingScreenshots() },
+            { "screenshots",          lShots } });
+    }
+
+    AutomationResult PressScreenshotKey(IOnlineServices& InOnline)
+    {
+        FakeOnlineBackend* lFake = FakeStore(InOnline);
+        if (lFake == nullptr)
+        {
+            return AutomationResult::Fail("only the fake store's key is pressed from a script: run with --online fake");
+        }
+
+        const Uint64 lBefore = lFake->GetScreenshotLibrary().size();
+        if (!lFake->PressScreenshotKey())
+        {
+            return AutomationResult::Fail(OpaaxString::Format("the fake store as {} has no screenshot library: "
+                                                              "online.use a full or steam profile",
+                                                              ToString(lFake->GetProfile())));
+        }
+
+        // The store's own shot is in the library at once; the game's answers later.
+        const auto& lLibrary = lFake->GetScreenshotLibrary();
+        const bool bStoreTook = lLibrary.size() > lBefore;
+        return AutomationResult::Ok(nlohmann::json{
+            { "requested", !bStoreTook },
+            { "id",        bStoreTook ? lLibrary.back().Id.Value : OpaaxString() } });
     }
 }

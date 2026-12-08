@@ -139,3 +139,41 @@ TEST_CASE("OnlineAutomation: the overlay and fake players need the fake store")
     REQUIRE(lUnavailable.bOk);
     CHECK(lUnavailable.Value["result"] == "Unavailable");
 }
+
+TEST_CASE("OnlineAutomation: the fake store's screenshot library and key")
+{
+    OnlineServices lNone(MakeUnique<NullOnlineBackend>(), "test");
+    CHECK_FALSE(OnlineAutomation::Screenshots(lNone).bOk);
+    CHECK_FALSE(OnlineAutomation::PressScreenshotKey(lNone).bOk);
+
+    OnlineServices lEpic(MakeUnique<FakeOnlineBackend>(EFakeStoreProfile::Epic), "test");
+    CHECK_FALSE(OnlineAutomation::PressScreenshotKey(lEpic).bOk);
+    CHECK(OnlineAutomation::Info(lEpic).Value["capabilities"]["screenshots"] == false);
+
+    OnlineServices lFake(MakeUnique<FakeOnlineBackend>(EFakeStoreProfile::Steam), "test");
+    const AutomationResult lInfo = OnlineAutomation::Info(lFake);
+    CHECK(lInfo.Value["capabilities"]["screenshots"] == true);
+    CHECK(lInfo.Value["capabilities"]["maxScreenshotLocationBytes"] == 255);
+    CHECK(lInfo.Value["gameTakesScreenshots"] == false);
+
+    // The store's own shot.
+    const AutomationResult lOwn = OnlineAutomation::PressScreenshotKey(lFake);
+    REQUIRE(lOwn.bOk);
+    CHECK(lOwn.Value["requested"] == false);
+    CHECK(lOwn.Value["id"] == "fake-shot:1");
+
+    // Taken over by the game: it is asked instead.
+    bool bAsked = false;
+    lFake.OnScreenshotRequested().Add([&bAsked]() { bAsked = true; });
+    lFake.SetGameTakesScreenshots(true);
+    const AutomationResult lAsked = OnlineAutomation::PressScreenshotKey(lFake);
+    REQUIRE(lAsked.bOk);
+    CHECK(lAsked.Value["requested"] == true);
+    CHECK(bAsked);
+
+    const AutomationResult lLibrary = OnlineAutomation::Screenshots(lFake);
+    REQUIRE(lLibrary.bOk);
+    CHECK(lLibrary.Value["gameTakesScreenshots"] == true);
+    REQUIRE(lLibrary.Value["screenshots"].size() == 1);
+    CHECK(lLibrary.Value["screenshots"][0]["takenByStore"] == true);
+}

@@ -38,6 +38,13 @@ namespace Opaax
         lCapabilities.bLeaderboardFiles          = bFiles;
         lCapabilities.MaxFileBytes               = bFiles ? 1024ull * 1024ull : 0;
         lCapabilities.MaxDetails                 = (InProfile == EFakeStoreProfile::Epic) ? 0 : 64;
+
+        // A screenshot library with its own key, as Steam's: its limits are Steam's.
+        const bool bScreenshots = InProfile == EFakeStoreProfile::Full || InProfile == EFakeStoreProfile::Steam;
+        lCapabilities.bScreenshots               = bScreenshots;
+        lCapabilities.bScreenshotKey             = bScreenshots;
+        lCapabilities.MaxScreenshotPlayers       = bScreenshots ? 32 : 0;
+        lCapabilities.MaxScreenshotLocationBytes = bScreenshots ? 255 : 0;
         return lCapabilities;
     }
 
@@ -85,6 +92,27 @@ namespace Opaax
     {
         m_bOverlayActive = bInActive;
         NotifyOverlayChanged(bInActive);
+    }
+
+    bool FakeOnlineBackend::PressScreenshotKey()
+    {
+        if (!m_Capabilities.bScreenshots)
+        {
+            return false;
+        }
+
+        if (m_bGameTakesScreenshots)
+        {
+            NotifyScreenshotRequested();
+            return true;
+        }
+
+        FakeScreenshot lShot;
+        lShot.Id            = OnlineScreenshotId{ OpaaxString::Format("fake-shot:{}", m_NextScreenshot++) };
+        lShot.bTakenByStore = true;
+        m_Screenshots.push_back(lShot);
+        NotifyScreenshotTakenByStore(lShot.Id);
+        return true;
     }
 
     const TDynArray<LeaderboardEntry>* FakeOnlineBackend::FindEntries(const OpaaxString& InBoard) const
@@ -432,5 +460,39 @@ namespace Opaax
     {
         SetOverlayActive(true);
         return true;
+    }
+
+    // =========================================================================
+    // IOnlineScreenshots
+    // =========================================================================
+    void FakeOnlineBackend::Add(const ScreenshotImage& InImage, const ScreenshotInfo& InInfo, FOnScreenshotAdded InDone)
+    {
+        // The pixels are not kept: a test reads the size and the tags.
+        FakeScreenshot lShot;
+        lShot.Id     = OnlineScreenshotId{ OpaaxString::Format("fake-shot:{}", m_NextScreenshot++) };
+        lShot.Width  = InImage.Width;
+        lShot.Height = InImage.Height;
+        lShot.Info   = InInfo;
+        m_Screenshots.push_back(lShot);
+
+        Reply([InDone = Move(InDone), lId = lShot.Id]() { InDone(EOnlineResult::Ok, lId); });
+    }
+
+    bool FakeOnlineBackend::SetGameTakesScreenshots(const bool bInGameTakes)
+    {
+        m_bGameTakesScreenshots = bInGameTakes;
+        return true;
+    }
+
+    void FakeOnlineBackend::Tag(const OnlineScreenshotId& InId, const ScreenshotInfo& InInfo, FOnOnlineDone InDone)
+    {
+        const auto lFound = Algo::FindIf(m_Screenshots, [&InId](const FakeScreenshot& InShot) { return InShot.Id == InId; });
+        const bool bFound = lFound != m_Screenshots.end();
+        if (bFound)
+        {
+            lFound->Info = InInfo;
+        }
+
+        Reply([InDone = Move(InDone), bFound]() { InDone(bFound ? EOnlineResult::Ok : EOnlineResult::NotFound); });
     }
 }
