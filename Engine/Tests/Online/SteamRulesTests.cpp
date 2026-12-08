@@ -168,3 +168,20 @@ TEST_CASE("SteamRules: Steam's file results as online results")
     CHECK(SteamRules::FileResult(15) == EOnlineResult::Failed);
     CHECK(SteamRules::FileResult(0) == EOnlineResult::Failed);
 }
+
+TEST_CASE("SteamRules: a screenshot's handle as text, and how its write ended")
+{
+    CHECK(SteamRules::ScreenshotIdText(42) == "42");
+    CHECK(SteamRules::ParseScreenshotId("42") == 42u);
+    CHECK(SteamRules::ParseScreenshotId("4294967295") == 4294967295u);
+    CHECK(SteamRules::ParseScreenshotId("4294967296") == 0u);
+    CHECK(SteamRules::ParseScreenshotId("fake-shot:1") == 0u);
+    CHECK(SteamRules::ParseScreenshotId("") == 0u);
+
+    CHECK(SteamRules::ScreenshotResult(1) == EOnlineResult::Ok);
+    CHECK(SteamRules::ScreenshotResult(2) == EOnlineResult::Failed);
+    CHECK(SteamRules::ScreenshotResult(37) == EOnlineResult::Failed);
+
+    CHECK(SteamRules::MAX_SCREENSHOT_PLAYERS == 32u);
+    CHECK(SteamRules::MAX_SCREENSHOT_LOCATION_BYTES == 255u);
+}

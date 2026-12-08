@@ -53,7 +53,14 @@
     X(SteamAPI_ISteamRemoteStorage_FileWriteAsync)                 \
     X(SteamAPI_ISteamRemoteStorage_FileShare)                      \
     X(SteamAPI_ISteamRemoteStorage_UGCDownload)                    \
-    X(SteamAPI_ISteamRemoteStorage_UGCRead)
+    X(SteamAPI_ISteamRemoteStorage_UGCRead)                        \
+    X(SteamAPI_SteamScreenshots_v003)                              \
+    X(SteamAPI_ISteamScreenshots_WriteScreenshot)                  \
+    X(SteamAPI_ISteamScreenshots_TriggerScreenshot)                \
+    X(SteamAPI_ISteamScreenshots_HookScreenshots)                  \
+    X(SteamAPI_ISteamScreenshots_SetLocation)                      \
+    X(SteamAPI_ISteamScreenshots_TagUser)                          \
+    X(SteamAPI_ISteamScreenshots_IsScreenshotsHooked)
 
 namespace Opaax
 {

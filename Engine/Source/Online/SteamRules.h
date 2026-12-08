@@ -8,7 +8,8 @@
 
 // =============================================================================
 // SteamRules — what the Steam backend decides without Steam: how ids and names read, which overlay
-//   page a request opens, why Steam did not start, where an entry's file goes and whether it fits.
+//   page a request opens, why Steam did not start, where an entry's file goes and whether it fits,
+//   what a screenshot is tagged with and how its write ended.
 //   Outside Online/Steam so a build without the SDK (CI) tests them too.
 // =============================================================================
 namespace Opaax::SteamRules
@@ -230,5 +231,37 @@ namespace Opaax::SteamRules
             case 54: return EOnlineResult::QuotaExceeded;  // k_EResultDiskFull
             default: return EOnlineResult::Failed;
         }
+    }
+
+    // =========================================================================
+    // Screenshots
+    // =========================================================================
+
+    /** The players a shot is tagged with at most (k_nScreenshotMaxTaggedUsers). */
+    inline constexpr Uint32 MAX_SCREENSHOT_PLAYERS = 32;
+
+    /** The bytes of a shot's location at most (k_cubUFSTagValueMax). */
+    inline constexpr Uint64 MAX_SCREENSHOT_LOCATION_BYTES = 255;
+
+    /** A screenshot handle as an OnlineScreenshotId's text: the number in decimal. */
+    inline OpaaxString ScreenshotIdText(const Uint32 InHandle)
+    {
+        return OpaaxString::Format("{}", InHandle);
+    }
+
+    /** The handle InText holds, or 0 (INVALID_SCREENSHOT_HANDLE) when it holds none. */
+    inline Uint32 ParseScreenshotId(const OpaaxString& InText)
+    {
+        const Uint64 lHandle = ParseId(InText);
+        return (lHandle <= 0xFFFFFFFFull) ? static_cast<Uint32>(lHandle) : 0;
+    }
+
+    /**
+     * How a shot's write ended, from ScreenshotReady_t's EResult: OK, or Failed (Fail: not loaded or
+     * read; IOFailure: not saved to disk; anything else).
+     */
+    constexpr EOnlineResult ScreenshotResult(const Int32 InSteamResult) noexcept
+    {
+        return (InSteamResult == 1) ? EOnlineResult::Ok : EOnlineResult::Failed;   // k_EResultOK
     }
 }
