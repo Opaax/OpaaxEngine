@@ -18,7 +18,8 @@ how to extend each part.
 | `Physics` | Colliders, rigidbodies, contacts and queries over Box2D (`Physics/Box2D`) |
 | `Audio` | Sound: the engine's own mixer (voices, buses, fades, spatial sound) on an audio thread, clip definitions and banks, sources and the listener; the device and the decoders behind a backend (`Audio/Miniaudio`) |
 | `Save` | What a game keeps for a player: `SaveGame` classes saved by their properties, one file per slot in the player's own folder, written whole or not at all; each game's `SaveGameSubsystem` saves and loads them now or on a worker ([Saving.md](Saving.md)) |
-| `Online` | The player's store (Steam): the player, names, leaderboards, the overlay, one set of calls over a backend per store, a fake store for tests, none when offline; each game's `OnlineSubsystem` ([Online.md](Online.md)) |
+| `Online` | The player's store (Steam): the player, names, leaderboards, the overlay, the screenshot library, one set of calls over a backend per store, a fake store for tests, none when offline; each game's `OnlineSubsystem` ([Online.md](Online.md)) |
+| `Screenshots` | The player's screenshots: each game's `ScreenshotSubsystem` reads the frame at its content's point, sends it to the store's library tagged, or writes a PNG in the player's folder ([Screenshots.md](Screenshots.md)) |
 | `Input`, `Animation`, `Movement`, `UI` | Actions and mapping contexts, sprite animation, character movers, UI canvases |
 | `Engine`, `Application` | The application, its services, the registries, the frame loop and the configs (`Engine/Config`: one `Config` object class per `.config` file, with the player's settings over it: [Settings.md](Settings.md)) |
 | `Commands` | The app's command registry (`ICommandRegistry`, always there): each command's spec (parameters, cheat, dev only), scoped handles, and the typed line read into a request (`CommandText`) |
@@ -300,19 +301,25 @@ and studied with its hitboxes is what a pause is for in a debug tool. Unreal tic
   move a paused world. The rule (drawing and readouts only) is the docs'. The other way, keeping the
   last ticked frame's shapes while paused, would have left a HUD frozen.
 
-### Frames captured when they are presented
+### Frames captured at a point of the frame
 
 A frame is captured by asking the renderer's `FrameCapture` (`RendererManager::GetCapture`) with a
-sink: a PNG file (`RequestPng`) or any function given the pixels (`Request`). The renderer reads the
-backbuffer once, in `Present`, just before the swap, and hands that frame to every request of the
-frame: the world, the UI and the editor are all on it by then. A script's `screenshot` and
-`frame.sample`, and `--capture`, only queue a request; nothing else in the frame loop knows about
-capturing. Unreal does the same with a screenshot request read when the viewport presents.
+sink: a PNG file (`RequestPng`) or any function given the pixels (`Request`), and a `CapturePoint`:
+the whole frame (the default), after the world pass, or after the UI canvases below a layer. The
+renderer reads the backbuffer at each of those moments of the view drawn on the window, only when a
+capture is due there, and in `Present`, just before the swap, for the rest: the world, the UI and the
+editor are all on it by then. A script's `screenshot` and `frame.sample`, `--capture`, and a game's
+`IFrameReader` (its context's `Frames`) only queue a request; nothing else in the frame loop knows
+about capturing. Unreal does the same with a screenshot request read when the viewport presents, and
+its high-resolution screenshot can leave the UI out the same way.
 
-- **For:** one moment and one read of the backbuffer, whoever asks; a new use (a screenshot key, a
-  store's screenshot library, a video grab) is a new sink, not a change to the frame loop.
+- **For:** one read of the backbuffer per moment, whoever asks; a photo mode's shot has no HUD while
+  the player still sees it, with no frame hidden; a new use (a video grab) is a new sink, not a
+  change to the frame loop.
 - **Against:** the pixels come at the end of the frame, so whoever asks waits for it (a script's
-  request answers once the frame is drawn); a capture without a render device gets no pixels.
+  request answers once the frame is drawn); a capture without a render device gets no pixels; a
+  point before the UI is reached only on the window's own view, so in the editor it gets the whole
+  frame.
 
 ### Saves in the player's folder, written whole
 
@@ -372,6 +379,22 @@ game runs, never linked; a store that does not start leaves the null backend, wh
 - **Against:** CI never compiles a store's backend (no SDK there), so a change to it is checked on a
   developer's machine with the store running; one store per run; what a store has beyond the shared
   interfaces needs a new interface first.
+
+### Screenshots tagged when taken, kept by the store
+
+A player's shot goes to the store's screenshot library when the store has one (Steam), through the
+same feature interface as leaderboards (`IOnlineScreenshots`), and to a PNG in the player's folder
+when none keeps it. Its tags (where, who) are asked when it is taken, though Steam takes them only
+once it wrote the shot: the subsystem keeps them with the shot and the backend applies them later. The
+store's own key is taken over, so its shots are the game's (no dev console, a photo mode's content),
+and the game's key is off while the store has one. As Steam's own guidance and Unreal's
+`FScreenshotRequest` do, the shot is read from the drawn frame, never a second render.
+
+- **For:** one call and one key for a game, whatever the store; the tags match what is on screen; a
+  shot the store cannot keep still reaches the player as a file; the store's library brings its
+  uploader, its sharing and its tags for free.
+- **Against:** a shot is the window's size (no larger photo yet); the PNGs are uncompressed; with
+  the store's key not taken over, its own shot has the HUD and its overlay.
 
 ### The engine mixes; an audio library only plays
 

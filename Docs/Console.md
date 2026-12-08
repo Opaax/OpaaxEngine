@@ -30,6 +30,7 @@ A line is a command's name and its words:
 time.scale 0.25
 input.key Space tap
 online.use fake profile=steam
+screenshot.take WorldOnly
 level.play "Levels/My Level.opaaxlevel"
 component.set Player Transform {"Position": {"x": 10}}
 ```
@@ -43,6 +44,9 @@ Each answer is printed under the line that asked: text as it is, anything else a
 Rows are not wrapped: a long one runs off the right edge. Log lines show too, from the level the
 config names (warnings and errors by default). The lines run are kept between runs in
 `<UserDir>/Console/History.txt`.
+
+A screenshot taken while the console is open (`screenshot.take`, or the screenshot key) leaves it out:
+it is read before the console's layer ([Screenshots.md](Screenshots.md#what-is-in-the-shot)).
 
 A command that waits (`frames.wait 60`, `world.wait 2`) answers when its wait ends; the console has
 its own queue, so typing goes on meanwhile, and a script running at the same time is not held by it.
