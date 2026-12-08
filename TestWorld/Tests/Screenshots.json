@@ -1,0 +1,158 @@
+[
+    {
+        "id": "play",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/UI.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.2
+        }
+    },
+    {
+        "id": "info",
+        "command": "screenshot.info",
+        "expect": {
+            "enabled": true,
+            "key": "F12",
+            "storeKeyTakenOver": true,
+            "ownKeyOn": false,
+            "content": "WithUI"
+        }
+    },
+    {
+        "id": "steam",
+        "command": "online.use",
+        "params": {
+            "backend": "fake",
+            "profile": "steam"
+        },
+        "expect": {
+            "gameTakesScreenshots": true,
+            "capabilities": {
+                "screenshots": true,
+                "screenshotKey": true
+            }
+        }
+    },
+    {
+        "id": "steam-key",
+        "command": "online.screenshot.key",
+        "expect": {
+            "requested": true
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.5
+        }
+    },
+    {
+        "id": "steam-library",
+        "command": "online.screenshots",
+        "expect": {
+            "screenshots": [
+                {
+                    "location": "UI",
+                    "takenByStore": false,
+                    "width": {
+                        "$atLeast": 1
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "id": "steam-no-file",
+        "command": "screenshot.info",
+        "expect": {
+            "answered": 1,
+            "last": {
+                "taken": true,
+                "library": "Ok",
+                "file": "",
+                "location": "UI"
+            }
+        }
+    },
+    {
+        "id": "photo",
+        "command": "screenshot.take",
+        "params": {
+            "content": "WorldOnly",
+            "location": "Photo mode"
+        },
+        "expect": {
+            "taken": true,
+            "library": "Ok",
+            "file": "",
+            "location": "Photo mode"
+        }
+    },
+    {
+        "id": "epic",
+        "command": "online.use",
+        "params": {
+            "backend": "fake",
+            "profile": "epic"
+        },
+        "expect": {
+            "capabilities": {
+                "screenshots": false
+            }
+        }
+    },
+    {
+        "id": "epic-key-on",
+        "command": "screenshot.info",
+        "expect": {
+            "ownKeyOn": true
+        }
+    },
+    {
+        "id": "epic-file",
+        "command": "screenshot.take",
+        "expect": {
+            "taken": true,
+            "library": "Unsupported",
+            "location": "UI"
+        }
+    },
+    {
+        "id": "none",
+        "command": "online.use",
+        "params": {
+            "backend": "none"
+        }
+    },
+    {
+        "id": "f12",
+        "command": "input.key",
+        "params": {
+            "key": "F12"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.5
+        }
+    },
+    {
+        "id": "f12-file",
+        "command": "screenshot.info",
+        "expect": {
+            "answered": 4,
+            "pending": 0,
+            "last": {
+                "taken": true,
+                "library": "Unavailable",
+                "location": "UI"
+            }
+        }
+    }
+]

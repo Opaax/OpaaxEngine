@@ -131,6 +131,7 @@ set(OPAAX_TEST_SOURCES
     Online/OnlineSubsystemTests.cpp
     Online/SteamRulesTests.cpp
     Screenshots/ScreenshotFilesTests.cpp
+    Screenshots/ScreenshotSubsystemTests.cpp
 
     # Resources
     Resources/AssetMigrationTests.cpp
