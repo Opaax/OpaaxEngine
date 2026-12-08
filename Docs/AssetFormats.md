@@ -643,14 +643,15 @@ The curves (`EEase`) are `Linear`; `Quad`, `Cubic`, `Sine` and `Back`, each `In`
 ## Cursors (`UICursor`)
 
 A **UI Cursor** (`UICursor`, New Asset > UI) is a mouse cursor picture: `Image` (a texture file),
-`HotSpot` (the texel that clicks, from the picture's top-left) and `Size` (its height in UI reference
+`HotSpot` (the point that clicks, a 0-1 fraction of the picture from its top-left: `(0, 0)` the
+top-left corner, `(0.5, 0.5)` the centre, `(1, 1)` the bottom-right) and `Size` (its height in UI reference
 pixels). It reads the picture's file itself and keeps its pixels. A widget's `Cursor` and
 `Cursor.config`'s `Default` name one as `Asset`, or an OS `Shape`
 ([Customizing.md](Customizing.md#the-mouse-cursor)).
 
 ```json
 { "Class": "UICursor", "Version": 1, "Properties": {
-    "Image": "Textures/Chalk.png", "HotSpot": { "x": 3.0, "y": 29.0 }, "Size": 32.0 } }
+    "Image": "Textures/Chalk.png", "HotSpot": { "x": 0.1, "y": 0.9 }, "Size": 32.0 } }
 ```
 
 ## Sound (`AudioClipDef`, `AudioBank`)

@@ -42,7 +42,9 @@ type collapse into one. TestWorld's probes (`TestWorld/Source/TestWorld/TestWorl
 register this way.
 
 Fields listed in `OPAAX_PROPERTIES` are saved and drawn by the Inspector with no other code;
-`SetRange`, `SetDragStep` and `SetTooltip` shape the editing.
+`SetRange`, `SetDragStep` and `SetTooltip` shape the editing. A float field (or a vector of floats)
+with a range and `SetFlags(EPropertyFlags::Slider)` is a slider instead of a drag (a 0-1 fraction,
+say); Ctrl+click on it still types a value.
 
 ### An asset class
 
@@ -208,7 +210,8 @@ can be `const` members.
 | `bConfineInFullscreen` | `true` | Kept inside the window in Borderless and Fullscreen (never in a plain window), freed while another program has the focus, held again when it comes back |
 
 A cursor picture is a `UICursor` asset ("UI Cursor" in the editor): an `Image` (any texture file), its
-`HotSpot` (the texel that clicks, from the top-left) and its `Size` (its height in UI reference
+`HotSpot` (the point that clicks, a 0-1 fraction of the picture from its top-left: `(0.5, 0.5)` is
+the centre; a slider in the editor, and it holds when the picture or `Size` changes) and its `Size` (its height in UI reference
 pixels, 32 by default): it keeps its size on screen at any resolution, scaled by the window's height
 over the project's `uiReferenceHeight`. A widget can set its own (`Cursor`, [UI.md](UI.md#the-cursor)).
 

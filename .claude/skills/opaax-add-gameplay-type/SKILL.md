@@ -26,7 +26,8 @@ Engine types go in their module (`Engine/Source/<Module>/`) and register in the 
 ## Write it
 
 - Fields: defaults on every field; `OPAAX_PROPERTIES(T, OPAAX_PROP(Field)...)` for the editor and
-  saving (`SetRange`, `SetDragStep`, `SetTooltip`). A component also gets
+  saving (`SetRange`, `SetDragStep`, `SetTooltip`; `SetFlags(EPropertyFlags::Slider)` with a range
+  for a slider). A component also gets
   `NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(T, fields...)`, so maps saved before a new field still
   load. Behaviours are saved from `OPAAX_PROPERTIES` alone.
 - Behaviours use the behaviour API (`World/Behaviour/Behaviour.h`): `GetTransform`, `SetPosition`,

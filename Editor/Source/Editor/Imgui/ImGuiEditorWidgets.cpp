@@ -92,6 +92,21 @@ namespace Opaax::Editor
         }
     }
 
+    bool ImGuiEditorWidgets::SliderFloat(const char* InLabel, float* InValues, const Uint32 InCount,
+                                         const float InMin, const float InMax)
+    {
+        // Ctrl+click still types a value; AlwaysClamp keeps a typed one inside the range.
+        constexpr ImGuiSliderFlags lFlags = ImGuiSliderFlags_AlwaysClamp;
+        switch (InCount)
+        {
+        case 1:  return ImGui::SliderFloat(InLabel, InValues, InMin, InMax, "%.3f", lFlags);
+        case 2:  return ImGui::SliderFloat2(InLabel, InValues, InMin, InMax, "%.3f", lFlags);
+        case 3:  return ImGui::SliderFloat3(InLabel, InValues, InMin, InMax, "%.3f", lFlags);
+        case 4:  return ImGui::SliderFloat4(InLabel, InValues, InMin, InMax, "%.3f", lFlags);
+        default: return false;
+        }
+    }
+
     bool ImGuiEditorWidgets::DragInt16(const char* InLabel, Int16& InValue, const Int16 InMin, const Int16 InMax)
     {
         // DragScalar on the real type: via Int32 a drag past 32767 would wrap instead of clamping.

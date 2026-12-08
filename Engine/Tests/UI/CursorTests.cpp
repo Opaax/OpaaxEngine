@@ -136,24 +136,28 @@ TEST_CASE("Cursor: the picture is scaled with its hot spot, and each size is its
 {
     const DecodedImage lPixels = Solid(16u, 32u);
 
-    const CursorImage lAt1080 = BuildCursorImage(lPixels, { 4.f, 8.f }, 32.f, 1080u, 1080.f, 7u);
+    // The hot spot is a fraction of the picture: a quarter across, a quarter down.
+    const CursorImage lAt1080 = BuildCursorImage(lPixels, { 0.25f, 0.25f }, 32.f, 1080u, 1080.f, 7u);
     CHECK(lAt1080.IsValid());
     CHECK(lAt1080.Width == 16);
     CHECK(lAt1080.Height == 32);
     CHECK(lAt1080.HotX == 4);
     CHECK(lAt1080.HotY == 8);
 
-    const CursorImage lAt2160 = BuildCursorImage(lPixels, { 4.f, 8.f }, 32.f, 2160u, 1080.f, 7u);
+    const CursorImage lAt2160 = BuildCursorImage(lPixels, { 0.25f, 0.25f }, 32.f, 2160u, 1080.f, 7u);
     CHECK(lAt2160.Width == 32);
     CHECK(lAt2160.Height == 64);
     CHECK(lAt2160.HotX == 8);
     CHECK(lAt2160.HotY == 16);
     CHECK(lAt2160.Key != lAt1080.Key);
 
-    // A hot spot past the picture stays on its last texel.
-    const CursorImage lOutside = BuildCursorImage(lPixels, { 100.f, 100.f }, 32.f, 1080u, 1080.f, 7u);
-    CHECK(lOutside.HotX == 15);
-    CHECK(lOutside.HotY == 31);
+    // The centre, and the far corner kept on the last texel.
+    const CursorImage lCentre = BuildCursorImage(lPixels, { 0.5f, 0.5f }, 32.f, 1080u, 1080.f, 7u);
+    CHECK(lCentre.HotX == 8);
+    CHECK(lCentre.HotY == 16);
+    const CursorImage lCorner = BuildCursorImage(lPixels, { 1.f, 1.f }, 32.f, 1080u, 1080.f, 7u);
+    CHECK(lCorner.HotX == 15);
+    CHECK(lCorner.HotY == 31);
 
     CHECK_FALSE(BuildCursorImage(DecodedImage{}, { 0.f, 0.f }, 32.f, 1080u, 1080.f, 7u).IsValid());
 }
@@ -169,7 +173,7 @@ TEST_CASE("Cursor: the asset round-trips; a file missing keys keeps the defaults
 
     UICursor lSaved;
     lSaved.Image.Path = OpaaxString("Cursors/Chalk.png");
-    lSaved.HotSpot    = { 3.f, 29.f };
+    lSaved.HotSpot    = { 0.1f, 0.9f };
     lSaved.Size       = 40.f;
     REQUIRE(AssetFile::Save(lPath, lSaved));
 
@@ -177,7 +181,7 @@ TEST_CASE("Cursor: the asset round-trips; a file missing keys keeps the defaults
     const UICursor*               lLoaded = Cast<UICursor>(lAsset.Get());
     REQUIRE(lLoaded != nullptr);
     CHECK(lLoaded->Image.Path == "Cursors/Chalk.png");
-    CHECK(lLoaded->HotSpot.y == doctest::Approx(29.f));
+    CHECK(lLoaded->HotSpot.y == doctest::Approx(0.9f));
     CHECK(lLoaded->Size == doctest::Approx(40.f));
     CHECK(AssetFile::Serialize(*lLoaded) == AssetFile::Serialize(lSaved));
 
@@ -216,6 +220,7 @@ TEST_CASE("Cursor: the asset keeps its own pixels, read again when the picture c
     lCursor.PostEditChange();
     CHECK(lCursor.Size == doctest::Approx(1.f));
     CHECK(lCursor.HotSpot.x == doctest::Approx(0.f));
+    CHECK(lCursor.HotSpot.y == doctest::Approx(1.f));
 }
 
 TEST_CASE("Cursor: a choice is set by a shape or an asset")
@@ -251,7 +256,7 @@ TEST_CASE("Cursor: the controller puts a picture on the window and reads it back
     CursorWish         lWish;
     lWish.Pixels    = &lPixels;
     lWish.PictureId = 1u;
-    lWish.HotSpot   = { 2.f, 4.f };
+    lWish.HotSpot   = { 0.125f, 0.125f };
     lWish.Size      = 32.f;
 
     lController.Apply(lWish, 1080.f);

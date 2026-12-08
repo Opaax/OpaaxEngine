@@ -19,8 +19,9 @@ namespace Opaax
     class IPaths;
 
     // =============================================================================
-    // UICursor — a mouse cursor picture: an image, the texel that clicks (its hot spot) and its height
-    //   in UI reference pixels, so it keeps its size on screen at any resolution. It keeps its own
+    // UICursor — a mouse cursor picture: an image, the point that clicks (its hot spot, a 0-1 fraction
+    //   of the picture, so it holds at any picture or cursor size) and its height in UI reference
+    //   pixels, so it keeps its size on screen at any resolution. It keeps its own
     //   decoded pixels: the texture's are dropped once they are on the GPU.
     // =============================================================================
     class UICursor final : public Asset
@@ -34,8 +35,10 @@ namespace Opaax
 
         OPAAX_PROPERTIES(UICursor,
                          OPAAX_PROP(Image).SetTooltip("The cursor's picture."),
-                         OPAAX_PROP(HotSpot).SetDragStep(1.f)
-                                            .SetTooltip("The texel that clicks, from the picture's top-left."),
+                         OPAAX_PROP(HotSpot).SetRange(0.f, 1.f).SetFlags(EPropertyFlags::Slider)
+                                            .SetTooltip("The point that clicks, as a fraction of the picture from "
+                                                        "its top-left: (0, 0) top-left, (0.5, 0.5) centre, (1, 1) "
+                                                        "bottom-right."),
                          OPAAX_PROP(Size).SetRange(1.f, 256.f).SetDragStep(1.f)
                                          .SetTooltip("Height on screen in UI reference pixels: scaled with the window's height."))
 
@@ -46,7 +49,7 @@ namespace Opaax
         const DecodedImage* GetPixels(const IPaths& InPaths) const;
 
         //~Begin Object interface
-        /** Keeps Size at 1 or more and the hot spot at 0 or more; a new picture is read again. */
+        /** Keeps Size between 1 and 256 and the hot spot between 0 and 1; a new picture is read again. */
         void PostEditChange() override;
         //~End Object interface
 

@@ -24,6 +24,9 @@ namespace Opaax
          * Multi-line text.
          */
         Multiline   = BIT(1),
+
+        /** A float field (scalar or vector) edited with a slider across its range; needs SetRange. */
+        Slider      = BIT(2),
     };
 
     constexpr EPropertyFlags operator|(const EPropertyFlags InA, const EPropertyFlags InB) noexcept
