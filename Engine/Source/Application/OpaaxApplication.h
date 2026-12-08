@@ -263,7 +263,7 @@ namespace Opaax
 
         //~Begin IAutomationHost interface
     public:
-        void   RequestScreenshot(const OpaaxString& InPath) override;
+        void   RequestScreenshot(const OpaaxString& InPath, CapturePoint InPoint) override;
         void   RequestFrameRead(FrameReader InReader) override;
         void   RequestQuit() override { m_bQuitRequested = true; }
         Uint64 GetFrameIndex() const override { return m_FrameIndex; }

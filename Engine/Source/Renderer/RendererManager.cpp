@@ -412,9 +412,21 @@ namespace Opaax
 
             RenderPass(*lRequest.Target, lDrawn, lView, lRequest.bDrawOverlays);
 
+            // The view on the window is the one a capture before the UI reads.
+            const bool bOnWindow = lRequest.Target == &m_RenderSystem->GetBackbuffer();
+            if (bOnWindow)
+            {
+                CaptureAt(ECaptureMoment::AfterWorld);
+            }
+
             if (lRequest.bDrawUI && !m_SubmittedCanvases.empty())
             {
-                RenderCanvases(*lRequest.Target);
+                RenderCanvases(*lRequest.Target, bOnWindow);
+            }
+
+            if (bOnWindow)
+            {
+                CaptureAt(ECaptureMoment::AfterUI);
             }
         }
 
@@ -832,7 +844,7 @@ namespace Opaax
         }
     }
 
-    void RendererManager::RenderCanvases(IRenderTarget& InTarget)
+    void RendererManager::RenderCanvases(IRenderTarget& InTarget, const bool bInCaptures)
     {
         const Uint32 lWidth  = InTarget.GetWidth();
         const Uint32 lHeight = InTarget.GetHeight();
@@ -841,6 +853,11 @@ namespace Opaax
         {
             // A canvas with its own target is drawn only there, and world canvases are not drawn into it.
             if (lRequest.Target != nullptr) { continue; }
+
+            if (bInCaptures)
+            {
+                CaptureAt(ECaptureMoment::BeforeLayer, lRequest.Layer);
+            }
 
             // Load, not Clear: the canvas goes over the world.
             RenderCanvasPass(*lRequest.Canvas, InTarget, ELoadOp::Load);
@@ -1616,6 +1633,25 @@ namespace Opaax
         {
             m_RenderSystem->Present();
         }
+    }
+
+    void RendererManager::CaptureAt(const ECaptureMoment InMoment, const Int32 InLayer)
+    {
+        if (!m_Capture.HasDue(InMoment, InLayer))
+        {
+            return;
+        }
+
+        TDynArray<Uint8> lPixels;
+        Uint32           lWidth  = 0;
+        Uint32           lHeight = 0;
+        if (!CaptureBackbuffer(lPixels, lWidth, lHeight))
+        {
+            lPixels.clear();
+            lWidth  = 0;
+            lHeight = 0;
+        }
+        m_Capture.ResolveDue(InMoment, InLayer, lPixels, lWidth, lHeight);
     }
 
     bool RendererManager::CaptureBackbuffer(TDynArray<Uint8>& OutRGBA, Uint32& OutWidth, Uint32& OutHeight) const

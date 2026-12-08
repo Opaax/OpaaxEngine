@@ -17,8 +17,8 @@ namespace Opaax
     public:
         virtual ~IAutomationHost() = default;
 
-        /** Saves the frame being drawn as a PNG at InPath once it is drawn. */
-        virtual void RequestScreenshot(const OpaaxString& InPath) = 0;
+        /** Saves the frame being drawn at InPoint as a PNG at InPath once it is drawn there. */
+        virtual void RequestScreenshot(const OpaaxString& InPath, CapturePoint InPoint = CapturePoint::WholeFrame()) = 0;
 
         /**
          * Gives InReader the frame being drawn, once it is drawn: RGBA pixels, rows from top to

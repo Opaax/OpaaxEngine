@@ -35,6 +35,7 @@
 #include "Renderer/Components/SpriteComponent.h"
 #include "Renderer/RendererManager.h"
 #include "Renderer/SpriteSlicing.h"
+#include "UI/UILayer.h"
 #include "Renderer/Camera/CameraInterpolationComponent.h"
 #include "Renderer/Camera/CameraDirector.h"
 #include "Renderer/Camera/CameraConfinerStage.h"
@@ -620,8 +621,10 @@ namespace Opaax::EngineAutomation
 
             InCommands.Add(CommandSpec("screenshot",
                 "Saves this frame as a PNG at {path} (relative paths are from the working folder); the next "
-                "request runs once it is written.")
-                    .Param("path", ECommandParamType::String, "the PNG to write"),
+                "request runs once it is written. {content}: Frame (as shown, the dev console and the editor "
+                "included), WithUI (the game's view and UI, no console) or WorldOnly (the game's view, no UI).")
+                    .Param("path", ECommandParamType::String, "the PNG to write")
+                    .Param("content", ECommandParamType::String, "what is in it (Frame)").Choices({ "Frame", "WithUI", "WorldOnly" }).Optional(),
                 [&InHost](const nlohmann::json& InParams)
                 {
                     const OpaaxString lPath = InParams.value("path", OpaaxString());
@@ -630,10 +633,25 @@ namespace Opaax::EngineAutomation
                         return AutomationResult::Fail("\"path\" names the PNG to write");
                     }
 
-                    const OpaaxString lAbsolute = FileSystem::MakeAbsolute(lPath);
-                    InHost.RequestScreenshot(lAbsolute);
+                    const OpaaxString lContent = InParams.value("content", OpaaxString("Frame"));
+                    CapturePoint lPoint = CapturePoint::WholeFrame();
+                    if (lContent == "WithUI")
+                    {
+                        lPoint = CapturePoint::BelowUILayer(UILayer::Console);
+                    }
+                    else if (lContent == "WorldOnly")
+                    {
+                        lPoint = CapturePoint::AfterWorld();
+                    }
+                    else if (lContent != "Frame")
+                    {
+                        return AutomationResult::Fail("\"content\" is Frame, WithUI or WorldOnly");
+                    }
 
-                    AutomationResult lResult = AutomationResult::Ok(nlohmann::json{ { "path", lAbsolute } });
+                    const OpaaxString lAbsolute = FileSystem::MakeAbsolute(lPath);
+                    InHost.RequestScreenshot(lAbsolute, lPoint);
+
+                    AutomationResult lResult = AutomationResult::Ok(nlohmann::json{ { "path", lAbsolute }, { "content", lContent } });
                     lResult.WaitFrames = 1;
                     return lResult;
                 });

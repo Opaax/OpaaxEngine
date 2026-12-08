@@ -120,8 +120,12 @@ namespace Opaax
         /**
          * Draws every submitted canvas over a world view, laid out for this target's size
          * (second pass, keeps what the world pass drew).
+         * @param bInCaptures The target is the window: captures below a canvas's layer are read before it
          */
-        void RenderCanvases(IRenderTarget& InTarget);
+        void RenderCanvases(IRenderTarget& InTarget, bool bInCaptures);
+
+        /** Reads the backbuffer for the captures due at InMoment, if any (InLayer: the layer of BeforeLayer). */
+        void CaptureAt(ECaptureMoment InMoment, Int32 InLayer = 0);
 
         /**
          * Draws one canvas into InTarget. With InView, the submitter already laid it out
