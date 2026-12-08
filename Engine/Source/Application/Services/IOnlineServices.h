@@ -111,6 +111,39 @@ namespace Opaax
         virtual TMulticastDelegate<bool>& OnOverlayChanged() = 0;
 
         // =============================================================================
+        // Screenshots — the store's library; tags cut to its limits (GetCapabilities) with a warning
+        // =============================================================================
+    public:
+        /**
+         * Adds InImage to the store's screenshot library, tagged with InInfo.
+         * @param InDone Ok with the shot's id; Unsupported when the store keeps no screenshots
+         */
+        virtual OnlineRequestId AddScreenshot(const ScreenshotImage& InImage, const ScreenshotInfo& InInfo,
+                                              FOnScreenshotAdded InDone) = 0;
+
+        /** Tags a shot the store took itself (OnScreenshotTakenByStore). */
+        virtual OnlineRequestId TagScreenshot(const OnlineScreenshotId& InId, const ScreenshotInfo& InInfo,
+                                              FOnOnlineDone InDone) = 0;
+
+        /**
+         * True: the store's screenshot key asks the game (OnScreenshotRequested) instead of taking its own
+         * shot. Kept across a change of store. False when the store has no key.
+         */
+        virtual bool SetGameTakesScreenshots(bool bInGameTakes) = 0;
+
+        /** True while the store's key asks the game. */
+        virtual bool IsGameTakingScreenshots() const = 0;
+
+        /** Takes a shot as the store's key does. False when the store has no library or cannot now. */
+        virtual bool TriggerScreenshot() = 0;
+
+        /** Broadcast when the store's key asks the game for a shot. */
+        virtual TMulticastDelegate<>& OnScreenshotRequested() = 0;
+
+        /** Broadcast when the store took a shot itself: TagScreenshot tags it. */
+        virtual TMulticastDelegate<const OnlineScreenshotId&>& OnScreenshotTakenByStore() = 0;
+
+        // =============================================================================
         // Requests
         // =============================================================================
     public:
@@ -194,6 +227,16 @@ namespace Opaax
         bool                      OpenOverlay(EOverlayPage InPage, const OnlinePlayerId& InPlayer = {}) override;
         TMulticastDelegate<bool>& OnOverlayChanged() override { return m_OnOverlayChanged; }
 
+        OnlineRequestId AddScreenshot(const ScreenshotImage& InImage, const ScreenshotInfo& InInfo,
+                                      FOnScreenshotAdded InDone) override;
+        OnlineRequestId TagScreenshot(const OnlineScreenshotId& InId, const ScreenshotInfo& InInfo, FOnOnlineDone InDone) override;
+        bool            SetGameTakesScreenshots(bool bInGameTakes) override;
+        bool            IsGameTakingScreenshots() const override;
+        bool            TriggerScreenshot() override;
+
+        TMulticastDelegate<>& OnScreenshotRequested() override { return m_OnScreenshotRequested; }
+        TMulticastDelegate<const OnlineScreenshotId&>& OnScreenshotTakenByStore() override { return m_OnScreenshotTakenByStore; }
+
         void   Cancel(OnlineRequestId InRequest) override;
         Uint32 GetPendingCount() const override { return static_cast<Uint32>(m_Live.size()); }
         bool   IsPending(const OnlineRequestId InRequest) const override { return IsLive(InRequest); }
@@ -217,7 +260,10 @@ namespace Opaax
         // Internal
         // =============================================================================
     private:
-        /** Takes InBackend (null: none) and listens to its overlay. */
+        /** InInfo cut to the store's screenshot limits, with a warning naming InWhat when cut. */
+        ScreenshotInfo LimitScreenshotInfo(const ScreenshotInfo& InInfo, const char* InWhat) const;
+
+        /** Takes InBackend (null: none) and listens to its events. */
         void Adopt(TUniquePtr<IOnlineBackend> InBackend, OpaaxString InReason);
 
         /** A new request id, live until answered or cancelled. */
@@ -272,6 +318,11 @@ namespace Opaax
 
         bool                     m_bOverlayActive = false;
         TMulticastDelegate<bool> m_OnOverlayChanged;
+
+        /** What the game asked: applied to each store it runs on. */
+        bool                                          m_bGameTakesScreenshots = false;
+        TMulticastDelegate<>                          m_OnScreenshotRequested;
+        TMulticastDelegate<const OnlineScreenshotId&> m_OnScreenshotTakenByStore;
 
         /** Downloads waiting for names. */
         struct NameWait

@@ -4,6 +4,7 @@
 #include "Core/Templates/TypeTraits.h"
 #include "Core/Time/Clock.h"
 #include "Online/Null/NullOnlineBackend.h"
+#include "Online/OnlineScreenshotRules.h"
 
 namespace Opaax
 {
@@ -47,6 +48,21 @@ namespace Opaax
             bool                      OpenOverlay(EOverlayPage, const OnlinePlayerId&) override { return false; }
             TMulticastDelegate<bool>& OnOverlayChanged() override                              { return m_OnOverlayChanged; }
 
+            OnlineRequestId AddScreenshot(const ScreenshotImage&, const ScreenshotInfo&, FOnScreenshotAdded) override
+            {
+                return INVALID_ONLINE_REQUEST;
+            }
+            OnlineRequestId TagScreenshot(const OnlineScreenshotId&, const ScreenshotInfo&, FOnOnlineDone) override
+            {
+                return INVALID_ONLINE_REQUEST;
+            }
+            bool SetGameTakesScreenshots(bool) override { return false; }
+            bool IsGameTakingScreenshots() const override { return false; }
+            bool TriggerScreenshot() override { return false; }
+
+            TMulticastDelegate<>& OnScreenshotRequested() override { return m_OnScreenshotRequested; }
+            TMulticastDelegate<const OnlineScreenshotId&>& OnScreenshotTakenByStore() override { return m_OnScreenshotTakenByStore; }
+
             void   Cancel(OnlineRequestId) override {}
             Uint32 GetPendingCount() const override { return 0; }
             bool   IsPending(OnlineRequestId) const override { return false; }
@@ -60,6 +76,8 @@ namespace Opaax
             OpaaxString                      m_Reason = "no online services";
             TDynArray<LeaderboardDefinition> m_Definitions;
             TMulticastDelegate<bool>         m_OnOverlayChanged;
+            TMulticastDelegate<>             m_OnScreenshotRequested;
+            TMulticastDelegate<const OnlineScreenshotId&> m_OnScreenshotTakenByStore;
         };
     }
 
@@ -153,7 +171,25 @@ namespace Opaax
             OPAAX_LOG(LogOnline, Info, "Overlay {}", bInActive ? "opened" : "closed");
             m_OnOverlayChanged.Broadcast(bInActive);
         };
+        lListener.ScreenshotRequested = [this]()
+        {
+            m_OnScreenshotRequested.Broadcast();
+        };
+        lListener.ScreenshotTakenByStore = [this](const OnlineScreenshotId& InId)
+        {
+            OPAAX_LOG(LogOnline, Info, "{} took screenshot {} itself", ToString(m_Backend->GetType()), InId.Value.CStr());
+            m_OnScreenshotTakenByStore.Broadcast(InId);
+        };
         m_Backend->SetListener(Move(lListener));
+
+        // The game's choice holds on every store it runs on.
+        if (m_bGameTakesScreenshots)
+        {
+            if (IOnlineScreenshots* lScreenshots = m_Backend->GetScreenshots())
+            {
+                lScreenshots->SetGameTakesScreenshots(true);
+            }
+        }
 
         OPAAX_LOG(LogOnline, Info, "Online: {} ({})", ToString(m_Backend->GetType()), m_Reason.CStr());
     }
@@ -581,5 +617,92 @@ namespace Opaax
     {
         IOnlineOverlay* lOverlay = m_Backend->GetOverlay();
         return (lOverlay != nullptr) && lOverlay->Open(InPage, InPlayer);
+    }
+
+    // =========================================================================
+    // Screenshots
+    // =========================================================================
+    ScreenshotInfo OnlineServices::LimitScreenshotInfo(const ScreenshotInfo& InInfo, const char* InWhat) const
+    {
+        ScreenshotInfo lInfo = InInfo;
+        const OnlineCapabilities lCapabilities = GetCapabilities();
+        const OnlineScreenshotRules::LimitReport lReport = OnlineScreenshotRules::Limit(lInfo, lCapabilities);
+
+        if (lReport.bLocationCut)
+        {
+            OPAAX_LOG(LogOnline, Warn, "{}: {} keeps {} bytes of a location: \"{}\" cut to \"{}\"", InWhat,
+                      ToString(GetBackend()), lCapabilities.MaxScreenshotLocationBytes, InInfo.Location.CStr(),
+                      lInfo.Location.CStr());
+        }
+        if (lReport.PlayersDropped > 0)
+        {
+            OPAAX_LOG(LogOnline, Warn, "{}: {} tags {} players on a shot: {} dropped", InWhat, ToString(GetBackend()),
+                      lCapabilities.MaxScreenshotPlayers, lReport.PlayersDropped);
+        }
+        return lInfo;
+    }
+
+    OnlineRequestId OnlineServices::AddScreenshot(const ScreenshotImage& InImage, const ScreenshotInfo& InInfo,
+                                                  FOnScreenshotAdded InDone)
+    {
+        const OnlineRequestId lRequest = Begin();
+        IOnlineScreenshots* lScreenshots = m_Backend->GetScreenshots();
+
+        if (const EOnlineResult lCheck = CheckFeature(lScreenshots); lCheck != EOnlineResult::Ok)
+        {
+            Fail(lRequest, InDone, lCheck);
+            return lRequest;
+        }
+        if (!InImage.IsValid())
+        {
+            OPAAX_LOG(LogOnline, Warn, "A screenshot of {}x{} with {} bytes is not an RGB image", InImage.Width,
+                      InImage.Height, InImage.RGB.size());
+            Fail(lRequest, InDone, EOnlineResult::Failed);
+            return lRequest;
+        }
+
+        lScreenshots->Add(InImage, LimitScreenshotInfo(InInfo, "A screenshot"), Relay(lRequest, Move(InDone)));
+        return lRequest;
+    }
+
+    OnlineRequestId OnlineServices::TagScreenshot(const OnlineScreenshotId& InId, const ScreenshotInfo& InInfo,
+                                                  FOnOnlineDone InDone)
+    {
+        const OnlineRequestId lRequest = Begin();
+        IOnlineScreenshots* lScreenshots = m_Backend->GetScreenshots();
+
+        if (const EOnlineResult lCheck = CheckFeature(lScreenshots); lCheck != EOnlineResult::Ok)
+        {
+            Fail(lRequest, InDone, lCheck);
+            return lRequest;
+        }
+        if (!InId.IsValid())
+        {
+            Fail(lRequest, InDone, EOnlineResult::NotFound);
+            return lRequest;
+        }
+
+        const OpaaxString lWhat = OpaaxString::Format("Screenshot {}", InId.Value.CStr());
+        lScreenshots->Tag(InId, LimitScreenshotInfo(InInfo, lWhat.CStr()), Relay(lRequest, Move(InDone)));
+        return lRequest;
+    }
+
+    bool OnlineServices::SetGameTakesScreenshots(const bool bInGameTakes)
+    {
+        m_bGameTakesScreenshots = bInGameTakes;
+
+        IOnlineScreenshots* lScreenshots = m_Backend->GetScreenshots();
+        return lScreenshots != nullptr && GetCapabilities().bScreenshotKey && lScreenshots->SetGameTakesScreenshots(bInGameTakes);
+    }
+
+    bool OnlineServices::IsGameTakingScreenshots() const
+    {
+        return m_bGameTakesScreenshots && m_Backend->GetScreenshots() != nullptr && GetCapabilities().bScreenshotKey;
+    }
+
+    bool OnlineServices::TriggerScreenshot()
+    {
+        IOnlineScreenshots* lScreenshots = m_Backend->GetScreenshots();
+        return lScreenshots != nullptr && lScreenshots->Trigger();
     }
 }
