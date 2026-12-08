@@ -34,20 +34,26 @@ namespace Opaax
         static_assert(SteamRules::FileResult(k_EResultNotLoggedOn) == EOnlineResult::NotSignedIn);
         static_assert(SteamRules::FileResult(k_EResultLimitExceeded) == EOnlineResult::QuotaExceeded);
         static_assert(SteamRules::FileResult(k_EResultDiskFull) == EOnlineResult::QuotaExceeded);
+        static_assert(SteamRules::MAX_SCREENSHOT_PLAYERS == k_nScreenshotMaxTaggedUsers);
+        static_assert(SteamRules::MAX_SCREENSHOT_LOCATION_BYTES == static_cast<Uint64>(k_cubUFSTagValueMax));
+        static_assert(SteamRules::ScreenshotResult(k_EResultOK) == EOnlineResult::Ok);
+        static_assert(SteamRules::ScreenshotResult(k_EResultFail) == EOnlineResult::Failed);
+        static_assert(SteamRules::ScreenshotResult(k_EResultIOFailure) == EOnlineResult::Failed);
+        static_assert(INVALID_SCREENSHOT_HANDLE == 0);
 
         // =====================================================================
         // SteamBackend — Steam once it started: the player, friends' names, leaderboards and the files
-        //   on their entries, the overlay. Every Steam callback and call result comes through Pump
-        //   (manual dispatch), on the main thread.
+        //   on their entries, the overlay, the screenshot library. Every Steam callback and call result
+        //   comes through Pump (manual dispatch), on the main thread.
         // =====================================================================
         class SteamBackend final : public IOnlineBackend, public IOnlineIdentity, public IOnlineLeaderboards, public IOnlineFiles,
-                                   public IOnlineOverlay
+                                   public IOnlineOverlay, public IOnlineScreenshots
         {
         public:
             SteamBackend(TUniquePtr<SteamLibrary> InSteam, ISteamUser* InUser, ISteamFriends* InFriends, ISteamUtils* InUtils,
-                         ISteamUserStats* InStats, ISteamRemoteStorage* InStorage)
+                         ISteamUserStats* InStats, ISteamRemoteStorage* InStorage, ISteamScreenshots* InScreenshots)
                 : m_Steam(Move(InSteam)), m_User(InUser), m_Friends(InFriends), m_Utils(InUtils), m_Stats(InStats),
-                  m_Storage(InStorage)
+                  m_Storage(InStorage), m_Screenshots(InScreenshots)
             {
                 m_Pipe = m_Steam->SteamAPI_GetHSteamPipe();
             }
@@ -74,6 +80,14 @@ namespace Opaax
                     lCapabilities.MaxDetails                 = SteamRules::MAX_DETAILS;
                     lCapabilities.MaxFileBytes               = GetMaxFileBytes();
                     lCapabilities.bLeaderboardFiles          = lCapabilities.MaxFileBytes > 0;
+                }
+
+                if (m_Screenshots != nullptr)
+                {
+                    lCapabilities.bScreenshots               = true;
+                    lCapabilities.bScreenshotKey             = true;
+                    lCapabilities.MaxScreenshotPlayers       = SteamRules::MAX_SCREENSHOT_PLAYERS;
+                    lCapabilities.MaxScreenshotLocationBytes = SteamRules::MAX_SCREENSHOT_LOCATION_BYTES;
                 }
                 return lCapabilities;
             }
@@ -106,6 +120,7 @@ namespace Opaax
                 m_NameWaits.clear();
                 m_CallWaits.clear();
                 m_FilesInFlight.clear();
+                m_ShotWaits.clear();
                 m_Steam->SteamAPI_Shutdown();
                 OPAAX_LOG(LogOnline, Info, "Steam shut down");
             }
@@ -114,6 +129,7 @@ namespace Opaax
             IOnlineLeaderboards* GetLeaderboards() override { return m_Stats != nullptr ? this : nullptr; }
             IOnlineFiles*        GetFiles() override        { return GetMaxFileBytes() > 0 ? this : nullptr; }
             IOnlineOverlay*      GetOverlay() override      { return this; }
+            IOnlineScreenshots*  GetScreenshots() override  { return m_Screenshots != nullptr ? this : nullptr; }
             //~End IOnlineBackend interface
 
             //~Begin IOnlineIdentity interface
@@ -469,6 +485,52 @@ namespace Opaax
             }
             //~End IOnlineOverlay interface
 
+            //~Begin IOnlineScreenshots interface
+            void Add(const ScreenshotImage& InImage, const ScreenshotInfo& InInfo, FOnScreenshotAdded InDone) override
+            {
+                // Steam copies the pixels: rows top to bottom, as the game reads them.
+                TDynArray<Uint8> lRGB = InImage.RGB;
+                const ScreenshotHandle lHandle = m_Steam->SteamAPI_ISteamScreenshots_WriteScreenshot(
+                    m_Screenshots, lRGB.data(), static_cast<uint32>(lRGB.size()), static_cast<int>(InImage.Width),
+                    static_cast<int>(InImage.Height));
+
+                if (lHandle == INVALID_SCREENSHOT_HANDLE)
+                {
+                    OPAAX_LOG(LogOnline, Warn, "Steam took no screenshot ({}x{}): its overlay may be off", InImage.Width,
+                              InImage.Height);
+                    InDone(EOnlineResult::Failed, {});
+                    return;
+                }
+
+                // Tagged once Steam says it is ready: tagging before is not promised to hold.
+                m_ShotWaits.push_back(ShotWait{ lHandle, InInfo, Move(InDone) });
+            }
+
+            bool SetGameTakesScreenshots(const bool bInGameTakes) override
+            {
+                m_Steam->SteamAPI_ISteamScreenshots_HookScreenshots(m_Screenshots, bInGameTakes);
+                OPAAX_LOG(LogOnline, Info, "Steam's screenshot key {}", bInGameTakes ? "asks the game" : "takes Steam's own shot");
+                return true;
+            }
+
+            bool Trigger() override
+            {
+                m_Steam->SteamAPI_ISteamScreenshots_TriggerScreenshot(m_Screenshots);
+                return true;
+            }
+
+            void Tag(const OnlineScreenshotId& InId, const ScreenshotInfo& InInfo, FOnOnlineDone InDone) override
+            {
+                const ScreenshotHandle lHandle = SteamRules::ParseScreenshotId(InId.Value);
+                if (lHandle == INVALID_SCREENSHOT_HANDLE)
+                {
+                    InDone(EOnlineResult::NotFound);
+                    return;
+                }
+                InDone(ApplyTags(lHandle, InInfo) ? EOnlineResult::Ok : EOnlineResult::Failed);
+            }
+            //~End IOnlineScreenshots interface
+
             /** The app Steam runs the game as. */
             Uint32 GetAppId() const { return m_Steam->SteamAPI_ISteamUtils_GetAppID(m_Utils); }
 
@@ -481,6 +543,72 @@ namespace Opaax
                 TDynArray<Uint64> Waiting;
                 FOnOnlineDone     Done;
             };
+
+            /** A shot the game wrote, waiting for Steam's ScreenshotReady_t to be tagged and answered. */
+            struct ShotWait
+            {
+                ScreenshotHandle   Handle = INVALID_SCREENSHOT_HANDLE;
+                ScreenshotInfo     Info;
+                FOnScreenshotAdded Done;
+            };
+
+            /** Sets InInfo's location and players on InHandle. False when Steam refused one. */
+            bool ApplyTags(const ScreenshotHandle InHandle, const ScreenshotInfo& InInfo)
+            {
+                bool bAll = true;
+                if (!InInfo.Location.IsEmpty()
+                    && !m_Steam->SteamAPI_ISteamScreenshots_SetLocation(m_Screenshots, InHandle, InInfo.Location.CStr()))
+                {
+                    OPAAX_LOG(LogOnline, Warn, "Steam refused the location \"{}\" of screenshot {} ({} bytes)",
+                              InInfo.Location.CStr(), InHandle, InInfo.Location.GetLength());
+                    bAll = false;
+                }
+
+                for (const OnlinePlayerId& lPlayer : InInfo.Players)
+                {
+                    const Uint64 lId = SteamRules::ParseId(lPlayer.Value);
+                    if (lId == 0 || !m_Steam->SteamAPI_ISteamScreenshots_TagUser(m_Screenshots, InHandle, lId))
+                    {
+                        OPAAX_LOG(LogOnline, Warn, "Steam did not tag player '{}' on screenshot {}", lPlayer.Value.CStr(), InHandle);
+                        bAll = false;
+                    }
+                }
+                return bAll;
+            }
+
+            void OnScreenshotReady(const ScreenshotReady_t& InReady)
+            {
+                const auto lFound = Algo::FindIf(m_ShotWaits, [&InReady](const ShotWait& InWait)
+                {
+                    return InWait.Handle == InReady.m_hLocal;
+                });
+
+                // Not one the game wrote: Steam took it itself (its key, its overlay). The game may tag it.
+                if (lFound == m_ShotWaits.end())
+                {
+                    if (SteamRules::ScreenshotResult(InReady.m_eResult) == EOnlineResult::Ok)
+                    {
+                        NotifyScreenshotTakenByStore(OnlineScreenshotId{ SteamRules::ScreenshotIdText(InReady.m_hLocal) });
+                    }
+                    return;
+                }
+
+                // Out of the list first: the answer may take another shot.
+                ShotWait lWait = Move(*lFound);
+                m_ShotWaits.erase(lFound);
+
+                const EOnlineResult lResult = SteamRules::ScreenshotResult(InReady.m_eResult);
+                if (lResult == EOnlineResult::Ok)
+                {
+                    ApplyTags(lWait.Handle, lWait.Info);
+                }
+                else
+                {
+                    OPAAX_LOG(LogOnline, Warn, "Steam did not keep screenshot {} (Steam result {})", lWait.Handle,
+                              static_cast<Int32>(InReady.m_eResult));
+                }
+                lWait.Done(lResult, OnlineScreenshotId{ SteamRules::ScreenshotIdText(lWait.Handle) });
+            }
 
             /** A Steam call waiting for its result; Finish reads it and answers. */
             struct CallWait
@@ -659,6 +787,18 @@ namespace Opaax
                         break;
                     }
 
+                    case ScreenshotRequested_t::k_iCallback:
+                    {
+                        NotifyScreenshotRequested();
+                        break;
+                    }
+
+                    case ScreenshotReady_t::k_iCallback:
+                    {
+                        OnScreenshotReady(*reinterpret_cast<const ScreenshotReady_t*>(InMessage.m_pubParam));
+                        break;
+                    }
+
                     case PersonaStateChange_t::k_iCallback:
                     {
                         const auto* lChange = reinterpret_cast<const PersonaStateChange_t*>(InMessage.m_pubParam);
@@ -701,6 +841,7 @@ namespace Opaax
             ISteamUtils*             m_Utils   = nullptr;
             ISteamUserStats*         m_Stats   = nullptr;
             ISteamRemoteStorage*     m_Storage = nullptr;
+            ISteamScreenshots*       m_Screenshots = nullptr;
             HSteamPipe               m_Pipe    = 0;
 
             bool                m_bRunning       = true;
@@ -710,6 +851,9 @@ namespace Opaax
 
             /** The cloud files being written, shared or attached. */
             TDynArray<OpaaxString> m_FilesInFlight;
+
+            /** The game's shots Steam is writing. */
+            TDynArray<ShotWait> m_ShotWaits;
         };
     }
 
@@ -767,7 +911,15 @@ namespace Opaax
             OPAAX_LOG(LogOnline, Warn, "Steam started without its remote storage interface: no files on leaderboard entries");
         }
 
-        TUniquePtr<SteamBackend> lBackend = MakeUnique<SteamBackend>(Move(lSteam), lUser, lFriends, lUtils, lStats, lStorage);
+        // Without its screenshots interface the game keeps its shots as files.
+        ISteamScreenshots* lScreenshots = lSteam->SteamAPI_SteamScreenshots_v003();
+        if (lScreenshots == nullptr)
+        {
+            OPAAX_LOG(LogOnline, Warn, "Steam started without its screenshots interface: no screenshot library");
+        }
+
+        TUniquePtr<SteamBackend> lBackend = MakeUnique<SteamBackend>(Move(lSteam), lUser, lFriends, lUtils, lStats, lStorage,
+                                                                     lScreenshots);
         const OnlinePlayer lPlayer = lBackend->GetLocalPlayer();
         OPAAX_LOG(LogOnline, Info, "Steam started: app {}, player {} ({}){}", lBackend->GetAppId(), lPlayer.Name.CStr(),
                   lPlayer.Id.Value.CStr(), lBackend->IsLoggedOn() ? "" : ", offline");
