@@ -46,5 +46,16 @@ namespace Opaax
 
         /** The refreshes of the screen each frame is shown for: 1 is vsync, 0 none. */
         virtual void SetSwapInterval(Uint32 InRefreshes) = 0;
+
+        /**
+         * The GL framebuffer the window's frames are drawn into, and what "the window" means wherever
+         * the backend would bind framebuffer 0: 0 when the context's own framebuffer is shown, another
+         * when the surface shows frames its own way (a DXGI swapchain on Windows). Known once the
+         * context was made current; the same for the surface's life.
+         */
+        virtual Uint32 GetFramebuffer() const = 0;
+
+        /** How the frames reach the screen now: "DXGI" (a swapchain of the surface's) or "SwapBuffers" (the context's). */
+        virtual const char* GetPresentPath() const = 0;
     };
 }

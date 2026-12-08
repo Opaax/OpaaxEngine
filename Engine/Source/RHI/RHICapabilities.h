@@ -49,5 +49,8 @@ namespace Opaax
         Uint32 MaxTextureUnits = 0;
 
         ERHIErrorChecks ErrorChecks = ERHIErrorChecks::None;
+
+        /** How the frames reach the screen, as of the last present: "DXGI" or "SwapBuffers" (IGLSurface::GetPresentPath). */
+        const char* Present = "SwapBuffers";
     };
 }

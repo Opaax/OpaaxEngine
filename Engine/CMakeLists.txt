@@ -133,7 +133,8 @@ target_link_libraries(OpaaxEngineLib
 
 if(WIN32)
     # Crash handler: minidumps and symbolized stacks. The command line split from its wide form.
-    target_link_libraries(OpaaxEngineLib PRIVATE dbghelp shell32)
+    # OpenGL frames shown through a DXGI swapchain (Platform/Windows/DxgiGLPresenter).
+    target_link_libraries(OpaaxEngineLib PRIVATE dbghelp shell32 d3d11 dxgi)
 endif()
 
 if(APPLE)

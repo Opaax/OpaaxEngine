@@ -90,7 +90,7 @@ namespace Opaax
 		m_Data.Height = static_cast<Uint32>(lHeight);
 
 		// The graphics context does make-current, glad loading and vsync, through the window's surface.
-		m_Surface = MakeUnique<GlfwGLSurface>(m_Window);
+		m_Surface = MakeUnique<GlfwGLSurface>(m_Window, lRenderer.bDxgiPresent);
 		m_Context = IGraphicsContext::Create(lBackend, *m_Surface);
 		OPAAX_CORE_ASSERT(m_Context)
 		if (!m_Context->Init())
@@ -99,6 +99,7 @@ namespace Opaax
 		}
 
 		// User pointer, so GLFW callbacks can reach WindowData.
+		m_Data.Surface = m_Surface.get();
 		glfwSetWindowUserPointer(m_Window, &m_Data);
 
 		RegisterGLFWCallbacks();
@@ -106,6 +107,13 @@ namespace Opaax
 
 	void GlfwWindow::RegisterGLFWCallbacks()
 	{
+		// ---- Framebuffer resize: the surface's swapchain follows, before anything draws at the new size.
+        glfwSetFramebufferSizeCallback(m_Window, [](GLFWwindow* InWindow, int /*InWidth*/, int /*InHeight*/)
+        {
+            WindowData& lData = *static_cast<WindowData*>(glfwGetWindowUserPointer(InWindow));
+            if (lData.Surface) { lData.Surface->OnFramebufferResized(); }
+        });
+
 		// ---- Window resize -------------------------------------------------------
         glfwSetWindowSizeCallback(m_Window, [](GLFWwindow* InWindow, int InWidth, int InHeight)
         {
@@ -306,6 +314,7 @@ namespace Opaax
 
 		glfwMakeContextCurrent(nullptr);
 		m_Context.reset();         // before its surface and its window
+		m_Data.Surface = nullptr;
 		m_Surface.reset();
 		glfwDestroyWindow(m_Window);
 		m_Window = nullptr;        // cannot be destroyed twice

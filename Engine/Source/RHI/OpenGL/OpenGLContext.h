@@ -31,6 +31,8 @@ namespace Opaax
         bool Init()                   override;
         void SwapBuffers()            override;
         void SetSwapInterval(Uint32 InRefreshes) override;
+        Uint32 GetWindowFramebuffer() const   override;
+        const char* GetPresentPath() const    override;
         //~End IGraphicsContext interface
 
         // =============================================================================

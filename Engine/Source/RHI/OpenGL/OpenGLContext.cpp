@@ -88,4 +88,14 @@ namespace Opaax
         m_Surface->SetSwapInterval(InRefreshes);
     }
 
+    Uint32 OpenGLContext::GetWindowFramebuffer() const
+    {
+        return m_Surface->GetFramebuffer();
+    }
+
+    const char* OpenGLContext::GetPresentPath() const
+    {
+        return m_Surface->GetPresentPath();
+    }
+
 } // namespace Opaax

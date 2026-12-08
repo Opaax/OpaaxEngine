@@ -31,6 +31,12 @@ namespace Opaax
         /** Interpolate fixed-step poses for display, so motion is smooth on fast screens. */
         bool bInterpolation = true;
 
+        /**
+         * Windows: shows the frames through a DXGI swapchain, as Direct3D games do, so screen captures
+         * and overlays see them in full screen. Off: the OpenGL driver shows them itself.
+         */
+        bool bDxgiPresent = true;
+
         LinearColor ClearColor{0.0f, 0.0f, 0.0f, 1.0f};
 
         /** How the project's colour textures are read at other sizes than their own. Fonts are not concerned. */
@@ -48,7 +54,8 @@ namespace Opaax
         Uint32 MaxQuadsPerBatch = 10000;
         Uint32 MaxTextureSlots  = 16;   // sampler array length in the sprite shader; 2 = white + one
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(RendererConfigData, Backend, bVSync, bInterpolation, ClearColor,
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(RendererConfigData, Backend, bVSync, bInterpolation, bDxgiPresent,
+                                                    ClearColor,
                                                     TextureFilter, Multisampling,
                                                     bFXAA, RenderScale, MaxQuadsPerBatch, MaxTextureSlots)
 
@@ -60,6 +67,14 @@ namespace Opaax
                              .SetTooltip("Smooth motion between fixed steps.\n"
                                          "Display only — gameplay always reads the raw pose.\n"
                                          "Subtle at 60Hz with vsync, pronounced above it."),
+                         OPAAX_PROP(bDxgiPresent)
+                             .SetFlags(EPropertyFlags::NeedRestart)
+                             .SetTooltip("Windows: shows the frames through a DXGI swapchain, as Direct3D games "
+                                         "do. Screen captures (Win+Shift+S) then see the current frame and "
+                                         "overlays (OBS) keep the cursor in borderless and full screen.\n"
+                                         "Off: the OpenGL driver shows them, and on NVIDIA a window that covers "
+                                         "the screen may skip the compositor. Falls back by itself when the "
+                                         "driver cannot share its frames with Direct3D 11."),
                          OPAAX_PROP(ClearColor),
                          OPAAX_PROP(TextureFilter)
                              .SetTooltip("How sprites and UI images are read when drawn at another size than "

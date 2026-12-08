@@ -8,8 +8,10 @@
 
 namespace Opaax
 {
-    OpenGLTextureTarget::OpenGLTextureTarget(const ITexture2D& InTexture, RHIDeviceLink InDevice)
+    OpenGLTextureTarget::OpenGLTextureTarget(const ITexture2D& InTexture, const Uint32 InWindowFramebuffer,
+                                             RHIDeviceLink InDevice)
         : m_Texture(&InTexture)
+        , m_WindowFramebuffer(InWindowFramebuffer)
         , m_Device(Move(InDevice))
     {
         glGenFramebuffers(1, &m_FBO);
@@ -22,7 +24,7 @@ namespace Opaax
                       InTexture.GetWidth(), InTexture.GetHeight());
         }
 
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, m_WindowFramebuffer);
     }
 
     OpenGLTextureTarget::~OpenGLTextureTarget()
@@ -42,7 +44,7 @@ namespace Opaax
 
     void OpenGLTextureTarget::Unbind()
     {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, m_WindowFramebuffer);
     }
 
     void OpenGLTextureTarget::Resize(const Uint32 InWidth, const Uint32 InHeight)

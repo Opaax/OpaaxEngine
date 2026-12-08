@@ -56,6 +56,12 @@ namespace Opaax
          * cap that divides the screen's rate), 0 no vsync. A driver may show them for one only.
          */
         virtual void SetSwapInterval(Uint32 InRefreshes) = 0;
+
+        /** The framebuffer the window's frames are drawn into (IGLSurface::GetFramebuffer): 0 or the surface's own. */
+        virtual Uint32 GetWindowFramebuffer() const = 0;
+
+        /** How the frames reach the screen now (IGLSurface::GetPresentPath): "DXGI" or "SwapBuffers". */
+        virtual const char* GetPresentPath() const = 0;
     };
 
 } // namespace Opaax

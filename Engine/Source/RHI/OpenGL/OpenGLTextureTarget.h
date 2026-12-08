@@ -19,8 +19,11 @@ namespace Opaax
         // CTOR - DTOR
         // =============================================================================
     public:
-        /** @param InDevice Its link to the device making it */
-        OpenGLTextureTarget(const ITexture2D& InTexture, RHIDeviceLink InDevice);
+        /**
+         * @param InWindowFramebuffer What Unbind binds: the window's framebuffer (IGLSurface::GetFramebuffer)
+         * @param InDevice            Its link to the device making it
+         */
+        OpenGLTextureTarget(const ITexture2D& InTexture, Uint32 InWindowFramebuffer, RHIDeviceLink InDevice);
         ~OpenGLTextureTarget() override;
 
         // =============================================================================
@@ -54,6 +57,7 @@ namespace Opaax
     private:
         const ITexture2D* m_Texture = nullptr;   // not owned
         Uint32            m_FBO     = 0;
+        Uint32            m_WindowFramebuffer = 0;
         RHIDeviceLink     m_Device;
     };
 }
