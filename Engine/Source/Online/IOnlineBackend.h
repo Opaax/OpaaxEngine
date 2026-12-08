@@ -16,6 +16,7 @@ namespace Opaax
     using FOnEntries           = TFunction<void(EOnlineResult, const TDynArray<LeaderboardEntry>&)>;
     using FOnFile              = TFunction<void(EOnlineResult, const TDynArray<Uint8>&)>;
     using FOnAchievements      = TFunction<void(EOnlineResult, const TDynArray<OnlineAchievement>&)>;
+    using FOnScreenshotAdded   = TFunction<void(EOnlineResult, const OnlineScreenshotId&)>;
 
     // =============================================================================
     // Feature interfaces — what a store can do, one interface per feature. A backend gives the ones
@@ -102,6 +103,31 @@ namespace Opaax
         virtual bool Open(EOverlayPage InPage, const OnlinePlayerId& InPlayer) = 0;
     };
 
+    /**
+     * The store's screenshot library. Its key and the shots it takes itself come through the backend's
+     * listener (ScreenshotRequested, ScreenshotTakenByStore).
+     */
+    class IOnlineScreenshots
+    {
+    public:
+        virtual ~IOnlineScreenshots() = default;
+
+        /** Adds InImage to the library, tagged with InInfo once the store has it. Ok with the shot's id. */
+        virtual void Add(const ScreenshotImage& InImage, const ScreenshotInfo& InInfo, FOnScreenshotAdded InDone) = 0;
+
+        /**
+         * True: the store's key asks the game (ScreenshotRequested). False: the store takes its own shot.
+         * @return False when the store has no key
+         */
+        virtual bool SetGameTakesScreenshots(bool bInGameTakes) = 0;
+
+        /** Takes a shot as the store's key does. False when the store cannot now. */
+        virtual bool Trigger() = 0;
+
+        /** Tags a shot the store took itself. */
+        virtual void Tag(const OnlineScreenshotId& InId, const ScreenshotInfo& InInfo, FOnOnlineDone InDone) = 0;
+    };
+
     // =============================================================================
     // OnlineBackendListener — what a backend tells its owner without being asked (OnlineServices sets it).
     //   An empty function hears nothing.
@@ -110,6 +136,12 @@ namespace Opaax
     {
         /** The overlay opened (true) or closed. */
         TFunction<void(bool)> OverlayChanged;
+
+        /** The store's screenshot key was pressed while the game takes the shots. */
+        TFunction<void()> ScreenshotRequested;
+
+        /** The store took a shot itself (its key, its overlay): the game may tag it. */
+        TFunction<void(const OnlineScreenshotId&)> ScreenshotTakenByStore;
     };
 
     // =============================================================================
@@ -135,6 +167,7 @@ namespace Opaax
         virtual IOnlineFiles*        GetFiles()        { return nullptr; }
         virtual IOnlineAchievements* GetAchievements() { return nullptr; }
         virtual IOnlineOverlay*      GetOverlay()      { return nullptr; }
+        virtual IOnlineScreenshots*  GetScreenshots()  { return nullptr; }
 
         /** Who hears the backend's events (OnlineServices). */
         void SetListener(OnlineBackendListener InListener) { m_Listener = Move(InListener); }
@@ -146,6 +179,24 @@ namespace Opaax
             if (m_Listener.OverlayChanged)
             {
                 m_Listener.OverlayChanged(bInActive);
+            }
+        }
+
+        /** Called by a backend when its screenshot key asks the game for a shot. */
+        void NotifyScreenshotRequested() const
+        {
+            if (m_Listener.ScreenshotRequested)
+            {
+                m_Listener.ScreenshotRequested();
+            }
+        }
+
+        /** Called by a backend when it took a shot itself. */
+        void NotifyScreenshotTakenByStore(const OnlineScreenshotId& InId) const
+        {
+            if (m_Listener.ScreenshotTakenByStore)
+            {
+                m_Listener.ScreenshotTakenByStore(InId);
             }
         }
 

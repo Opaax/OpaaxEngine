@@ -126,6 +126,7 @@ set(OPAAX_TEST_SOURCES
     Online/OnlineAutomationTests.cpp
     Online/OnlineBackendChoiceTests.cpp
     Online/OnlineLeaderboardRulesTests.cpp
+    Online/OnlineScreenshotsTests.cpp
     Online/OnlineServicesTests.cpp
     Online/OnlineSubsystemTests.cpp
     Online/SteamRulesTests.cpp

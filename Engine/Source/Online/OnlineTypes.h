@@ -249,6 +249,42 @@ namespace Opaax
     };
 
     // =============================================================================
+    // Screenshots
+    // =============================================================================
+
+    /** A shot in the store's screenshot library. Valid while the game runs only: never saved. */
+    struct OnlineScreenshotId
+    {
+        OpaaxString Value;
+
+        bool IsValid() const noexcept { return !Value.IsEmpty(); }
+        bool operator==(const OnlineScreenshotId& InOther) const { return Value == InOther.Value; }
+    };
+
+    /** A shot's pixels: RGB, 3 bytes a pixel, rows from top to bottom. A store wanting a file encodes it. */
+    struct ScreenshotImage
+    {
+        TDynArray<Uint8> RGB;
+        Uint32           Width  = 0;
+        Uint32           Height = 0;
+
+        bool IsValid() const noexcept
+        {
+            return Width > 0 && Height > 0 && RGB.size() == static_cast<Uint64>(Width) * Height * 3;
+        }
+    };
+
+    /** What a shot shows, tagged on it in the store's library. */
+    struct ScreenshotInfo
+    {
+        /** Where it was taken ("Boss arena"); empty: none. */
+        OpaaxString               Location;
+
+        /** The players in it. */
+        TDynArray<OnlinePlayerId> Players;
+    };
+
+    // =============================================================================
     // OnlineCapabilities — what the store behind the services can do. A game asks once and hides what
     //   it lacks, rather than learning it from Unsupported answers.
     // =============================================================================
@@ -272,6 +308,16 @@ namespace Opaax
 
         bool bAchievements = false;
         bool bOverlay      = false;
+
+        /** A screenshot library the game adds its shots to. */
+        bool bScreenshots = false;
+
+        /** The store has a screenshot key of its own, which the game can take over. */
+        bool bScreenshotKey = false;
+
+        /** The players and the location bytes a shot is tagged with at most. */
+        Uint32 MaxScreenshotPlayers       = 0;
+        Uint64 MaxScreenshotLocationBytes = 0;
     };
 }
 
