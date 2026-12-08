@@ -90,7 +90,7 @@ namespace Opaax
         virtual void Clear(const OpaaxString& InName, FOnOnlineDone InDone) = 0;
     };
 
-    /** The store's overlay. Its opening and closing come through IOnlineBackend::NotifyOverlayChanged. */
+    /** The store's overlay. Its opening and closing come through the backend's listener. */
     class IOnlineOverlay
     {
     public:
@@ -100,6 +100,16 @@ namespace Opaax
 
         /** Opens InPage (InPlayer for a profile). False when the store cannot show it now. */
         virtual bool Open(EOverlayPage InPage, const OnlinePlayerId& InPlayer) = 0;
+    };
+
+    // =============================================================================
+    // OnlineBackendListener — what a backend tells its owner without being asked (OnlineServices sets it).
+    //   An empty function hears nothing.
+    // =============================================================================
+    struct OnlineBackendListener
+    {
+        /** The overlay opened (true) or closed. */
+        TFunction<void(bool)> OverlayChanged;
     };
 
     // =============================================================================
@@ -126,20 +136,20 @@ namespace Opaax
         virtual IOnlineAchievements* GetAchievements() { return nullptr; }
         virtual IOnlineOverlay*      GetOverlay()      { return nullptr; }
 
-        /** Who hears the overlay open and close (OnlineServices). */
-        void SetOverlayListener(TFunction<void(bool)> InListener) { m_OverlayListener = Move(InListener); }
+        /** Who hears the backend's events (OnlineServices). */
+        void SetListener(OnlineBackendListener InListener) { m_Listener = Move(InListener); }
 
     protected:
         /** Called by a backend when its overlay opens (true) or closes. */
         void NotifyOverlayChanged(const bool bInActive) const
         {
-            if (m_OverlayListener)
+            if (m_Listener.OverlayChanged)
             {
-                m_OverlayListener(bInActive);
+                m_Listener.OverlayChanged(bInActive);
             }
         }
 
     private:
-        TFunction<void(bool)> m_OverlayListener;
+        OnlineBackendListener m_Listener;
     };
 }

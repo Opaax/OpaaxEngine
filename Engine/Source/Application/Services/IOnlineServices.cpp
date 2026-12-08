@@ -141,7 +141,8 @@ namespace Opaax
         }
         m_Reason = Move(InReason);
 
-        m_Backend->SetOverlayListener([this](const bool bInActive)
+        OnlineBackendListener lListener;
+        lListener.OverlayChanged = [this](const bool bInActive)
         {
             if (m_bOverlayActive == bInActive)
             {
@@ -151,7 +152,8 @@ namespace Opaax
             m_bOverlayActive = bInActive;
             OPAAX_LOG(LogOnline, Info, "Overlay {}", bInActive ? "opened" : "closed");
             m_OnOverlayChanged.Broadcast(bInActive);
-        });
+        };
+        m_Backend->SetListener(Move(lListener));
 
         OPAAX_LOG(LogOnline, Info, "Online: {} ({})", ToString(m_Backend->GetType()), m_Reason.CStr());
     }
