@@ -76,6 +76,10 @@ namespace Opaax
         // =============================================================================
     private:
         IGraphicsContext*   m_Surface = nullptr;
+
+        // The framebuffer the window's frames are drawn into: 0, or the surface's own (a DXGI swapchain's).
+        // What every target binds when drawing into it ends, and what BeginFrame binds.
+        Uint32 m_WindowFramebuffer = 0;
         OpenGLCommandBuffer m_CommandBuffer;
 
         // GPU timing: a ring of three GL_TIME_ELAPSED queries (the GPU trails the CPU by about a frame).
@@ -90,6 +94,7 @@ namespace Opaax
 
         double m_LastGpuMs = -1.0;      // -1 = nothing measured yet
 
+        // Its Present follows the surface's present path after each frame.
         // Its ErrorChecks says how wrong GL calls reach the log (OpenGLDebug): per call or per frame
         // in a dev build, not at all in a ship build.
         RHICapabilities m_Capabilities;

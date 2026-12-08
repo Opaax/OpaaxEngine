@@ -104,6 +104,7 @@ set(OPAAX_TEST_SOURCES
     Application/ProcessTests.cpp
     Application/Utf8PathTests.cpp
     Platform/CursorTypesTests.cpp
+    Platform/DxgiPresentRulesTests.cpp
 
     # Engine
     Engine/AutoRegistrationTests.cpp

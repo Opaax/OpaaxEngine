@@ -214,6 +214,45 @@ writes in `Platform/Glfw` (`GlfwGLSurface`), as Godot's display servers own thei
   so it does not call for Vulkan. What would is macOS dropping OpenGL; the RHI is the seam for it
   (`EBackend::Vulkan` is there, and falls back to OpenGL with a warning).
 
+### OpenGL frames shown through DXGI on Windows
+
+On Windows the OpenGL driver does not show the frames: a DXGI flip-model swapchain does, as in a
+Direct3D 11 game. With the driver's own `SwapBuffers`, NVIDIA sends a GL window that covers the
+screen (borderless or full screen) straight to the display, past the compositor: a screen capture
+(Win+Shift+S) then gets an old frame and an overlay (OBS) loses the cursor. Setting the NVIDIA
+control panel's "Vulkan/OpenGL present method" to "Prefer layered on DXGI Swapchain" cured both;
+players will not change it, so the engine does the same itself.
+
+`DxgiGLPresenter` (`Platform/Windows`) is the only D3D, DXGI and WGL code. When the window's
+context is first made current, `GlfwGLSurface` asks it for a Direct3D 11 device on the default
+adapter, a flip-discard swapchain on the window (two buffers, one frame of latency, Alt+Enter left
+to the engine), and a texture shared with GL through `WGL_NV_DX_interop2`. A frame then goes:
+
+1. The engine draws into a GL framebuffer of the presenter's: `IGLSurface::GetFramebuffer`, which
+   the GL backend binds wherever it bound framebuffer 0 (`BeginFrame`, the end of every target,
+   the backbuffer reads of captures and screenshots). ImGui draws into whatever is bound.
+2. `Present` locks the shared texture, copies the frame into it upside down (GL's rows go up,
+   Direct3D's down), unlocks it, copies it into the swapchain's buffer and calls `Present` with the
+   swap interval as its sync interval (`DxgiPresentRules`); with vsync off it tears when the screen
+   allows it (`DXGI_PRESENT_ALLOW_TEARING`), as the GL driver did. It then waits on the swapchain's
+   frame-latency object. Three buffers let a window covering the screen run at twice the refresh
+   (every other frame never shown); two hold it to the refresh in every mode.
+3. The window's framebuffer-size callback resizes the swapchain's buffers and the GL side; a
+   minimized window keeps them.
+
+Without the extension (AMD and Intel drivers may lack it), without Direct3D 11, or with
+`Renderer.config` `bDxgiPresent` off, the frames go through `SwapBuffers` as before; the log says
+which path is used (`GLSurface`, `GLPresent`). A failure while running (a lost device) logs an
+error and moves to `SwapBuffers` for good. Godot 4 does the same on Windows; ANGLE and Chrome draw
+GL through Direct3D for the same reason.
+
+- **For:** captures, overlays and the compositor see every frame in every window mode; flip model
+  keeps independent flip, so a full-screen window loses no latency; vsync off can still tear.
+- **Against:** two copies of the frame each present (well under a tenth of a millisecond at 1440p);
+  a second graphics API on Windows; the interop extension is NVIDIA's, so other drivers keep the old
+  path. ImGui's own platform windows (dragged out of the editor) still use `SwapBuffers`: they never
+  cover the screen.
+
 ### An editor of commands
 
 The editor is ImGui panels over an `EditorContext`. Actions are commands dispatched by tag, and

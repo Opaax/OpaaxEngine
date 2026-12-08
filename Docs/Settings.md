@@ -55,6 +55,7 @@ Everything changes at once, except the window's title (read when it opens).
 | `Window.Mode` `Fullscreen` | The screen itself, at its mode closest to `Width` x `Height`, at that mode's highest refresh rate. |
 | `Window.Width`, `Height` | The window's size; in fullscreen, the resolution asked. |
 | `bVSync` (`Renderer.config`) | Waits for the screen's refresh: no tearing. |
+| `bDxgiPresent` (`Renderer.config`) | Windows: frames shown through a DXGI swapchain, so screen captures and overlays see them in borderless and full screen. On by default; read at start. |
 | `Window.MaxFrameRate` | The most frames a second; 0 for no cap. |
 
 - **A game's window follows** the mode and size the moment they change, on the screen holding its

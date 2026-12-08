@@ -27,10 +27,12 @@ namespace Opaax
         // =============================================================================
     public:
         /**
-         * @param InAllocations Raised each time the framebuffer gets new storage (at creation and
-         *                      at each change of size). Outlives the framebuffer; may be null.
+         * @param InWindowFramebuffer What Unbind binds: the window's framebuffer (IGLSurface::GetFramebuffer)
+         * @param InAllocations       Raised each time the framebuffer gets new storage (at creation and
+         *                            at each change of size). Outlives the framebuffer; may be null.
          */
-        explicit OpenGLFramebuffer(const FramebufferSpec& InSpec, Uint64* InAllocations = nullptr);
+        explicit OpenGLFramebuffer(const FramebufferSpec& InSpec, Uint32 InWindowFramebuffer = 0,
+                                   Uint64* InAllocations = nullptr);
         ~OpenGLFramebuffer() override;
 
         // =============================================================================
@@ -75,6 +77,7 @@ namespace Opaax
         Uint32 m_MultisampleFBO   = 0;   // drawn into when m_Samples > 1; m_FBO then holds the resolve
         Uint32 m_MultisampleColor = 0;   // its colour renderbuffer
         Uint32 m_Samples      = 1;
+        Uint32 m_WindowFramebuffer = 0;  // the window's, bound again when drawing here ends
         Uint32 m_Width        = 1;
         Uint32 m_Height       = 1;
         bool   m_DepthStencil = false;

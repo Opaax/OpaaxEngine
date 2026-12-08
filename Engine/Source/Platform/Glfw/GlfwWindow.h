@@ -141,6 +141,9 @@ namespace Opaax
             bool bDecorated = true;
 
             EventCallbackFunc EventCallback;
+
+            // The window's surface, told when the framebuffer changes size.
+            GlfwGLSurface* Surface = nullptr;
         };
 
         WindowData  m_Data;

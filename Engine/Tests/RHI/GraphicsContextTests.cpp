@@ -23,6 +23,10 @@ namespace
         GLProcLoader GetProcLoader() const override { return nullptr; }
         void         SwapBuffers() override { ++Swaps; }
         void         SetSwapInterval(const Uint32 InRefreshes) override { Interval = InRefreshes; }
+        Uint32       GetFramebuffer() const override { return Framebuffer; }
+        const char*  GetPresentPath() const override { return Framebuffer != 0 ? "DXGI" : "SwapBuffers"; }
+
+        Uint32 Framebuffer = 0;
     };
 }
 
@@ -51,4 +55,17 @@ TEST_CASE("GraphicsContext: the OpenGL context swaps and sets the interval throu
     // A surface that cannot find GL functions: Init makes it current, then fails (logged) without a call to GL.
     CHECK_FALSE(lContext->Init());
     CHECK(lSurface.MadeCurrent == 1);
+}
+
+TEST_CASE("GraphicsContext: the window's framebuffer is the surface's: 0 for the context's own, else the one it shows")
+{
+    FakeGLSurface lSurface;
+    TUniquePtr<IGraphicsContext> lContext = IGraphicsContext::Create(EBackend::OpenGL, lSurface);
+    REQUIRE(lContext);
+    CHECK(lContext->GetWindowFramebuffer() == 0u);
+    CHECK(OpaaxStringView(lContext->GetPresentPath()) == "SwapBuffers");
+
+    lSurface.Framebuffer = 7;
+    CHECK(lContext->GetWindowFramebuffer() == 7u);
+    CHECK(OpaaxStringView(lContext->GetPresentPath()) == "DXGI");
 }

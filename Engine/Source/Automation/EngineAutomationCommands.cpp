@@ -1362,7 +1362,8 @@ namespace Opaax::EngineAutomation
             InCommands.Add("renderer.info",
                 "What the renderer is using now: {backend, vendor, gpu, version, shadingLanguage, maxSamples (the "
                 "most a multisampled target can have; 1: none), maxTextureSize, maxTextureUnits, errorChecks (how "
-                "wrong graphics calls reach the log: \"per call\", \"per frame\" or \"none\"), backbuffer {width, "
+                "wrong graphics calls reach the log: \"per call\", \"per frame\" or \"none\"), present (how frames reach "
+                "the screen: \"DXGI\", a swapchain on Windows, or \"SwapBuffers\", the GL driver's), backbuffer {width, "
                 "height}, targets {recreated (render targets that got new storage during the last frame: 0 in a steady "
                 "frame), allocatedTotal (since the start), kept (the lit path's, for every view size in use)}, sceneSettings {samples, "
                 "fxaa, renderScale} (what world views are asked for), views (each world view of the last frame: "
@@ -1412,6 +1413,7 @@ namespace Opaax::EngineAutomation
                         { "maxTextureSize",  lInfo.Device.MaxTextureSize },
                         { "maxTextureUnits", lInfo.Device.MaxTextureUnits },
                         { "errorChecks",     ToString(lInfo.Device.ErrorChecks) },
+                        { "present",         lInfo.Device.Present },
                         { "backbuffer",      nlohmann::json{ { "width",  lInfo.BackbufferWidth },
                                                              { "height", lInfo.BackbufferHeight } } },
                         { "targets",         nlohmann::json{ { "recreated",      lInfo.TargetsRecreated },

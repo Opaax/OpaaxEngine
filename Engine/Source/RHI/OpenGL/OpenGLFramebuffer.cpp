@@ -11,9 +11,11 @@ namespace Opaax
     // =============================================================================
     // CTOR - DTOR
     // =============================================================================
-    OpenGLFramebuffer::OpenGLFramebuffer(const FramebufferSpec& InSpec, Uint64* InAllocations)
+    OpenGLFramebuffer::OpenGLFramebuffer(const FramebufferSpec& InSpec, const Uint32 InWindowFramebuffer,
+                                         Uint64* InAllocations)
         : m_Width(InSpec.Width  ? InSpec.Width  : 1u)   // avoid a zero size
         , m_Height(InSpec.Height ? InSpec.Height : 1u)
+        , m_WindowFramebuffer(InWindowFramebuffer)
         , m_DepthStencil(InSpec.DepthStencil)
         , m_Format(InSpec.ColorFormat)
         , m_bLinearFilter(InSpec.bLinearFilter)
@@ -139,7 +141,7 @@ namespace Opaax
             }
         }
 
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, m_WindowFramebuffer);
     }
 
     void OpenGLFramebuffer::Bind()
@@ -166,7 +168,7 @@ namespace Opaax
         }
 
         m_bBound = false;
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, m_WindowFramebuffer);
     }
 
     bool ReadFramebufferPixels(const Uint32 InFBO, const Uint32 InWidth, const Uint32 InHeight, TDynArray<Uint8>& OutRGBA)
@@ -182,13 +184,17 @@ namespace Opaax
         const size_t     lRowBytes = static_cast<size_t>(InWidth) * 4;
         TDynArray<Uint8> lBottomUp(lRowBytes * InHeight);
 
+        // The read binding is given back: the window's framebuffer may not be 0 (IGLSurface::GetFramebuffer).
+        GLint lPreviousRead = 0;
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &lPreviousRead);
+
         glBindFramebuffer(GL_READ_FRAMEBUFFER, InFBO);
         glReadBuffer(GL_COLOR_ATTACHMENT0);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glReadPixels(0, 0, static_cast<GLsizei>(InWidth), static_cast<GLsizei>(InHeight), GL_RGBA, GL_UNSIGNED_BYTE,
                      lBottomUp.data());
         glPixelStorei(GL_PACK_ALIGNMENT, 4);
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(lPreviousRead));
 
         if (glGetError() != GL_NO_ERROR)
         {

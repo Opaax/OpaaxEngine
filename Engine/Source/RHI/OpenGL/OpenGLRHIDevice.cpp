@@ -32,6 +32,8 @@ namespace Opaax
     {
         m_Surface = &InSurface;
         // The surface's context is already current.
+        m_WindowFramebuffer    = InSurface.GetWindowFramebuffer();
+        m_Capabilities.Present = InSurface.GetPresentPath();
 
         glGenQueries(static_cast<GLsizei>(GPU_TIMER_COUNT), m_TimerQueries);
 
@@ -49,9 +51,9 @@ namespace Opaax
         }
 
         OPAAX_LOG(LogOpenGLRHIDevice, Info,
-                  "OpenGL RHI device initialized (GPU timing {}, errors checked: {}, up to {} samples)",
-                  m_bTimersReady ? "on" : "UNAVAILABLE", ToString(m_Capabilities.ErrorChecks),
-                  m_Capabilities.MaxSamples);
+                  "OpenGL RHI device initialized (GPU timing {}, errors checked: {}, up to {} samples, window "
+                  "framebuffer {})", m_bTimersReady ? "on" : "UNAVAILABLE", ToString(m_Capabilities.ErrorChecks),
+                  m_Capabilities.MaxSamples, m_WindowFramebuffer == 0 ? "the context's" : "the surface's");
     }
 
     void OpenGLRHIDevice::ReadCapabilities()
@@ -154,20 +156,23 @@ namespace Opaax
             return nullptr;
         }
 
-        return MakeUnique<OpenGLTextureTarget>(InTexture, m_Lifetime.MakeLink());
+        return MakeUnique<OpenGLTextureTarget>(InTexture, m_WindowFramebuffer, m_Lifetime.MakeLink());
     }
 
     TUniquePtr<IShader>        OpenGLRHIDevice::CreateShader(const ShaderDesc& InDesc)      { return MakeUnique<OpenGLShader>(InDesc); }
     TUniquePtr<IPipeline>      OpenGLRHIDevice::CreatePipeline(const PipelineDesc& InDesc)  { return MakeUnique<OpenGLPipeline>(InDesc); }
     TUniquePtr<IBindGroup>     OpenGLRHIDevice::CreateBindGroup(const BindGroupLayout& InLayout) { return MakeUnique<OpenGLBindGroup>(InLayout); }
-    TUniquePtr<IFramebuffer>   OpenGLRHIDevice::CreateFramebuffer(const FramebufferSpec& InSpec) { return MakeUnique<OpenGLFramebuffer>(InSpec, &m_FramebufferAllocations); }
+    TUniquePtr<IFramebuffer>   OpenGLRHIDevice::CreateFramebuffer(const FramebufferSpec& InSpec) { return MakeUnique<OpenGLFramebuffer>(InSpec, m_WindowFramebuffer, &m_FramebufferAllocations); }
 
     // =========================================================================
     // Frame
     // =========================================================================
-    // GL runs immediately: only the GPU timer needs a begin.
+    // GL runs immediately: only the GPU timer and the window's framebuffer need a begin.
     void OpenGLRHIDevice::BeginFrame()
     {
+        // What draws into the window (DefaultRenderTarget binds nothing) draws into the surface's framebuffer.
+        glBindFramebuffer(GL_FRAMEBUFFER, m_WindowFramebuffer);
+
         // Read results before issuing, so the reused slot got its chance.
         HarvestGpuTimings();
 
@@ -234,7 +239,13 @@ namespace Opaax
 
     void OpenGLRHIDevice::Present()
     {
-        if (m_Surface) { m_Surface->SwapBuffers(); }
+        if (m_Surface)
+        {
+            m_Surface->SwapBuffers();
+
+            // DXGI may have given up during this present (logged).
+            m_Capabilities.Present = m_Surface->GetPresentPath();
+        }
     }
 
     void OpenGLRHIDevice::SetViewport(Uint32 X, Uint32 Y, Uint32 Width, Uint32 Height)
@@ -263,12 +274,16 @@ namespace Opaax
         const size_t lRowBytes = static_cast<size_t>(InWidth) * 4;
         TDynArray<Uint8> lBottomUp(lRowBytes * InHeight);
 
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-        glReadBuffer(GL_BACK);
+        // The surface's framebuffer reads its one attachment; the context's own, its back buffer.
+        GLint lPreviousRead = 0;
+        glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &lPreviousRead);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, m_WindowFramebuffer);
+        glReadBuffer(m_WindowFramebuffer == 0 ? GL_BACK : GL_COLOR_ATTACHMENT0);
         glPixelStorei(GL_PACK_ALIGNMENT, 1);
         glReadPixels(0, 0, static_cast<GLsizei>(InWidth), static_cast<GLsizei>(InHeight), GL_RGBA, GL_UNSIGNED_BYTE,
                      lBottomUp.data());
         glPixelStorei(GL_PACK_ALIGNMENT, 4);
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(lPreviousRead));
 
         if (glGetError() != GL_NO_ERROR)
         {
