@@ -12,10 +12,32 @@
 #include "Engine/Config/Config_Engine.h"
 #include "Engine/Registries/EngineRegistries.h"
 #include "Input/InputManager.h"
+#include "Renderer/RendererManager.h"
 #include "World/WorldManager.h"
 
 namespace Opaax
 {
+    namespace
+    {
+        // =====================================================================
+        // EngineFrameReader — the engine's frame, through its renderer. Asked for the renderer at each
+        //   read: none (a run without a device) answers at once with no pixels.
+        // =====================================================================
+        class EngineFrameReader final : public IFrameReader
+        {
+        public:
+            void ReadFrame(CaptureSink InSink) override
+            {
+                if (RendererManager* const lRenderer = OpaaxApplication::GetAppService<IEngine>().GetRenderer())
+                {
+                    lRenderer->GetCapture().Request(Move(InSink));
+                    return;
+                }
+                IFrameReader::Null().ReadFrame(Move(InSink));
+            }
+        };
+    }
+
     GameInstanceManager::GameInstanceManager(EngineRegistries* InRegistries)
         : m_Registries(InRegistries)
     {
@@ -38,6 +60,7 @@ namespace Opaax
         m_Settings  = &OpaaxApplication::GetAppService<IUserSettings>();
         m_Online    = &OpaaxApplication::GetAppService<IOnlineServices>();
         m_Commands  = &OpaaxApplication::GetAppService<ICommandRegistry>();
+        m_Frames    = MakeUnique<EngineFrameReader>();
 
         m_GameInstanceClass = OpaaxStringID(OpaaxApplication::GetAppService<IProjectManager>().GameInstanceClass());
 
@@ -75,7 +98,7 @@ namespace Opaax
 
         m_GameInstance = GameInstance::Create(m_GameInstanceClass, m_Registries->ObjectClasses());
         m_GameInstance->Init(GameInstanceContext{*m_Worlds, *m_Resources, *m_Paths, *m_Events, *m_Input, *m_Config,
-                                                 *m_Jobs, *m_Saves, *m_Settings, *m_Online, *m_Commands});
+                                                 *m_Jobs, *m_Saves, *m_Settings, *m_Online, *m_Commands, *m_Frames});
         ++m_SessionsStarted;
 
         const Uint64 lCreated = m_GameInstance->Start(m_Registries->ObjectClasses());
