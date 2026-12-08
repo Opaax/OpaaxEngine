@@ -54,6 +54,8 @@ X11/Wayland/GL development packages listed in `.github/workflows/build.yml`.
   menu, when they are read, their file.
 - [Docs/Online.md](Docs/Online.md): the player's store (Steam): leaderboards, names, the overlay,
   playing offline, testing on a fake store, adding a store.
+- [Docs/Screenshots.md](Docs/Screenshots.md): the player's screenshots: the key, the store's library
+  or a PNG, what is in the shot, its tags, a photo mode.
 - [Docs/Tags.md](Docs/Tags.md): gameplay tags: registering them in code or in `Tags.config`, the
   editor's tag pickers, names from before tags.
 - [Docs/UI.md](Docs/UI.md): the game's UI: mounting screens, layers (`UI.Layers` in `Engine.config`,

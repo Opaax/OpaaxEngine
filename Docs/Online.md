@@ -1,7 +1,7 @@
 # Online services
 
 What a game gets from the player's store (Steam today, others later): the player and their friends'
-names, leaderboards, the store's overlay. One set of calls whatever the store, and whether there is
+names, leaderboards, the store's overlay, its screenshot library. One set of calls whatever the store, and whether there is
 one: a game started without a store, or on a store that lacks a feature, plays on and gets an answer
 that says so.
 
@@ -14,6 +14,7 @@ that says so.
 | A file on a leaderboard entry (a ghost, a replay, a level, a picture) | Yes, except the `epic` profile | Yes, with the Steam Cloud ([below](#steam)) |
 | Achievements | Yes | Not yet: `Unsupported` |
 | The overlay, and its opening and closing | Yes (`online.overlay`) | Yes (Shift+Tab) |
+| A screenshot library, tagged with a location and players; the store's key taken over ([Screenshots.md](Screenshots.md)) | `full` and `steam` (`online.screenshot.key`) | Yes (F12) |
 
 `GetCapabilities()` says what the store behind the services can do, so a game hides a button rather
 than learning it from an answer:
@@ -25,6 +26,8 @@ than learning it from an answer:
 | `bFriendsRange` | The store gives the friends range itself; otherwise the services build it from the friends list |
 | `bLeaderboardFiles`, `MaxFileBytes` | A file can go on an entry, of this size at most. On Steam, off when the app or the player has the Steam Cloud off |
 | `MaxDetails` | Detail numbers kept with a score (Steam: 64); more are cut, with a warning |
+| `bScreenshots`, `bScreenshotKey` | A screenshot library; a screenshot key of the store's own, which the game can take over |
+| `MaxScreenshotPlayers`, `MaxScreenshotLocationBytes` | The players and the location's bytes a shot is tagged with (Steam: 32 and 255); more are cut, the location on a UTF-8 character, with a warning |
 
 ## The game's leaderboards
 
@@ -192,6 +195,16 @@ Auto-Cloud path is needed: the engine writes through the API.
 - A new best score drops the file of the entry it replaces: an entry never shows a file of another
   score.
 
+**Screenshots** go to the player's Steam library through `ISteamScreenshots`
+([Steam's page](https://partner.steamgames.com/doc/features/screenshots)). The game takes Steam's key
+over (`HookScreenshots`): F12 asks the game, which writes the shot itself (`WriteScreenshot`, RGB, no
+dev console) and tags it once Steam says it is ready (`ScreenshotReady_t`), as Steam advises. Not
+taken over (`bHookStoreKey` false in `Screenshots.config`), Steam takes its own shot, with its
+overlay, and the game tags it as it comes in. A shot's handle lasts for the run only. Steam keeps
+shots only while its overlay runs: on Linux and the Steam Deck that is only when Steam starts the
+game, and otherwise the write fails and the shot is kept as a PNG. Steam's Screenshot Uploader opens
+when the game quits, unless the player turned it off.
+
 **Checking it** needs a Steam client signed in. CI never builds Steam, so a change to `Online/Steam`
 is checked on a machine with the SDK and Steam running:
 
@@ -203,7 +216,9 @@ TestWorld --online steam --exec Scratch/steam_leaderboard.json
 with `online.leaderboard.upload` and `online.leaderboard.entries` requests on a board of TestWorld's
 `Online.config`. For files: an upload with a `file` and a better score than the entry's, the entry's
 `file` from `online.leaderboard.entries`, then `online.file.get` on it, from the same account and
-from another one. On Linux the overlay works only when Steam starts the game.
+from another one. For screenshots: F12 once in `TestWorld --online steam`, then once more with
+`bHookStoreKey` false; the log says what Steam did with each shot. On Linux the overlay works only when
+Steam starts the game.
 
 ## Testing without a store
 
@@ -214,20 +229,23 @@ store's limits without it:
 | Profile | Like | Differs |
 |---|---|---|
 | `full` | Every feature | |
-| `steam` | Steam | As `full` today: Steam's limits as the fake store keeps them (64 details, files of 1 MB; on Steam the size is the app's Cloud quota) |
-| `epic` | Epic Online Services | No files, no detail numbers, no boards made at run time, no friends range |
-| `gog` | GOG Galaxy | No friends range (the services build it from the friends list) |
+| `steam` | Steam | As `full` today: Steam's limits as the fake store keeps them (64 details, files of 1 MB; on Steam the size is the app's Cloud quota; a screenshot library and key, 32 players and 255 location bytes a shot) |
+| `epic` | Epic Online Services | No files, no detail numbers, no boards made at run time, no friends range, no screenshot library |
+| `gog` | GOG Galaxy | No friends range (the services build it from the friends list), no screenshot library |
 
 Feature tests run on it (`--online fake`, never a real store). The automation adds players and scores
 (`online.fake.player`), switches the profile while the game runs (`online.use`) and opens the overlay
-(`online.overlay`); `TestWorld/Tests/Online.json` plays a results screen against it. A unit test makes
+(`online.overlay`), lists the screenshot library and presses its key (`online.screenshots`,
+`online.screenshot.key`); `TestWorld/Tests/Online.json` plays a results screen against it. A unit test makes
 an `OnlineServices` over a `FakeOnlineBackend` and pumps it.
 
 ## Adding a store
 
 Each store is a backend behind `IOnlineBackend`, which gives the feature interfaces its store has
-(`IOnlineIdentity`, `IOnlineLeaderboards`, `IOnlineFiles`, `IOnlineAchievements`, `IOnlineOverlay`) and
-null for the others. The services do the rest: answers at the next pump, the board handles, names,
+(`IOnlineIdentity`, `IOnlineLeaderboards`, `IOnlineFiles`, `IOnlineAchievements`, `IOnlineOverlay`,
+`IOnlineScreenshots`) and null for the others; what it tells unasked (the overlay, its screenshot key, a
+shot it took itself) goes through `NotifyOverlayChanged`, `NotifyScreenshotRequested` and
+`NotifyScreenshotTakenByStore`. The services do the rest: answers at the next pump, the board handles, names,
 the friends range from the friends list, uploading then attaching a file.
 
 1. A value in `EOnlineBackend`, its `ToString` and its `OPAAX_ENUM_VALUES`.

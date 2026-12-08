@@ -238,6 +238,22 @@ the game would show.
 - **Another store:** a backend in `Online/<Store>/` behind `IOnlineBackend`, its SDK declared with
   `opaax_add_online_sdk` and its case in `OnlineBackendFactory.cpp` ([Online.md](Online.md#adding-a-store)).
 
+### Screenshots
+
+`Configs/Screenshots.config` (`Config_Screenshots`) says how the player takes screenshots
+([Screenshots.md](Screenshots.md)):
+
+| Value | Default | Does |
+|---|---|---|
+| `Key` | `F12` | The game's key. Off while the store has a key of its own (Steam's F12), so one press takes one shot. `None`: no key |
+| `bHookStoreKey` | `true` | The store's key asks the game: its shots have no dev console and follow a photo mode. Off: the store takes its own, with its overlay. Read when the game starts |
+| `LocalCopy` | `WithoutLibrary` | When a PNG is written in the player's folder: when no store library keeps the shot (no store, a store without one, the store failed), `Always`, or `Never` |
+| `Folder` | `Screenshots` | Where the PNGs go, under the player's folder unless absolute |
+
+From code, `ScreenshotSubsystem` (`GetGameSubsystem<ScreenshotSubsystem>()`): `TakeScreenshot` for a
+photo button, `SetDefaultContent(WorldOnly)` while a photo mode is open, `SetLocation` or
+`OnScreenshotInfo` for the shot's tags.
+
 ## The renderer
 
 A level is framed by a **Camera** entity: its world position and `OrthoSize` (half the visible
