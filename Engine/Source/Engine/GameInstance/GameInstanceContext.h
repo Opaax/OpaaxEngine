@@ -5,6 +5,7 @@
 #include "Application/Services/IOnlineServices.h"
 #include "Application/Services/ISaveStorage.h"
 #include "Application/Services/IUserSettings.h"
+#include "Renderer/Capture/IFrameReader.h"
 
 namespace Opaax
 {
@@ -67,5 +68,8 @@ namespace Opaax
          * command is gone with it. The null one keeps nothing.
          */
         ICommandRegistry& Commands = ICommandRegistry::Null();
+
+        /** The frame being drawn, read once it is drawn (a screenshot). The null one answers with no pixels. */
+        IFrameReader& Frames = IFrameReader::Null();
     };
 }

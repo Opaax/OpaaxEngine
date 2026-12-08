@@ -122,6 +122,9 @@ namespace Opaax
         IOnlineServices*        m_Online    = nullptr;
         ICommandRegistry*       m_Commands  = nullptr;
 
+        // Reads the frame through the engine's renderer, asked when a game reads one.
+        TUniquePtr<IFrameReader> m_Frames;
+
         // Number of games started. See GetSessionsStarted.
         Uint64 m_SessionsStarted = 0;
     };
