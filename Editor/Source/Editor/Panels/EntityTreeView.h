@@ -80,6 +80,22 @@ namespace Opaax::Editor
         bool TakePrefabDrop(EntityTreePrefabDrop& OutDrop);
 
         // =============================================================================
+        // Rename
+        // =============================================================================
+    public:
+        /**
+         * Shows a text field on InEntity's row, filled with InName and focused. Enter or a click away
+         * commits it, Escape cancels it.
+         */
+        void BeginRename(EntityID InEntity, const OpaaxString& InName);
+
+        /** True while a row shows its text field. */
+        bool IsRenaming() const noexcept { return m_bRenaming; }
+
+        /** The name committed this pass, if any (unchanged text included). Cleared. */
+        bool TakeRename(EntityID& OutEntity, OpaaxString& OutName);
+
+        // =============================================================================
         // Members
         // =============================================================================
     private:
@@ -100,5 +116,19 @@ namespace Opaax::Editor
 
         EntityTreePrefabDrop m_PrefabDrop;
         bool                 m_bHasPrefabDrop = false;
+
+        /** The text field drawn on the renamed row, then its result. */
+        void DrawRenameField();
+
+        EntityID             m_RenameEntity{};
+        char                 m_RenameBuffer[256] = {};
+        bool                 m_bRenaming       = false;
+        bool                 m_bRenameFocus    = false;   // focus the field on its first frame
+        bool                 m_bRenameActive   = false;   // the field has had the keyboard
+        Uint32               m_RenameFrames    = 0;       // frames drawn without ever getting it
+
+        EntityID             m_RenamedEntity{};
+        OpaaxString          m_RenamedName;
+        bool                 m_bHasRename = false;
     };
 }

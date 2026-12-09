@@ -11,6 +11,8 @@
 #include "World/Entity/EntityMeta.h"
 #include "World/World.h"
 
+#include "Core/String/CString.h"
+
 #include <imgui.h>
 
 using namespace Opaax;
@@ -66,7 +68,9 @@ namespace Opaax::Editor
         const bool lLinked = lMarker != nullptr && lMarker->IsLinked();
         if (lLinked) { ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.75f, 1.f, 1.f)); }
 
-        const bool lOpen = ImGui::TreeNodeEx("node", lFlags, "%s", lMeta->Name.CStr());
+        // A row being renamed keeps its arrow and indent; the text field takes the label's place.
+        const bool bRenaming = m_bRenaming && m_RenameEntity == InEntity;
+        const bool lOpen     = ImGui::TreeNodeEx("node", lFlags, "%s", bRenaming ? "" : lMeta->Name.CStr());
 
         if (lLinked)
         {
@@ -131,6 +135,8 @@ namespace Opaax::Editor
 
         InContextMenu(lEntity);
 
+        if (bRenaming) { DrawRenameField(); }
+
         if (lOpen && lHasChildren)
         {
             for (const EntityID lChild : *lChildren)
@@ -181,6 +187,66 @@ namespace Opaax::Editor
         OutDrop    = m_Drop;
         m_Drop     = EntityTreeDrop{};
         m_bHasDrop = false;
+        return true;
+    }
+
+    void EntityTreeView::BeginRename(const EntityID InEntity, const OpaaxString& InName)
+    {
+        m_RenameEntity  = InEntity;
+        m_bRenaming     = true;
+        m_bRenameFocus  = true;
+        m_bRenameActive = false;
+        m_RenameFrames  = 0;
+        CString::Format(m_RenameBuffer, "{}", InName);
+    }
+
+    void EntityTreeView::DrawRenameField()
+    {
+        ImGui::SameLine();
+        if (m_bRenameFocus)
+        {
+            ImGui::SetKeyboardFocusHere();
+            m_bRenameFocus = false;
+        }
+
+        ImGui::SetNextItemWidth(-1.f);
+        const bool bEnter = ImGui::InputText("##rename", m_RenameBuffer, sizeof(m_RenameBuffer),
+                                             ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+
+        const bool bActive = ImGui::IsItemActive();
+        m_bRenameActive    = m_bRenameActive || bActive;
+
+        bool bCommit = bEnter;
+        bool bCancel = false;
+
+        if (!bEnter && m_bRenameActive && !bActive)
+        {
+            // Left the field: Escape cancels, a click away commits (as in a file explorer).
+            if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) { bCancel = true; }
+            else                                             { bCommit = true; }
+        }
+        else if (!m_bRenameActive && ++m_RenameFrames > 2)
+        {
+            bCancel = true;   // the field never got the keyboard (the window lost focus first)
+        }
+
+        if (bCommit)
+        {
+            m_RenamedEntity = m_RenameEntity;
+            m_RenamedName   = OpaaxStringView(m_RenameBuffer).Trim().ToString();
+            m_bHasRename    = true;
+        }
+
+        if (bCommit || bCancel) { m_bRenaming = false; }
+    }
+
+    bool EntityTreeView::TakeRename(EntityID& OutEntity, OpaaxString& OutName)
+    {
+        if (!m_bHasRename) { return false; }
+
+        OutEntity    = m_RenamedEntity;
+        OutName      = Move(m_RenamedName);
+        m_bHasRename = false;
         return true;
     }
 

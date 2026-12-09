@@ -157,6 +157,13 @@ namespace Opaax::Editor
             ImGui::TextDisabled("World is empty.");
         }
 
+        // F2 renames the selected entity in its row (one at a time). Not while a text field has the keys.
+        if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !ImGui::GetIO().WantTextInput
+            && ImGui::IsKeyPressed(ImGuiKey_F2, false))
+        {
+            BeginRenameSelected(*lWorld);
+        }
+
         const MapId lFocusedMap = m_Context.MapDocument.GetMapId();
 
         for (const MapGroup& lGroup : lGroups)
@@ -208,6 +215,14 @@ namespace Opaax::Editor
 
         // After the walk: queued actions may destroy the entities the rows just drew.
         RunPendingAction();
+
+        // A name typed in a row: one undo step. A taken name gets the next free one (and a warning).
+        EntityID    lRenamed = ENTITY_NONE;
+        OpaaxString lNewName;
+        if (m_Tree.TakeRename(lRenamed, lNewName) && lWorld->IsValid(lRenamed))
+        {
+            EntityOps::Rename(m_Context, Entity{ lRenamed, lWorld }, lNewName);
+        }
 
         // Then the stored drop: one command, one undo step.
         EntityTreeDrop lDrop;
@@ -332,6 +347,10 @@ namespace Opaax::Editor
             m_Pending = PendingMapAction{EMapAction::Paste, InEntity.Get<EntityMeta>().OwnerMap, {}};
         }
         if (ImGui::MenuItem("Duplicate", "Ctrl+D")) { m_Pending = PendingMapAction{EMapAction::Duplicate, MapId{}, {}}; }
+        if (ImGui::MenuItem("Rename", "F2", false, m_Context.Selection.Count() == 1))
+        {
+            m_Tree.BeginRename(InEntity.GetHandle(), InEntity.Get<EntityMeta>().Name);
+        }
 
         ImGui::Separator();
 
@@ -392,6 +411,20 @@ namespace Opaax::Editor
         }
 
         ImGui::EndPopup();
+    }
+
+    void HierarchyPanel::BeginRenameSelected(World& InWorld)
+    {
+        if (m_Context.Selection.Count() != 1)
+        {
+            OPAAX_LOG(LogHierarchyPanel, Info, "Rename: select one entity ({} selected)", m_Context.Selection.Count());
+            return;
+        }
+
+        const Entity lEntity{ m_Context.Selection.Ids().front(), &InWorld };
+        if (!lEntity.IsValid()) { return; }
+
+        m_Tree.BeginRename(lEntity.GetHandle(), lEntity.Get<EntityMeta>().Name);
     }
 
     void HierarchyPanel::RunPendingAction()

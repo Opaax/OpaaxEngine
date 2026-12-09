@@ -9,6 +9,7 @@
 namespace Opaax
 {
     class Entity;
+    class World;
 
     OPAAX_LOG_CATEGORY(HierarchyPanel);
 }
@@ -96,6 +97,9 @@ namespace Opaax::Editor
          * (like the Delete key and the Edit menu). Queued like every action here.
          */
         void DrawEntityContextMenu(Entity InEntity);
+
+        /** Opens the text field on the selected entity's row; with no or several selected, says so. */
+        void BeginRenameSelected(World& InWorld);
 
         /**
          * Runs what the context menu queued, after the draw pass (the draw reads the world; these write it).
