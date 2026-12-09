@@ -19,8 +19,15 @@
 #   Engine/Assets/                    engine content
 #
 # The game's tests are declared after it: opaax_add_game_tests, opaax_add_game_feature_tests.
+#
+# With tests on, CTest also runs <Name>.AssetPaths: no asset path written in the game's code
+# (CMake/CheckAssetPaths.cmake). ASSET_PATHS_ALLOWED lists the folders it skips, relative to the
+# game's folder (test fixtures):
+#
+#   opaax_add_game(TestWorld ASSET_PATHS_ALLOWED Source/TestWorld/Probes)
 # =============================================================================
 function(opaax_add_game InName)
+    cmake_parse_arguments(PARSE_ARGV 1 lArg "" "" "ASSET_PATHS_ALLOWED")
     set(lRoot "${CMAKE_CURRENT_SOURCE_DIR}")
 
     if(NOT EXISTS "${lRoot}/${InName}.opaaxproj")
@@ -87,6 +94,16 @@ function(opaax_add_game InName)
         target_include_directories(${InName}Editor PRIVATE "${lRoot}/Editor/Source/${InName}Editor")
         set_target_properties(${InName}Editor PROPERTIES
             VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${InName}Editor>")
+    endif()
+
+    # --- Asset paths in code -----------------------------------------------------------------------
+    if(OPAAX_BUILD_TESTS)
+        # Comma-separated: a semicolon would split the command.
+        string(REPLACE ";" "," lAllowed "${lArg_ASSET_PATHS_ALLOWED}")
+        add_test(NAME ${InName}.AssetPaths
+                 COMMAND ${CMAKE_COMMAND} "-DOPAAX_ROOT=${lRoot}" "-DOPAAX_SCAN_DIRS=Source,Editor/Source"
+                         "-DOPAAX_ALLOWED=${lAllowed}"
+                         -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CheckAssetPaths.cmake")
     endif()
 endfunction()
 

@@ -110,7 +110,7 @@ namespace Opaax
 
         // The host reads the shader file; ShaderSource only parses and compiles the text.
         const OpaaxString lShaderPath =
-            OpaaxApplication::GetAppService<IPaths>().EngineToAbsolute("Assets/Shaders/Sprite.glsl");
+            OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/Sprite.glsl");
 
         const OpaaxString lShaderSrc = FileIO::ReadAllText(lShaderPath);
         if (lShaderSrc.IsEmpty())
@@ -120,24 +120,24 @@ namespace Opaax
 
         // The HDR composite of worlds with an Environment. Without it they are drawn directly (logged).
         const OpaaxString lTonemapPath =
-            OpaaxApplication::GetAppService<IPaths>().EngineToAbsolute("Assets/Shaders/Tonemap.glsl");
+            OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/Tonemap.glsl");
         const OpaaxString lTonemapSrc = FileIO::ReadAllText(lTonemapPath);
 
         // The shadow map, ambient occlusion and bloom passes. Without them, there are none (logged).
         const OpaaxString lShadowPath =
-            OpaaxApplication::GetAppService<IPaths>().EngineToAbsolute("Assets/Shaders/Shadow2D.glsl");
+            OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/Shadow2D.glsl");
         const OpaaxString lShadowSrc = FileIO::ReadAllText(lShadowPath);
 
         const OpaaxString lOcclusionPath =
-            OpaaxApplication::GetAppService<IPaths>().EngineToAbsolute("Assets/Shaders/AmbientOcclusion2D.glsl");
+            OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/AmbientOcclusion2D.glsl");
         const OpaaxString lOcclusionSrc = FileIO::ReadAllText(lOcclusionPath);
 
         const OpaaxString lBloomPath =
-            OpaaxApplication::GetAppService<IPaths>().EngineToAbsolute("Assets/Shaders/Bloom2D.glsl");
+            OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/Bloom2D.glsl");
         const OpaaxString lBloomSrc = FileIO::ReadAllText(lBloomPath);
 
         const OpaaxString lFXAAPath =
-            OpaaxApplication::GetAppService<IPaths>().EngineToAbsolute("Assets/Shaders/FXAA.glsl");
+            OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/FXAA.glsl");
         const OpaaxString lFXAASrc = FileIO::ReadAllText(lFXAAPath);
 
         RenderSystemDesc lDesc;
