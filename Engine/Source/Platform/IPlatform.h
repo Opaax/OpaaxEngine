@@ -51,6 +51,13 @@ namespace Opaax
          */
         virtual OpaaxString GetUserDataDirectory() const = 0;
 
+        /**
+         * Moves a file or a folder to the OS's trash (the Recycle Bin on Windows), where the user can
+         * restore it.
+         * @return False when it is still where it was (no trash, a locked file, another drive's trash)
+         */
+        virtual bool MoveToTrash(const OpaaxString& InAbsPath) const = 0;
+
         //----- null object ----------------------------------------------------
         static IPlatform& Null();
 
@@ -70,4 +77,11 @@ namespace Opaax
      * @return Empty when InHome is empty and no XDG folder applies
      */
     OpaaxString ResolvePosixUserDataDirectory(const OpaaxString& InXdgDataHome, const OpaaxString& InHome, bool bInMacOS);
+
+    /**
+     * The .trashinfo file of a freedesktop trash (Linux): where InAbsPath was, URL-escaped, and when it
+     * was trashed (local time). Pure, so it is tested on every platform.
+     */
+    OpaaxString FreedesktopTrashInfo(const OpaaxString& InAbsPath, Int32 InYear, Int32 InMonth, Int32 InDay,
+                                     Int32 InHour, Int32 InMinute, Int32 InSecond);
 }

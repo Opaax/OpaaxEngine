@@ -33,6 +33,7 @@ namespace
         OpaaxString GetPlatformName()     const override { return OpaaxString("Stub"); }
         const IFileSystem& GetFileSystem() const override { return IFileSystem::Null(); }  // unused here
         OpaaxString GetUserDataDirectory() const override { return m_UserData; }
+        bool        MoveToTrash(const OpaaxString&) const override { return false; }
     private:
         OpaaxString m_Exe;
         OpaaxString m_UserData;
@@ -221,6 +222,16 @@ TEST_CASE("ResolvePosixUserDataDirectory: XDG first on Linux, Application Suppor
     CHECK(ResolvePosixUserDataDirectory(OpaaxString("/data/xdg"), OpaaxString("/Users/zoe"), true)
           == "/Users/zoe/Library/Application Support");
     CHECK(ResolvePosixUserDataDirectory(OpaaxString(), OpaaxString(), false).IsEmpty());
+}
+
+TEST_CASE("FreedesktopTrashInfo: the original path, URL-escaped, and the time it was trashed")
+{
+    CHECK(FreedesktopTrashInfo(OpaaxString("/home/zoe/Game/Assets/My Hud.opaaxui"), 2026, 12, 8, 9, 5, 3)
+          == "[Trash Info]\nPath=/home/zoe/Game/Assets/My%20Hud.opaaxui\nDeletionDate=2026-12-08T09:05:03\n");
+
+    // Every byte of a UTF-8 character is escaped.
+    CHECK(FreedesktopTrashInfo(OpaaxString("/a/\xC3\xA9.png"), 2026, 1, 2, 3, 4, 5)
+          == "[Trash Info]\nPath=/a/%C3%A9.png\nDeletionDate=2026-01-02T03:04:05\n");
 }
 
 TEST_CASE("NativePlatform: the OS gives an absolute user data folder")

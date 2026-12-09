@@ -22,6 +22,7 @@ namespace Opaax
             // A null platform does not touch the disk.
             const IFileSystem&  GetFileSystem()         const override { return IFileSystem::Null(); }
             OpaaxString         GetUserDataDirectory()  const override { return OpaaxString(); }
+            bool                MoveToTrash(const OpaaxString&) const override { return false; }
         };
     }
 
@@ -40,6 +41,35 @@ namespace Opaax
         }
 
         return InHome.IsEmpty() ? OpaaxString() : PathString::Join(InHome, ".local/share");
+    }
+
+    OpaaxString FreedesktopTrashInfo(const OpaaxString& InAbsPath, const Int32 InYear, const Int32 InMonth,
+                                     const Int32 InDay, const Int32 InHour, const Int32 InMinute, const Int32 InSecond)
+    {
+        // The path is URL-escaped (RFC 2396): every byte but the unreserved ones and '/' as %XX.
+        constexpr const char* k_Hex = "0123456789ABCDEF";
+
+        OpaaxString lEscaped;
+        for (Uint32 lIndex = 0; lIndex < InAbsPath.GetLength(); ++lIndex)
+        {
+            const char lChar = InAbsPath[lIndex];
+            const bool bKept = (lChar >= 'a' && lChar <= 'z') || (lChar >= 'A' && lChar <= 'Z')
+                            || (lChar >= '0' && lChar <= '9') || lChar == '-' || lChar == '_' || lChar == '.'
+                            || lChar == '~' || lChar == '/';
+            if (bKept)
+            {
+                lEscaped += lChar;
+                continue;
+            }
+
+            const Uint8 lByte = static_cast<Uint8>(lChar);
+            lEscaped += '%';
+            lEscaped += k_Hex[lByte >> 4];
+            lEscaped += k_Hex[lByte & 0x0F];
+        }
+
+        return OpaaxString::Format("[Trash Info]\nPath={}\nDeletionDate={:04}-{:02}-{:02}T{:02}:{:02}:{:02}\n",
+                                   lEscaped, InYear, InMonth, InDay, InHour, InMinute, InSecond);
     }
 
     void IPlatform::SleepPrecise(const double InSeconds) const

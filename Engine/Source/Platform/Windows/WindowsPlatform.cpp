@@ -12,6 +12,7 @@
 #endif
 #include <Windows.h>
 #include <ShlObj.h>
+#include <shellapi.h>   // SHFileOperationW (the Recycle Bin)
 
 // Older SDKs do not name it; Windows before 10 1803 refuses it, and the wait spins.
 #ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
@@ -95,6 +96,22 @@ namespace Opaax
         for (wchar_t& lCh : lWide) { if (lCh == L'\\') { lCh = L'/'; } }
 
         return Utf8::FromWide(lWide);
+    }
+
+    bool WindowsPlatform::MoveToTrash(const OpaaxString& InAbsPath) const
+    {
+        // The shell's delete with undo is the Recycle Bin. It takes backslashes, and a list that ends
+        // with two nulls (the string's own and one more).
+        std::wstring lFrom = Utf8::ToWide(InAbsPath);
+        for (wchar_t& lCh : lFrom) { if (lCh == L'/') { lCh = L'\\'; } }
+        lFrom.push_back(L'\0');
+
+        SHFILEOPSTRUCTW lOperation{};
+        lOperation.wFunc  = FO_DELETE;
+        lOperation.pFrom  = lFrom.c_str();
+        lOperation.fFlags = FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI;
+
+        return SHFileOperationW(&lOperation) == 0 && !lOperation.fAnyOperationsAborted;
     }
 }
 
