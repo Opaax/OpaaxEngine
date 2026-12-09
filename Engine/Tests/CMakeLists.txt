@@ -291,6 +291,7 @@ set(OPAAX_TEST_SOURCES
     Editor/GameExportPlanTests.cpp
     Editor/GuardedEditorDialogsTests.cpp
     Editor/LogFilterTests.cpp
+    Editor/LogSelectionTests.cpp
     Editor/MaterialEditingTests.cpp
     Editor/NewLevelPlanTests.cpp
     Editor/ResourceDragPayloadTests.cpp
