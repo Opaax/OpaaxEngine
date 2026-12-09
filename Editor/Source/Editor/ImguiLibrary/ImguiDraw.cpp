@@ -36,8 +36,10 @@ namespace Opaax::Editor::ImguiDraw
         InDrawList->AddRectFilled(InMin, InMax, ImGui::GetColorU32(ImGuiCol_HeaderHovered), CARD_ROUND);
     }
 
-    void FolderGlyph(ImDrawList* InDrawList, const ImVec2 InMin, const ImVec2 InMax)
+    void FolderGlyph(ImDrawList* InDrawList, const ImVec2 InMin, const ImVec2 InMax, const ImU32 InColor)
     {
+        const ImU32 lColor = InColor != 0 ? InColor : FOLDER_COLOR;
+
         ImVec2 lA, lB;
         ImguiLayout::Inset(InMin, InMax, CARD_INSET, lA, lB);
 
@@ -46,8 +48,8 @@ namespace Opaax::Editor::ImguiDraw
         const float lTabW = (lB.x - lA.x) * 0.30f;
 
         InDrawList->AddRectFilled(lA, ImVec2(lA.x + lTabW, lA.y + lTabH + 3.f),
-            Darken(FOLDER_COLOR, 0.84f), 3.f, ImDrawFlags_RoundCornersTop);
-        InDrawList->AddRectFilled(ImVec2(lA.x, lA.y + lTabH), lB, FOLDER_COLOR, 3.f);
+            Darken(lColor, 0.84f), 3.f, ImDrawFlags_RoundCornersTop);
+        InDrawList->AddRectFilled(ImVec2(lA.x, lA.y + lTabH), lB, lColor, 3.f);
     }
 
     void IconBox(ImDrawList* InDrawList, const EditorImage& InImage, const char* InGlyph,

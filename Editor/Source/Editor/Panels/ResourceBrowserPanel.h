@@ -5,6 +5,7 @@
 #include "Resources/Asset/AssetHandle.h"
 #include "Editor/Extensions/AssetTypeRegistry.h"   // FAssetActivate
 #include "Editor/Panels/IEditorPanel.h"
+#include "Editor/Resources/FolderColors.hpp"
 #include "Editor/Resources/ResourceScan.h"
 #include "Editor/UI/IEditorUIBackend.h"                  // EditorImage
 
@@ -196,6 +197,23 @@ namespace Opaax::Editor
         /** Runs m_Pending through the file commands. */
         void RunPendingAction();
 
+        // ---- Folder colours ------------------------------------------------------------------
+
+        /** <Project>/Editor/Configs/FolderColors.json; empty without an edited project. */
+        OpaaxString FolderColorsFile() const;
+
+        /** Reads the colours (at startup, and after a move rewrote the file). */
+        void LoadFolderColors();
+
+        /** The colour of the folder InAbsPath, packed for ImGui; 0 when it has none. */
+        Uint32 FolderTintOf(const OpaaxString& InAbsPath) const;
+
+        /** Gives InAbsPath a colour, or takes it away (bInClear), and writes the file. */
+        void SetFolderColor(const OpaaxString& InAbsPath, Uint32 InRgb, bool bInClear);
+
+        /** The Colour submenu of a project folder: the presets, then Clear. */
+        void DrawFolderColorMenu(const OpaaxString& InAbsPath);
+
         /**
          * The type's icon image.
          * @return An invalid image if the type has none, there is no editor space, or the file is missing
@@ -281,6 +299,9 @@ namespace Opaax::Editor
         Uint32                  m_RenameFrames  = 0;       // frames drawn without ever getting it
 
         PendingFileAction       m_Pending;
+
+        // The project's folder colours, by asset path (FolderColors.json).
+        TDynArray<FolderColors::Entry> m_FolderColors;
 
         // An asset class's name id -> its look. Built once at Startup.
         TUnorderedMap<Uint32, AssetChrome> m_AssetChrome;

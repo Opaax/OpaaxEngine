@@ -286,6 +286,7 @@ set(OPAAX_TEST_SOURCES
     Editor/ClipboardPayloadTests.cpp
     Editor/DialogTextTests.cpp
     Editor/FileNameRulesTests.cpp
+    Editor/FolderColorsTests.cpp
     Editor/ConfigChangeTrackerTests.cpp
     Editor/DrawerRegistryTests.cpp
     Editor/EditorGizmoTests.cpp

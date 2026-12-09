@@ -20,8 +20,8 @@ namespace Opaax::Editor::ImguiDraw
     /** The hover highlight shared by tiles and rows. */
     void HoverHighlight(ImDrawList* InDrawList, ImVec2 InMin, ImVec2 InMax);
 
-    /** A folder: body + tab, in the browser's gold. */
-    void FolderGlyph(ImDrawList* InDrawList, ImVec2 InMin, ImVec2 InMax);
+    /** A folder: body + tab, in the browser's gold, or InColor when not 0 (a folder given a colour). */
+    void FolderGlyph(ImDrawList* InDrawList, ImVec2 InMin, ImVec2 InMax, ImU32 InColor = 0);
 
     /**
      * A resource's icon in [InMin, InMax]: InImage when valid, else a card with InGlyph centred. Both

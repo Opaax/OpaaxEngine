@@ -23,6 +23,13 @@ greyed where they do not apply, and **New Folder**: a folder named `New Folder` 
 selected with its name ready to type. While the editor plays, files do not change: the keys and menus
 only log a warning.
 
+### Folder colours
+
+A project folder's right-click menu has **Colour**: eight presets, and **Clear**. The folder is drawn in
+that colour (its tile, its tree row). Colours are kept with the project, in
+`Editor/Configs/FolderColors.json`, one line per folder: `{ "Levels/Waves": "#D9822B" }`. A renamed or
+moved folder keeps its colour (the file is rewritten with the rest of the project's data).
+
 ### What a rename or a move changes
 
 Files name each other by path. When a file or folder is renamed or moved, every path naming it is
