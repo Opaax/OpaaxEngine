@@ -1,5 +1,7 @@
 #include "Systems/PlayerControlSubsystem.h"
 
+#include "Config/Config_Sandbox.h"
+
 #include "Engine/Registries/AutoRegistration.h"
 
 #include "Input/Mapping/InputActionValue.h"
@@ -31,7 +33,6 @@ namespace Sandbox
         /** The context this game plays under. */
         const OpaaxStringID kGameplayContext = OPAAX_ID("Gameplay");
 
-        constexpr const char* kGameplayMapAsset = "Input/Gameplay.opaaxasset";
     }
 
     bool PlayerControlSubsystem::ShouldCreate(const World& InWorld) const
@@ -51,7 +52,7 @@ namespace Sandbox
             return true;
         }
 
-        lActions->AddContextAsset(kGameplayContext, kGameplayMapAsset);
+        lActions->AddContextAsset(kGameplayContext, GetSandboxConfig().GameplayInput);
 
         lActions->Bind(kMoveAction,   EInputTrigger::Triggered, this, &PlayerControlSubsystem::OnMove);
         lActions->Bind(kMoveAction,   EInputTrigger::Completed, this, &PlayerControlSubsystem::OnMoveCompleted);
