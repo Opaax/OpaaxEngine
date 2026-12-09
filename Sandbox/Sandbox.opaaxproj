@@ -3,8 +3,5 @@
     "startupLevel": "Levels/Main.opaaxlevel",
     "loadingScreen": "UI/Loading.opaaxui",
     "loadingScreenMinSeconds": 3.0,
-    "uiReferenceHeight": 1080,
-    "splashScreens": [
-        { "screen": "/Engine/UI/Splash/OpaaxLogo.opaaxui", "seconds": 2.0 }
-    ]
+    "uiReferenceHeight": 1080
 }

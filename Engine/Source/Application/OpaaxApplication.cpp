@@ -544,9 +544,17 @@ bool OpaaxApplication::StartWithSplash(const WorldSpec& InStartupSpec)
         return false;
     }
 
-    const TDynArray<SplashScreenEntry>& lScreens = ProjectManager().SplashScreens();
+    const SplashSettings& lSettings = ConfigSystem().Get<Config_Engine>().GetData().Splash;
+
+    TDynArray<OpaaxString>             lProblems;
+    const TDynArray<SplashScreenEntry> lScreens = MakeSplashEntries(lSettings.Screens, lProblems);
+    for (const OpaaxString& lProblem : lProblems)
+    {
+        OPAAX_APP_LOG(Warn, "{} (Engine.config)", lProblem.CStr());
+    }
+
     const bool bScripted    = m_Automation != nullptr || m_CommandLine.FindValue("--capture") != nullptr;
-    const bool bSkipSetting = ConfigSystem().Get<Config_Engine>().GetData().Splash.bSkip;
+    const bool bSkipSetting = lSettings.bSkip;
 
     const OpaaxString lReason = ChooseSplashSkipReason(m_CommandLine, !lScreens.empty(), bScripted, bSkipSetting);
     if (!lReason.IsEmpty())

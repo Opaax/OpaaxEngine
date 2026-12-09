@@ -1,15 +1,44 @@
 #include "UI/SplashSequence.h"
 
+#include "Engine/Config/EngineConfigData.h"
 #include "Platform/CommandLine.h"
 
 namespace Opaax
 {
+    TDynArray<SplashScreenEntry> MakeSplashEntries(const TDynArray<SplashScreenSettings>& InScreens,
+                                                   TDynArray<OpaaxString>& OutProblems)
+    {
+        TDynArray<SplashScreenEntry> lEntries;
+        for (Uint64 i = 0; i < InScreens.size(); ++i)
+        {
+            const SplashScreenSettings& lScreen = InScreens[i];
+            if (lScreen.Screen.IsEmpty())
+            {
+                OutProblems.push_back(OpaaxString::Format("Splash.Screens[{}] names no screen: left out", i));
+                continue;
+            }
+            if (!(lScreen.Seconds > 0.f))
+            {
+                OutProblems.push_back(OpaaxString::Format("Splash.Screens[{}] ('{}') needs Seconds above 0: left out", i,
+                                                          lScreen.Screen.Path.CStr()));
+                continue;
+            }
+
+            SplashScreenEntry lEntry;
+            lEntry.Screen     = lScreen.Screen.Path;
+            lEntry.Seconds    = lScreen.Seconds;
+            lEntry.bSkippable = lScreen.bSkippable;
+            lEntries.push_back(Move(lEntry));
+        }
+        return lEntries;
+    }
+
     OpaaxString ChooseSplashSkipReason(const CommandLine& InLine, const bool bInHasScreens, const bool bInScripted,
                                        const bool bInSkipSetting)
     {
         if (!bInHasScreens)
         {
-            return OpaaxString("no splashScreens in the project");
+            return OpaaxString("no screens in Engine.config Splash.Screens");
         }
         for (const char* lFlag : { "--nosplash", "--novid", "-novid" })
         {

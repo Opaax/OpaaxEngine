@@ -2,7 +2,6 @@
 #include "Application/Services/IPaths.h"
 
 #include "Core/IO/FileIO.h"
-#include "Core/Log/Logger.h"
 #include "Core/String/OpaaxStringJson.h"
 
 #include <nlohmann/json.hpp>
@@ -27,82 +26,7 @@ namespace Opaax
             float       LoadingScreenMinSeconds() const override { return 0.f; }
             float       UIReferenceHeight() const override { return 1080.f; }
             OpaaxString GameInstanceClass() const override { return OpaaxString(); }
-            const TDynArray<SplashScreenEntry>& SplashScreens() const override { return m_None; }
-
-        private:
-            TDynArray<SplashScreenEntry> m_None;
         };
-
-        constexpr LogCategory LogProject{"Project"};
-
-        // The splash list: entries without a screen or a positive time are dropped and said.
-        void ReadSplashScreens(const nlohmann::json& InRoot, TDynArray<SplashScreenEntry>& OutEntries,
-                               TDynArray<OpaaxString>* OutProblems)
-        {
-            const char* const lKey = Opaax_Project_Identity::PROJECT_SPLASH_SCREENS_KEY;
-            if (!InRoot.contains(lKey))
-            {
-                return;
-            }
-
-            const auto lProblem = [OutProblems](OpaaxString InText)
-            {
-                if (OutProblems != nullptr)
-                {
-                    OutProblems->push_back(Move(InText));
-                }
-            };
-
-            const nlohmann::json& lList = InRoot[lKey];
-            if (!lList.is_array())
-            {
-                lProblem(OpaaxString::Format("'{}' is not a list: no splash", lKey));
-                return;
-            }
-
-            for (Uint64 i = 0; i < lList.size(); ++i)
-            {
-                const nlohmann::json& lItem = lList[i];
-                if (!lItem.is_object())
-                {
-                    lProblem(OpaaxString::Format("'{}' entry {} is not an object: skipped", lKey, i));
-                    continue;
-                }
-
-                SplashScreenEntry lEntry;
-
-                const auto lScreen = lItem.find(Opaax_Project_Identity::PROJECT_SPLASH_SCREEN_KEY);
-                if (lScreen != lItem.end() && lScreen->is_string())
-                {
-                    lEntry.Screen = lScreen->get<OpaaxString>();
-                }
-                if (lEntry.Screen.IsEmpty())
-                {
-                    lProblem(OpaaxString::Format("'{}' entry {} has no screen: skipped", lKey, i));
-                    continue;
-                }
-
-                const auto lSeconds = lItem.find(Opaax_Project_Identity::PROJECT_SPLASH_SECONDS_KEY);
-                if (lSeconds != lItem.end() && lSeconds->is_number())
-                {
-                    lEntry.Seconds = lSeconds->get<float>();
-                }
-                if (!(lEntry.Seconds > 0.f))
-                {
-                    lProblem(OpaaxString::Format("'{}' entry {} ('{}') needs seconds above 0: skipped", lKey, i,
-                                                 lEntry.Screen.CStr()));
-                    continue;
-                }
-
-                const auto lSkippable = lItem.find(Opaax_Project_Identity::PROJECT_SPLASH_SKIPPABLE_KEY);
-                if (lSkippable != lItem.end() && lSkippable->is_boolean())
-                {
-                    lEntry.bSkippable = lSkippable->get<bool>();
-                }
-
-                OutEntries.push_back(Move(lEntry));
-            }
-        }
     }
 
     namespace KEProjCFG = Opaax_Project_Identity;
@@ -110,7 +34,7 @@ namespace Opaax
     // =========================================================================
     // Parser
     // =========================================================================
-    ProjectIdentity ParseProjectIdentity(const OpaaxString& InJsonText, TDynArray<OpaaxString>* OutProblems)
+    ProjectIdentity ParseProjectIdentity(const OpaaxString& InJsonText)
     {
         ProjectIdentity lOut;
         if (InJsonText.IsEmpty()) { return lOut; }
@@ -168,8 +92,6 @@ namespace Opaax
         {
             lOut.UIReferenceHeight = 1080.f;
         }
-
-        ReadSplashScreens(lRoot, lOut.SplashScreens, OutProblems);
         return lOut;
     }
 
@@ -194,12 +116,6 @@ namespace Opaax
     ProjectManager::ProjectManager(const IPaths& InPaths)
     {
         const OpaaxString lFile = InPaths.ProjectFile();
-        TDynArray<OpaaxString> lProblems;
-        m_Identity = ParseProjectIdentity(FileIO::ReadAllText(lFile), &lProblems);
-
-        for (const OpaaxString& lProblem : lProblems)
-        {
-            OPAAX_LOG(LogProject, Warn, "{} ({})", lProblem.CStr(), lFile.CStr());
-        }
+        m_Identity = ParseProjectIdentity(FileIO::ReadAllText(lFile));
     }
 }

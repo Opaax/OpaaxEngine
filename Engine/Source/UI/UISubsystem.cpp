@@ -211,7 +211,7 @@ namespace Opaax
     {
         if (!m_Splash.Start(InEntries))
         {
-            SetSplashSkipped(OpaaxString("no splashScreens in the project"));
+            SetSplashSkipped(OpaaxString("no screens in Engine.config Splash.Screens"));
             return false;
         }
 
