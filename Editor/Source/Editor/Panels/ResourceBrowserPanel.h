@@ -19,6 +19,7 @@ namespace Opaax
 namespace Opaax::Editor
 {
     struct EditorContext;
+    struct ResourceMovedEvent;
     struct ResourceSavedEvent;
 
     // =============================================================================
@@ -26,6 +27,10 @@ namespace Opaax::Editor
     //   (tiles, tree, list) over one scanned tree. A file browser: nothing is loaded. A file's icon,
     //   label and double-click action come from ResourceTypeRegistry.
     //   Rescanned only on Startup and Refresh (not every frame).
+    //   One file or folder is selected at a time: F2 renames it in place, Delete sends it to the trash,
+    //   Ctrl+C / X / V / D copy, cut, paste and duplicate (FileOps), and a file or folder dragged on a
+    //   folder moves there. Only the project's assets change; the engine's and the editor's content is
+    //   read-only (it can be copied into the project).
     // =============================================================================
     class ResourceBrowserPanel final : public IEditorPanel
     {
@@ -67,6 +72,16 @@ namespace Opaax::Editor
             FAssetActivate          Activate;
         };
 
+        /** What a key, a menu entry or a drop asked for; run after the draw, as it rescans the lists drawn. */
+        enum class EFileAction : Uint8 { None, Duplicate, Move, CopyInto, Delete, Copy, Cut, Paste };
+
+        struct PendingFileAction
+        {
+            EFileAction Action = EFileAction::None;
+            OpaaxString AbsPath;   // the file or folder acted on
+            OpaaxString Target;    // Move: its new path; CopyInto and Paste: the folder
+        };
+
         /** One file: an asset (its resource format, its class's look), or neither for any other file. */
         struct FileType
         {
@@ -89,7 +104,7 @@ namespace Opaax::Editor
 
         void DrawFolderNode(const ResourceFolder& InFolder, const ResourceRoot& InRoot, bool bIsRoot);
         void DrawListFolder(const ResourceFolder& InFolder, const ResourceRoot& InRoot, Uint64& InOutRowCount);
-        void DrawFolderTile(const OpaaxString& InName, bool& bOutEnter);
+        void DrawFolderTile(const OpaaxString& InName, const OpaaxString& InAbsPath, bool& bOutEnter);
         void DrawFileTile(const ResourceFile& InFile, const ResourceRoot& InRoot);
         void DrawFileRow(const ResourceFile& InFile, const ResourceRoot& InRoot, const char* InDisplayName);
 
@@ -134,6 +149,49 @@ namespace Opaax::Editor
 
         /** @return True if the scanned roots list InAbsPath */
         bool IsListed(const OpaaxString& InAbsPath) const;
+
+        /** A file or folder moved or went to the trash: rescans, and the selection and the shown folder follow. */
+        void HandleResourceMoved(const ResourceMovedEvent& InEvent);
+
+        // ---- Selection and file actions ------------------------------------------------------
+
+        void Select(const OpaaxString& InAbsPath, bool bInFolder);
+
+        /** True when InAbsPath may be renamed, moved or deleted: in the project's assets, not their root. */
+        bool IsEditable(const OpaaxString& InAbsPath) const;
+
+        /** Where Paste and New Asset go: the folder shown (Tiles), else the selected folder or file's folder. */
+        OpaaxString TargetFolder() const;
+
+        /** An item's folder, absolute (a root's own folder for its tree). */
+        static OpaaxString FolderAbsOf(const ResourceFolder& InFolder, const ResourceRoot& InRoot);
+
+        /** F2, Delete and Ctrl+C / X / V / D while the panel has focus and no text field has the keyboard. */
+        void HandleKeys();
+
+        /** Opens the text field on the selected item: a file's name without its extension, a folder's whole. */
+        void BeginRename();
+
+        /**
+         * The text field of a rename, in place of InAbsPath's label, InWidth wide. Red, with the reason,
+         * while the name is refused or taken. Enter or a click away renames, Escape cancels.
+         */
+        void DrawRenameField(const OpaaxString& InAbsPath, float InWidth);
+
+        /** True when InAbsPath shows the rename field this frame. */
+        bool IsRenaming(const OpaaxString& InAbsPath) const { return !m_RenamingAbs.IsEmpty() && m_RenamingAbs == InAbsPath; }
+
+        /** Rename, Duplicate, Copy, Cut, Paste, Delete for the item InAbsPath (greyed where they do not apply). */
+        void DrawItemMenuEntries(const OpaaxString& InAbsPath, bool bInFolder);
+
+        /** A dragged file or folder dropped on the last item, the folder InFolderAbs: moved there (copied from read-only content). */
+        void AcceptMoveDrop(const OpaaxString& InFolderAbs);
+
+        /** The last item becomes a drag source carrying the folder InAbsPath. */
+        void BeginFolderDrag(const OpaaxString& InAbsPath, const OpaaxString& InName);
+
+        /** Runs m_Pending through the file commands. */
+        void RunPendingAction();
 
         /**
          * The type's icon image.
@@ -206,10 +264,20 @@ namespace Opaax::Editor
         TDynArray<OpaaxString>  m_TilePath;
 
         OpaaxString             m_Filter;
-        OpaaxString             m_SelectedPath;   // "<Root>/<RelPath>", highlight only (not EditorSelection)
 
-        // A file's Duplicate, run after the draw: the copy rescans the lists being drawn.
-        OpaaxString             m_PendingDuplicate;
+        // The selected file or folder, absolute (the browser's own, not EditorSelection).
+        OpaaxString             m_SelectedAbs;
+        bool                    m_bSelectedFolder = false;
+
+        // The F2 text field, on the item m_RenamingAbs names (empty: none).
+        OpaaxString             m_RenamingAbs;
+        bool                    m_bRenamingFolder = false;
+        char                    m_RenameBuffer[256] = {};
+        bool                    m_bRenameFocus  = false;   // focus the field on its first frame
+        bool                    m_bRenameActive = false;   // the field has had the keyboard
+        Uint32                  m_RenameFrames  = 0;       // frames drawn without ever getting it
+
+        PendingFileAction       m_Pending;
 
         // An asset class's name id -> its look. Built once at Startup.
         TUnorderedMap<Uint32, AssetChrome> m_AssetChrome;

@@ -5,6 +5,8 @@
 #include "Editor/Extensions/EditorExtensionRegistrar.h"
 #include "Editor/ImguiLibrary/ImguiDraw.h"
 #include "Editor/ImguiLibrary/ImguiWidgets.h"
+#include "Editor/Operation/FileNameRules.hpp"
+#include "Editor/Operation/FileOperations.h"
 #include "Editor/Resources/ResourceDragDrop.h"
 #include "Editor/Resources/EditorResourceEvents.h"
 #include "Editor/Commands/EditorCommandRegistry.h"
@@ -37,8 +39,22 @@ namespace
     constexpr char  k_UnknownGlyph[] = "[ ? ]";
     constexpr char  k_AssetGlyph[]   = "[A]";   // an asset of a class this build does not know
 
+    // A dragged folder: its absolute path's bytes (ImGui caps payload ids at 32 bytes).
+    constexpr char  k_FolderPayload[] = "OPAAX_FOLDER";
+
+    // The selection's highlight, the same blue as ImGui's selected rows.
+    const ImVec4    k_SelectedText(0.26f, 0.59f, 0.98f, 1.f);
+
+    // The rename field while the name is refused.
+    const ImVec4    k_RefusedFrame(0.55f, 0.12f, 0.12f, 1.f);
+
     // The icon column of a Tree/List row: one line tall.
     float RowIconSize() { return ImGui::GetTextLineHeight(); }
+
+    void SelectedHighlight(ImDrawList* InDrawList, const ImVec2 InMin, const ImVec2 InMax)
+    {
+        InDrawList->AddRectFilled(InMin, InMax, ImGui::GetColorU32(ImGuiCol_Header), 4.f);
+    }
 }
 
 namespace Opaax::Editor
@@ -69,13 +85,15 @@ namespace Opaax::Editor
         LoadTypeIcons();
         Refresh();
 
-        // A new asset or level written by the editor shows up without a manual Refresh.
+        // A new asset or level written by the editor shows up without a manual Refresh; so does a move.
         m_Context.ResourceEvents.OnResourceSaved.AddMember(this, &ResourceBrowserPanel::HandleResourceSaved);
+        m_Context.ResourceEvents.OnResourceMoved.AddMember(this, &ResourceBrowserPanel::HandleResourceMoved);
     }
 
     void ResourceBrowserPanel::Shutdown()
     {
         m_Context.ResourceEvents.OnResourceSaved.RemoveAll(this);
+        m_Context.ResourceEvents.OnResourceMoved.RemoveAll(this);
 
         // Before the ResourceManager's flush, while the GL context is alive.
         m_AssetChrome.clear();
@@ -86,6 +104,63 @@ namespace Opaax::Editor
         if (!IsListed(InEvent.AbsPath))
         {
             Refresh();
+        }
+    }
+
+    void ResourceBrowserPanel::HandleResourceMoved(const ResourceMovedEvent& InEvent)
+    {
+        const auto lFollow = [&InEvent](const OpaaxString& InPath)
+        {
+            return InEvent.ToAbsPath + InPath.SubString(InEvent.FromAbsPath.GetLength());
+        };
+
+        // The folder shown, before the rescan forgets it.
+        OpaaxString lShown;
+        if (const ResourceRoot* lRoot = ResolveTileRoot())
+        {
+            lShown = lRoot->AbsPath;
+            for (Uint32 i = 1; i < static_cast<Uint32>(m_TilePath.size()); ++i) { lShown = PathString::Join(lShown, m_TilePath[i]); }
+        }
+
+        Refresh();
+
+        const bool bSelectionMoved = FileNameRules::IsInside(OpaaxStringView(m_SelectedAbs), OpaaxStringView(InEvent.FromAbsPath));
+        if (bSelectionMoved)
+        {
+            if (InEvent.ToAbsPath.IsEmpty()) { m_SelectedAbs = OpaaxString(); }
+            else                             { m_SelectedAbs = lFollow(m_SelectedAbs); }
+        }
+
+        // A renamed or moved folder that was shown, or held the one shown: show it where it went.
+        if (!lShown.IsEmpty() && FileNameRules::IsInside(OpaaxStringView(lShown), OpaaxStringView(InEvent.FromAbsPath)))
+        {
+            if (InEvent.ToAbsPath.IsEmpty())
+            {
+                m_TilePath.resize(m_TilePath.empty() ? 0 : 1);   // gone: back to its root
+                return;
+            }
+
+            const OpaaxString lNew = lFollow(lShown);
+            for (const ResourceRoot& lRoot : m_Roots)
+            {
+                if (!FileNameRules::IsInside(OpaaxStringView(lNew), OpaaxStringView(lRoot.AbsPath))) { continue; }
+
+                m_TilePath.clear();
+                m_TilePath.emplace_back(lRoot.Label.ToString());
+
+                // The segments under the root.
+                const OpaaxString lRel = lNew.SubString(lRoot.AbsPath.GetLength());
+                Uint32            lAt  = 0;
+                for (Uint32 i = 0; i <= lRel.GetLength(); ++i)
+                {
+                    if (i == lRel.GetLength() || lRel[i] == '/')
+                    {
+                        if (i > lAt) { m_TilePath.emplace_back(lRel.SubString(lAt, i - lAt)); }
+                        lAt = i + 1;
+                    }
+                }
+                break;
+            }
         }
     }
 
@@ -147,12 +222,8 @@ namespace Opaax::Editor
         }
         ImGui::EndChild();
 
-        if (!m_PendingDuplicate.IsEmpty())
-        {
-            const OpaaxString lPath = Move(m_PendingDuplicate);
-            m_PendingDuplicate = OpaaxString();
-            m_Context.Extensions.Commands().Execute(Tags::EDITOR_COMMAND_DUPLICATE_FILE, m_Context, AssetPathParams{ lPath });
-        }
+        HandleKeys();
+        RunPendingAction();
     }
 
     // =============================================================================
@@ -185,15 +256,30 @@ namespace Opaax::Editor
     {
         const bool bHome = ImGui::SmallButton("Home");
 
-        Int32 lNavigateTo = -1;
+        Int32       lNavigateTo = -1;
+        OpaaxString lSegmentAbs;
         for (Uint32 i = 0; i < static_cast<Uint32>(m_TilePath.size()); ++i)
         {
             ImGui::SameLine();
             ImGui::TextDisabled(">");
             ImGui::SameLine();
 
+            // The segment's folder: its root, then each name under it.
+            if (i == 0)
+            {
+                const ResourceRoot* lRoot = ResolveTileRoot();
+                lSegmentAbs = lRoot != nullptr ? lRoot->AbsPath : OpaaxString();
+            }
+            else if (!lSegmentAbs.IsEmpty())
+            {
+                lSegmentAbs = PathString::Join(lSegmentAbs, m_TilePath[i]);
+            }
+
             ImGui::PushID(static_cast<int>(i));
             if (ImGui::SmallButton(m_TilePath[i].CStr())) { lNavigateTo = static_cast<Int32>(i); }
+
+            // A file dropped on a segment goes up there.
+            if (!lSegmentAbs.IsEmpty()) { AcceptMoveDrop(lSegmentAbs); }
             ImGui::PopID();
         }
 
@@ -228,7 +314,7 @@ namespace Opaax::Editor
                 const OpaaxString lLabel = lRoot.Label.ToString();
 
                 bool bEnter = false;
-                DrawFolderTile(lLabel, bEnter);
+                DrawFolderTile(lLabel, lRoot.AbsPath, bEnter);
                 if (bEnter) { m_TilePath.emplace_back(lLabel); }
 
                 lAfterTile();
@@ -254,7 +340,7 @@ namespace Opaax::Editor
         for (const ResourceFolder& lChild : lFolder->Folders)
         {
             bool bEnter = false;
-            DrawFolderTile(lChild.Name, bEnter);
+            DrawFolderTile(lChild.Name, FolderAbsOf(lChild, *lRoot), bEnter);
             if (bEnter) { m_TilePath.emplace_back(lChild.Name); }
 
             lAfterTile();
@@ -273,32 +359,64 @@ namespace Opaax::Editor
             ImGui::TextDisabled(m_Filter.IsEmpty() ? "Empty folder." : "No resources match the current filter.");
         }
 
-        // Right-click on the folder's background (not on a tile).
+        // Right-click on the folder's background (not on a tile): what goes into the folder shown.
         if (ImGui::BeginPopupContextWindow("##FolderContext",
                                            ImGuiPopupFlags_MouseButtonRight | ImGuiPopupFlags_NoOpenOverItems))
         {
-            DrawNewAssetMenu(lFolder->RelPath.IsEmpty() ? lRoot->AbsPath : PathString::Join(lRoot->AbsPath, lFolder->RelPath));
+            const OpaaxString lShown = FolderAbsOf(*lFolder, *lRoot);
+            DrawNewAssetMenu(lShown);
+
+            if (ImGui::MenuItem("Paste", "Ctrl+V", false, FileOps::IsInProject(m_Context, lShown)))
+            {
+                m_Pending = PendingFileAction{ EFileAction::Paste, OpaaxString(), lShown };
+            }
             ImGui::EndPopup();
         }
     }
 
-    void ResourceBrowserPanel::DrawFolderTile(const OpaaxString& InName, bool& bOutEnter)
+    void ResourceBrowserPanel::DrawFolderTile(const OpaaxString& InName, const OpaaxString& InAbsPath, bool& bOutEnter)
     {
-        ImGui::PushID(InName.CStr());
+        ImGui::PushID(InAbsPath.CStr());
         ImGui::BeginGroup();
 
-        const ImVec2 lPos = ImGui::GetCursorScreenPos();
-        ImGui::InvisibleButton("##folder", ImVec2(k_TileSize, k_TileSize));
+        const ImVec2 lPos     = ImGui::GetCursorScreenPos();
+        const bool   bClicked = ImGui::InvisibleButton("##folder", ImVec2(k_TileSize, k_TileSize));
 
-        const bool bHovered = ImGui::IsItemHovered();
+        const bool bHovered  = ImGui::IsItemHovered();
+        const bool bSelected = m_SelectedAbs == InAbsPath;
         bOutEnter = bHovered && ImGui::IsMouseDoubleClicked(0);
+
+        if (bClicked) { Select(InAbsPath, /*bInFolder*/ true); }
+
+        BeginFolderDrag(InAbsPath, InName);
+        AcceptMoveDrop(InAbsPath);
+
+        if (ImGui::BeginPopupContextItem("##FolderTileContext"))
+        {
+            Select(InAbsPath, /*bInFolder*/ true);
+            DrawNewAssetMenu(InAbsPath);
+            ImGui::Separator();
+            DrawItemMenuEntries(InAbsPath, /*bInFolder*/ true);
+            ImGui::EndPopup();
+        }
 
         ImDrawList*  lDrawList = ImGui::GetWindowDrawList();
         const ImVec2 lMax(lPos.x + k_TileSize, lPos.y + k_TileSize);
 
-        if (bHovered) { ImguiDraw::HoverHighlight(lDrawList, lPos, lMax); }
+        if (bSelected)     { SelectedHighlight(lDrawList, lPos, lMax); }
+        else if (bHovered) { ImguiDraw::HoverHighlight(lDrawList, lPos, lMax); }
         ImguiDraw::FolderGlyph(lDrawList, lPos, lMax);
-        ImguiWidgets::TextEllipsized(InName.CStr(), k_TileSize, /*bInCentered*/true);
+
+        if (IsRenaming(InAbsPath))
+        {
+            DrawRenameField(InAbsPath, k_TileSize);
+        }
+        else
+        {
+            if (bSelected) { ImGui::PushStyleColor(ImGuiCol_Text, k_SelectedText); }
+            ImguiWidgets::TextEllipsized(InName.CStr(), k_TileSize, /*bInCentered*/true);
+            if (bSelected) { ImGui::PopStyleColor(); }
+        }
 
         ImGui::EndGroup();
         ImGui::PopID();
@@ -320,13 +438,21 @@ namespace Opaax::Editor
         ImDrawList*    lDrawList = ImGui::GetWindowDrawList();
         const ImVec2   lMax(lPos.x + k_TileSize, lPos.y + k_TileSize);
 
-        if (bHovered) { ImguiDraw::HoverHighlight(lDrawList, lPos, lMax); }
+        const bool bSelected = m_SelectedAbs == InFile.AbsPath;
+        if (bSelected)     { SelectedHighlight(lDrawList, lPos, lMax); }
+        else if (bHovered) { ImguiDraw::HoverHighlight(lDrawList, lPos, lMax); }
         ImguiDraw::IconBox(lDrawList, TileImageOf(InFile, lType), GlyphOf(lType), lPos, lMax);
 
-        const bool bSelected = (m_SelectedPath == FullPathOf(InFile, InRoot));
-        if (bSelected) { ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.26f, 0.59f, 0.98f, 1.f)); }
-        ImguiWidgets::TextEllipsized(InFile.Name.CStr(), k_TileSize, /*bInCentered*/true);
-        if (bSelected) { ImGui::PopStyleColor(); }
+        if (IsRenaming(InFile.AbsPath))
+        {
+            DrawRenameField(InFile.AbsPath, k_TileSize);
+        }
+        else
+        {
+            if (bSelected) { ImGui::PushStyleColor(ImGuiCol_Text, k_SelectedText); }
+            ImguiWidgets::TextEllipsized(InFile.Name.CStr(), k_TileSize, /*bInCentered*/true);
+            if (bSelected) { ImGui::PopStyleColor(); }
+        }
 
         ImGui::EndGroup();
         ImGui::PopID();
@@ -367,19 +493,40 @@ namespace Opaax::Editor
         // A filtered branch with no match is hidden.
         if (bFiltering && !FolderHasMatch(InFolder)) { return; }
 
-        ImGuiTreeNodeFlags lFlags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
-        if (bIsRoot) { lFlags |= ImGuiTreeNodeFlags_DefaultOpen; }
+        const OpaaxString lAbs = FolderAbsOf(InFolder, InRoot);
+
+        ImGuiTreeNodeFlags lFlags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick
+                                  | ImGuiTreeNodeFlags_SpanAvailWidth;
+        if (bIsRoot)              { lFlags |= ImGuiTreeNodeFlags_DefaultOpen; }
+        if (m_SelectedAbs == lAbs) { lFlags |= ImGuiTreeNodeFlags_Selected; }
 
         // Filtering opens folders, so a match is never hidden.
         if (bFiltering) { ImGui::SetNextItemOpen(true, ImGuiCond_Always); }
 
         ImGui::PushID(InFolder.RelPath.IsEmpty() ? InFolder.Name.CStr() : InFolder.RelPath.CStr());
-        const bool bOpen = ImGui::TreeNodeEx(InFolder.Name.CStr(), lFlags);
+
+        // A folder being renamed keeps its arrow; the text field takes the label's place.
+        const bool bRenaming = IsRenaming(lAbs);
+        const bool bOpen     = ImGui::TreeNodeEx("##folder", lFlags, "%s", bRenaming ? "" : InFolder.Name.CStr());
+
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !ImGui::IsItemToggledOpen()) { Select(lAbs, /*bInFolder*/ true); }
+
+        BeginFolderDrag(lAbs, InFolder.Name);
+        AcceptMoveDrop(lAbs);
 
         if (ImGui::BeginPopupContextItem("##FolderContext"))
         {
-            DrawNewAssetMenu(InFolder.RelPath.IsEmpty() ? InRoot.AbsPath : PathString::Join(InRoot.AbsPath, InFolder.RelPath));
+            Select(lAbs, /*bInFolder*/ true);
+            DrawNewAssetMenu(lAbs);
+            ImGui::Separator();
+            DrawItemMenuEntries(lAbs, /*bInFolder*/ true);
             ImGui::EndPopup();
+        }
+
+        if (bRenaming)
+        {
+            ImGui::SameLine();
+            DrawRenameField(lAbs, -1.f);
         }
 
         if (bOpen)
@@ -446,21 +593,28 @@ namespace Opaax::Editor
     {
         const FileType lType     = FindType(InFile);
         const float    lIconSize = RowIconSize();
+        const bool     bRenaming = IsRenaming(InFile.AbsPath);
 
         // The icon is painted over the indent, so the Selectable stays the last submitted item
         // (ApplyFileBehavior's hover, click and drag still apply to the whole row).
         char lLabel[512];
-        CString::Format(lLabel, "      {}", InDisplayName);
+        CString::Format(lLabel, "      {}", bRenaming ? "" : InDisplayName);
 
         ImGui::PushID(InFile.RelPath.CStr());
 
         const ImVec2 lPos     = ImGui::GetCursorScreenPos();
-        const bool   bClicked = ImGui::Selectable(lLabel, m_SelectedPath == FullPathOf(InFile, InRoot));
+        const bool   bClicked = ImGui::Selectable(lLabel, m_SelectedAbs == InFile.AbsPath, ImGuiSelectableFlags_AllowOverlap);
         ApplyFileBehavior(InFile, InRoot, bClicked);
 
         // No inset for a row (the icon is one line tall).
         ImguiDraw::IconBox(ImGui::GetWindowDrawList(), TileImageOf(InFile, lType), GlyphOf(lType),
                            lPos, ImVec2(lPos.x + lIconSize, lPos.y + lIconSize), /*InInset*/0.f);
+
+        if (bRenaming)
+        {
+            ImGui::SameLine(lIconSize + ImGui::GetStyle().ItemSpacing.x + (lPos.x - ImGui::GetWindowPos().x));
+            DrawRenameField(InFile.AbsPath, -1.f);
+        }
 
         ImGui::PopID();
     }
@@ -472,14 +626,14 @@ namespace Opaax::Editor
 
         if (bClicked)
         {
-            m_SelectedPath = lFullPath;
+            Select(InFile.AbsPath, /*bInFolder*/ false);
 
             // A click (no spam).
             OPAAX_LOG(LogResourceBrowserPanel, Info, "Resource browser selected '{}'", lFullPath.CStr());
         }
 
-        // Drag into a field. The type comes from the engine's format table. A file outside every mount
-        // has no asset path and carries no payload.
+        // Drag into a field, or onto a folder to move it there. The type comes from the engine's format
+        // table. A file outside every mount has no asset path and carries no payload.
         if (lType.Format != nullptr && ImGui::BeginDragDropSource())
         {
             // An asset also says which class it holds, so a typed field can refuse the others.
@@ -495,7 +649,8 @@ namespace Opaax::Editor
 
         if (ImGui::BeginPopupContextItem("##FileContext"))
         {
-            if (ImGui::MenuItem("Duplicate")) { m_PendingDuplicate = InFile.AbsPath; }
+            Select(InFile.AbsPath, /*bInFolder*/ false);
+            DrawItemMenuEntries(InFile.AbsPath, /*bInFolder*/ false);
             ImGui::EndPopup();
         }
 
@@ -527,6 +682,277 @@ namespace Opaax::Editor
                         InFile.Extension.IsValid() ? InFile.Extension.CStr() : "(no extension)");
                 }
             }
+        }
+    }
+
+    // =============================================================================
+    // Selection and file actions
+    // =============================================================================
+    void ResourceBrowserPanel::Select(const OpaaxString& InAbsPath, const bool bInFolder)
+    {
+        // Another item ends a rename in progress (as a click away does).
+        if (!m_RenamingAbs.IsEmpty() && m_RenamingAbs != InAbsPath) { m_RenamingAbs = OpaaxString(); }
+
+        m_SelectedAbs     = InAbsPath;
+        m_bSelectedFolder = bInFolder;
+    }
+
+    bool ResourceBrowserPanel::IsEditable(const OpaaxString& InAbsPath) const
+    {
+        return FileOps::IsInProject(m_Context, InAbsPath) && InAbsPath != m_Context.Paths.AssetsDir();
+    }
+
+    OpaaxString ResourceBrowserPanel::FolderAbsOf(const ResourceFolder& InFolder, const ResourceRoot& InRoot)
+    {
+        return InFolder.RelPath.IsEmpty() ? InRoot.AbsPath : PathString::Join(InRoot.AbsPath, InFolder.RelPath);
+    }
+
+    OpaaxString ResourceBrowserPanel::TargetFolder() const
+    {
+        // Tiles: the folder shown (at Home, a selected root).
+        if (m_View == EBrowserView::Tiles && !m_TilePath.empty())
+        {
+            const ResourceRoot* lRoot = ResolveTileRoot();
+            if (lRoot == nullptr) { return OpaaxString(); }
+
+            OpaaxString lFolder = lRoot->AbsPath;
+            for (Uint32 i = 1; i < static_cast<Uint32>(m_TilePath.size()); ++i) { lFolder = PathString::Join(lFolder, m_TilePath[i]); }
+            return lFolder;
+        }
+
+        if (m_SelectedAbs.IsEmpty()) { return OpaaxString(); }
+        return m_bSelectedFolder ? m_SelectedAbs : PathString::Parent(m_SelectedAbs);
+    }
+
+    void ResourceBrowserPanel::HandleKeys()
+    {
+        if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::GetIO().WantTextInput
+            || !m_RenamingAbs.IsEmpty())
+        {
+            return;
+        }
+
+        const bool bHasSelection = !m_SelectedAbs.IsEmpty();
+
+        if (bHasSelection && ImGui::IsKeyPressed(ImGuiKey_F2, false)) { BeginRename(); }
+
+        if (bHasSelection && ImGui::IsKeyPressed(ImGuiKey_Delete, false))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Delete, m_SelectedAbs, OpaaxString() };
+        }
+        if (bHasSelection && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Copy, m_SelectedAbs, OpaaxString() };
+        }
+        if (bHasSelection && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_X))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Cut, m_SelectedAbs, OpaaxString() };
+        }
+        if (bHasSelection && !m_bSelectedFolder && ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_D))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Duplicate, m_SelectedAbs, OpaaxString() };
+        }
+        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_V))
+        {
+            const OpaaxString lFolder = TargetFolder();
+            if (lFolder.IsEmpty()) { OPAAX_LOG(LogResourceBrowserPanel, Info, "Paste: open or select a folder first"); }
+            else                   { m_Pending = PendingFileAction{ EFileAction::Paste, OpaaxString(), lFolder }; }
+        }
+    }
+
+    void ResourceBrowserPanel::BeginRename()
+    {
+        if (!IsEditable(m_SelectedAbs))
+        {
+            OPAAX_LOG(LogResourceBrowserPanel, Info, "Rename: '{}' is read-only (only the project's assets change)",
+                      m_SelectedAbs.CStr());
+            return;
+        }
+
+        // A file's extension is kept: only the name before it is typed.
+        const OpaaxString lName = PathString::FileName(m_SelectedAbs).ToString();
+        const OpaaxString lText = m_bSelectedFolder ? lName
+                                : lName.SubString(0, lName.GetLength() - PathString::Extension(m_SelectedAbs).GetLength());
+
+        m_RenamingAbs     = m_SelectedAbs;
+        m_bRenamingFolder = m_bSelectedFolder;
+        m_bRenameFocus    = true;
+        m_bRenameActive   = false;
+        m_RenameFrames    = 0;
+        CString::Format(m_RenameBuffer, "{}", lText);
+    }
+
+    void ResourceBrowserPanel::DrawRenameField(const OpaaxString& InAbsPath, const float InWidth)
+    {
+        // Why the typed name would be refused: the name rules, then another file of that name.
+        const OpaaxString lTyped = OpaaxStringView(m_RenameBuffer).Trim().ToString();
+        const OpaaxString lNew   = FileOps::RenamedPath(InAbsPath, lTyped, m_bRenamingFolder);
+
+        OpaaxString lWhy = FileNameRules::Check(OpaaxStringView(lTyped));
+        if (lWhy.IsEmpty() && lNew != InAbsPath
+            && !FileNameRules::EqualsIgnoreCase(OpaaxStringView(lNew), OpaaxStringView(InAbsPath))
+            && m_Context.FileSystem.IsPathExist(lNew))
+        {
+            lWhy = OpaaxString::Format("'{}' is taken", PathString::FileName(lNew).ToString());
+        }
+
+        if (m_bRenameFocus)
+        {
+            ImGui::SetKeyboardFocusHere();
+            m_bRenameFocus = false;
+        }
+
+        if (!lWhy.IsEmpty()) { ImGui::PushStyleColor(ImGuiCol_FrameBg, k_RefusedFrame); }
+        ImGui::SetNextItemWidth(InWidth);
+        const bool bEnter = ImGui::InputText("##rename", m_RenameBuffer, sizeof(m_RenameBuffer),
+                                             ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_AutoSelectAll);
+        if (!lWhy.IsEmpty())
+        {
+            ImGui::PopStyleColor();
+            ImGui::SetItemTooltip("%s", lWhy.CStr());
+        }
+
+        const bool bActive = ImGui::IsItemActive();
+        m_bRenameActive    = m_bRenameActive || bActive;
+
+        bool bCommit = bEnter;
+        bool bCancel = false;
+
+        if (!bEnter && m_bRenameActive && !bActive)
+        {
+            // Left the field: Escape cancels, a click away renames (as in a file explorer).
+            if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) { bCancel = true; }
+            else                                             { bCommit = true; }
+        }
+        else if (!m_bRenameActive && ++m_RenameFrames > 2)
+        {
+            bCancel = true;   // the field never got the keyboard (the window lost focus first)
+        }
+
+        if (bCommit)
+        {
+            if (lNew == InAbsPath)
+            {
+                // Unchanged: nothing to do.
+            }
+            else if (!lWhy.IsEmpty())
+            {
+                OPAAX_LOG(LogResourceBrowserPanel, Warn, "Rename '{}' refused — {}", PathString::FileName(InAbsPath).ToString(), lWhy);
+            }
+            else
+            {
+                m_Pending = PendingFileAction{ EFileAction::Move, InAbsPath, lNew };
+            }
+        }
+
+        if (bCommit || bCancel) { m_RenamingAbs = OpaaxString(); }
+    }
+
+    void ResourceBrowserPanel::DrawItemMenuEntries(const OpaaxString& InAbsPath, const bool bInFolder)
+    {
+        const bool        bEditable = IsEditable(InAbsPath);
+        const OpaaxString lInto     = bInFolder ? InAbsPath : PathString::Parent(InAbsPath);
+
+        if (ImGui::MenuItem("Rename", "F2", false, bEditable)) { BeginRename(); }
+        if (!bInFolder && ImGui::MenuItem("Duplicate", "Ctrl+D"))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Duplicate, InAbsPath, OpaaxString() };
+        }
+
+        ImGui::Separator();
+        if (ImGui::MenuItem("Copy", "Ctrl+C", false, !bInFolder))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Copy, InAbsPath, OpaaxString() };
+        }
+        if (ImGui::MenuItem("Cut", "Ctrl+X", false, bEditable))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Cut, InAbsPath, OpaaxString() };
+        }
+        if (ImGui::MenuItem("Paste", "Ctrl+V", false, FileOps::IsInProject(m_Context, lInto)))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Paste, OpaaxString(), lInto };
+        }
+
+        ImGui::Separator();
+        if (ImGui::MenuItem("Delete", "Del", false, bEditable))
+        {
+            m_Pending = PendingFileAction{ EFileAction::Delete, InAbsPath, OpaaxString() };
+        }
+
+        if (!bEditable)
+        {
+            ImGui::Separator();
+            ImGui::TextDisabled("Read-only: only the project's assets change.");
+        }
+    }
+
+    void ResourceBrowserPanel::BeginFolderDrag(const OpaaxString& InAbsPath, const OpaaxString& InName)
+    {
+        // Only a folder that can move is dragged (a root, or the engine's content, is not).
+        if (!IsEditable(InAbsPath) || !ImGui::BeginDragDropSource()) { return; }
+
+        ImGui::SetDragDropPayload(k_FolderPayload, InAbsPath.CStr(), InAbsPath.GetLength());
+        ImGui::Text("%s", InName.CStr());
+        ImGui::EndDragDropSource();
+    }
+
+    void ResourceBrowserPanel::AcceptMoveDrop(const OpaaxString& InFolderAbs)
+    {
+        OpaaxString lDropped;
+
+        // A file: the payload names it by asset path.
+        if (OpaaxString lAssetPath; AcceptResourceDragPayload(ResourceTypeID::Get<AssetResource>(), lAssetPath))
+        {
+            lDropped = m_Context.Paths.AssetToAbsolute(lAssetPath);
+        }
+
+        if (ImGui::BeginDragDropTarget())
+        {
+            if (const ImGuiPayload* lPayload = ImGui::AcceptDragDropPayload(k_FolderPayload); lPayload != nullptr)
+            {
+                lDropped = OpaaxString(OpaaxStringView(static_cast<const char*>(lPayload->Data),
+                                                       static_cast<Uint32>(lPayload->DataSize)));
+            }
+            ImGui::EndDragDropTarget();
+        }
+
+        if (lDropped.IsEmpty() || PathString::Parent(lDropped) == InFolderAbs || lDropped == InFolderAbs) { return; }
+
+        // Read-only content is copied into the project; the project's own moves.
+        if (!IsEditable(lDropped)) { m_Pending = PendingFileAction{ EFileAction::CopyInto, lDropped, InFolderAbs }; }
+        else                       { m_Pending = PendingFileAction{ EFileAction::Move, lDropped, FileOps::FreePathIn(InFolderAbs, lDropped) }; }
+    }
+
+    void ResourceBrowserPanel::RunPendingAction()
+    {
+        const PendingFileAction lAction = m_Pending;
+        m_Pending = PendingFileAction{};
+
+        const EditorCommandRegistry& lCommands = m_Context.Extensions.Commands();
+
+        switch (lAction.Action)
+        {
+            case EFileAction::None: break;
+            case EFileAction::Duplicate:
+                lCommands.Execute(Tags::EDITOR_COMMAND_DUPLICATE_FILE, m_Context, AssetPathParams{ lAction.AbsPath });
+                break;
+            case EFileAction::Move:
+                lCommands.Execute(Tags::EDITOR_COMMAND_MOVE_FILE, m_Context, FileMoveParams{ lAction.AbsPath, lAction.Target });
+                break;
+            case EFileAction::CopyInto:
+                FileOps::CopyInto(m_Context, lAction.AbsPath, lAction.Target);
+                break;
+            case EFileAction::Delete:
+                lCommands.Execute(Tags::EDITOR_COMMAND_DELETE_FILE, m_Context, AssetPathParams{ lAction.AbsPath });
+                break;
+            case EFileAction::Copy:
+            case EFileAction::Cut:
+                lCommands.Execute(Tags::EDITOR_COMMAND_COPY_FILES, m_Context,
+                                  FileListParams{ { lAction.AbsPath }, lAction.Action == EFileAction::Cut });
+                break;
+            case EFileAction::Paste:
+                lCommands.Execute(Tags::EDITOR_COMMAND_PASTE_FILES, m_Context, FolderPathParams{ lAction.Target });
+                break;
         }
     }
 
