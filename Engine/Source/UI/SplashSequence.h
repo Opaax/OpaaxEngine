@@ -1,15 +1,31 @@
 #pragma once
 
-#include "Application/Services/IProjectManager.h"
 #include "Core/OpaaxTypes.h"
+#include "Core/String/OpaaxString.hpp"
 
 namespace Opaax
 {
-    class CommandLine;
+    class  CommandLine;
+    struct SplashScreenSettings;
+
+    /** One logo screen to show: from Engine.config Splash.Screens (Docs/Splash.md). */
+    struct SplashScreenEntry
+    {
+        OpaaxString Screen;             // .opaaxui, the game's ("UI/...") or the engine's ("/Engine/UI/...")
+        float       Seconds    = 0.f;   // time up once shown, before it hides
+        bool        bSkippable = true;  // false: a press does not skip this screen
+    };
 
     /**
-     * Why the splash does not play when a game starts, or empty when it plays. In order: the project
-     * lists no screen, --nosplash / --novid / -novid, a script runs the game (bInScripted), the
+     * The config's screens to show, in order. One without a screen or a time above 0 is left out,
+     * and said in OutProblems.
+     */
+    TDynArray<SplashScreenEntry> MakeSplashEntries(const TDynArray<SplashScreenSettings>& InScreens,
+                                                   TDynArray<OpaaxString>& OutProblems);
+
+    /**
+     * Why the splash does not play when a game starts, or empty when it plays. In order: the engine
+     * config lists no screen, --nosplash / --novid / -novid, a script runs the game (bInScripted), the
      * player's Splash.bSkip.
      */
     OpaaxString ChooseSplashSkipReason(const CommandLine& InLine, bool bInHasScreens, bool bInScripted,

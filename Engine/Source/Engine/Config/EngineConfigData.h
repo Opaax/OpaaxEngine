@@ -17,6 +17,8 @@
 #include "Platform/Window/Window.h"
 #include "Physics/PhysicsBackend.h"
 #include "Physics/PhysicsTypes.h"
+#include "Resources/Asset/AssetRef.h"
+#include "UI/UICanvasAsset.h"
 #include "UI/UILayerSettings.h"
 
 namespace Opaax
@@ -220,16 +222,40 @@ namespace Opaax
                                                               "at the next move, one sliding away is left at once. Off: every frame."))
     };
 
+    struct SplashScreenSettings
+    {
+        /** The UI screen shown: the game's ("UI/Splash/Studio.opaaxui") or the engine's ("/Engine/UI/Splash/..."). */
+        TAssetRef<UICanvasAsset> Screen;
+
+        /** Time up once shown, before its Hide tweens play. */
+        float Seconds = 2.f;
+
+        /** Off: a press does not skip this screen (a notice that must be read). */
+        bool bSkippable = true;
+
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(SplashScreenSettings, Screen, Seconds, bSkippable)
+
+        OPAAX_PROPERTIES(SplashScreenSettings,
+                         OPAAX_PROP(Screen).SetTooltip("The UI screen shown. It animates itself: Show tweens in, Hide tweens out."),
+                         OPAAX_PROP(Seconds).SetRange(0.1f, 30.f).SetTooltip("Time up once shown, before it hides."),
+                         OPAAX_PROP(bSkippable).SetTooltip("Off: a press does not skip this screen."))
+    };
+
     struct SplashSettings
     {
+        /** The logos shown when the game starts, in order. Empty: no splash. */
+        TDynArray<SplashScreenSettings> Screens;
+
         /** On: the splash screens are not shown when the game starts (a player's "Skip intro"). */
         bool bSkip = false;
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(SplashSettings, bSkip)
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(SplashSettings, Screens, bSkip)
 
         OPAAX_PROPERTIES(SplashSettings,
-                         OPAAX_PROP(bSkip).SetTooltip("On: the project's splash screens are not shown when the game\n"
-                                                      "starts. A player's \"Skip intro\" sets it in their settings."))
+                         OPAAX_PROP(Screens).SetTooltip("The logos shown when the game starts, in order (Docs/Splash.md).\n"
+                                                        "Empty: no splash. Never in the editor."),
+                         OPAAX_PROP(bSkip).SetTooltip("On: the splash screens are not shown when the game starts.\n"
+                                                      "A player's \"Skip intro\" sets it in their settings."))
     };
 
     struct EngineConfigData
@@ -255,6 +281,7 @@ namespace Opaax
                          OPAAX_PROP(Stats).SetFlags(EPropertyFlags::NeedRestart),
                          OPAAX_PROP(Console).SetTooltip("The dev console (dev builds only). Read when a game starts."),
                          OPAAX_PROP(UI),
-                         OPAAX_PROP(Splash).SetTooltip("The splash screens (Docs/Splash.md). Read when a game starts."))
+                         OPAAX_PROP(Splash).SetFlags(EPropertyFlags::NeedRestart)
+                                           .SetTooltip("The logos shown when a game starts (Docs/Splash.md)."))
     };
 }

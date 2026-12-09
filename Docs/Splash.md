@@ -1,28 +1,34 @@
 # Splash screens
 
 The logos a game shows when it starts: the studio's, the game's, the engine's. Each is a UI screen
-(`.opaaxui`) listed in the project, played once, in order, before the first level opens. A press skips
-them. The editor never plays them.
+(`.opaaxui`) listed in the engine config, played once, in order, before the first level opens. A press
+skips them. The editor never plays them.
 
 ## The list
 
+In the editor: **Config** panel, **Engine**, **Splash**, **Screens**. Add a row per logo, drop its
+`.opaaxui` on **Screen** (from the Resource Browser), set its **Seconds**. Rows play top to bottom;
+drag them to reorder.
+
+| Field | |
+|---|---|
+| `Screen` | The UI screen: the game's own (`UI/Splash/Studio.opaaxui`) or the engine's (`/Engine/UI/Splash/OpaaxLogo.opaaxui`) |
+| `Seconds` | How long it stays up once shown, before it hides. 2 when left out |
+| `bSkippable` | Off: a press does not skip this screen. On when left out |
+
+No row: no splash, the startup level opens at once. A row with no screen, or seconds not above 0, is
+left out with a warning. A change is seen at the next start of the game.
+
+It is saved in `Configs/Engine.config`:
+
 ```json
-{
-    "name": "Bhop",
-    "startupLevel": "Levels/Menu.opaaxlevel",
-    "splashScreens": [
-        { "screen": "UI/Splash/Studio.opaaxui", "seconds": 2.0 },
-        { "screen": "UI/Splash/OpaaxLogo.opaaxui", "seconds": 2.0, "skippable": true }
+"Splash": {
+    "Screens": [
+        { "Screen": "UI/Splash/Studio.opaaxui" },
+        { "Screen": "UI/Splash/OpaaxLogo.opaaxui", "Seconds": 2.5 }
     ]
 }
 ```
-
-- `screen` names a `.opaaxui`, the game's own (`UI/...`) or the engine's (`/Engine/UI/...`).
-- `seconds` is how long the screen stays up once shown, before it hides.
-- `skippable` (true when left out): false, a press does not skip this screen.
-- No list, or an empty one: no splash, the startup level opens at once.
-
-An entry that has no `screen`, or a `seconds` that is not a number above 0, is skipped with a warning.
 
 ## A screen
 
@@ -45,10 +51,10 @@ Behind the screens is black. A screen that fades out ends on black, and the next
 The engine has a logo screen, `/Engine/UI/Splash/OpaaxLogo.opaaxui`: the mark and the name, sliding
 in for 0.6 seconds and fading out in 0.4. A new project lists it. It is a screen like the others:
 
-- **To keep it as it is:** leave the entry.
+- **To keep it as it is:** leave its row.
 - **To make it the game's own:** copy it under the game's `Assets/UI/Splash/`, animate it as the game
-  wants (keep the engine's pictures), and point the entry at the copy.
-- **To remove it:** remove the entry.
+  wants (keep the engine's pictures), and drop the copy on its row's Screen.
+- **To remove it:** remove its row.
 
 ## Skipping
 
