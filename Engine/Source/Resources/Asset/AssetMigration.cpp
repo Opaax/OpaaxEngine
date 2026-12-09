@@ -9,6 +9,7 @@
 #include "Core/String/OpaaxPathString.h"
 #include "Core/String/OpaaxStringJson.h"
 #include "Resources/Asset/AssetFile.h"
+#include "Resources/Asset/AssetReferences.h"
 
 namespace Opaax
 {
@@ -259,58 +260,11 @@ namespace Opaax
     Uint32 AssetMigration::RewritePaths(OpaaxString& InOutText,
                                         const TFunction<OpaaxString(OpaaxStringView InPath)>& InRename)
     {
-        const OpaaxStringView lText(InOutText);
-        const Uint32          lLength = lText.GetLength();
-
-        OpaaxString lResult;
-        Uint32      lCopiedTo = 0;
-        Uint32      lChanged  = 0;
-
-        for (Uint32 lIndex = 0; lIndex < lLength; ++lIndex)
+        // Only strings ending in an old format's extension are offered.
+        return AssetReferences::RewriteStrings(InOutText, [&InRename](const OpaaxStringView InValue)
         {
-            if (lText[lIndex] != '"')
-            {
-                continue;
-            }
-
-            // A string: up to the next quote that is not escaped.
-            Uint32 lEnd     = lIndex + 1;
-            bool   bEscaped = false;
-            while (lEnd < lLength && (lText[lEnd] != '"' || bEscaped))
-            {
-                bEscaped = !bEscaped && lText[lEnd] == '\\';
-                ++lEnd;
-            }
-
-            if (lEnd >= lLength)
-            {
-                break;   // unterminated: leave the rest as it is
-            }
-
-            const OpaaxStringView lValue = lText.SubString(lIndex + 1, lEnd - lIndex - 1);
-
-            if (FindLegacyFormat(lValue) != nullptr)
-            {
-                const OpaaxString lNew = InRename(lValue);
-                if (!lNew.IsEmpty() && OpaaxStringView(lNew) != lValue)
-                {
-                    lResult.Append(lText.SubString(lCopiedTo, lIndex + 1 - lCopiedTo));
-                    lResult.Append(lNew);
-                    lCopiedTo = lEnd;   // the closing quote goes with what follows
-                    ++lChanged;
-                }
-            }
-
-            lIndex = lEnd;
-        }
-
-        if (lChanged > 0)
-        {
-            lResult.Append(lText.SubString(lCopiedTo));
-            InOutText = Move(lResult);
-        }
-
-        return lChanged;
+            return FindLegacyFormat(InValue) != nullptr ? InRename(InValue) : OpaaxString();
+        });
     }
 
     Uint32 AssetMigration::CountLegacyFiles(const TDynArray<AssetRoot>& InRoots)
