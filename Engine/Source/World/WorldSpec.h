@@ -2,9 +2,12 @@
 
 #include "Core/OpaaxTypes.h"
 #include "Core/String/OpaaxString.hpp"
+#include "Resources/Asset/AssetRef.h"
 
 namespace Opaax
 {
+    class LevelAsset;
+
     /** The world a host boots into when its startup level is missing, empty or unreadable. */
     inline constexpr const char* NULL_LEVEL_WORLD_NAME = "NullLevel";
     
@@ -44,5 +47,12 @@ namespace Opaax
 
         /** Play by default. */
         EWorldMode Mode = EWorldMode::Play;
+
+        /** The spec of the level a TAssetRef property names (the path stays in data). */
+        template<EResourceLoad TLoad>
+        static WorldSpec Of(const TAssetRef<LevelAsset, TLoad>& InLevel, const EWorldMode InMode = EWorldMode::Play)
+        {
+            return WorldSpec{ InLevel.Path, InMode };
+        }
     };
 }

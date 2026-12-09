@@ -65,6 +65,20 @@ namespace Opaax
          */
         SoundHandle PlaySound(const OpaaxString& InPath, const PlaySoundParams& InParams = {});
 
+        /** PlaySound for the sound file a TAssetRef property names. */
+        template<EResourceLoad TLoad>
+        SoundHandle PlaySound(const TAssetRef<AudioClip, TLoad>& InClip, const PlaySoundParams& InParams = {})
+        {
+            return PlaySound(InClip.Path, InParams);
+        }
+
+        /** PlaySound for the clip definition a TAssetRef property names. */
+        template<EResourceLoad TLoad>
+        SoundHandle PlaySound(const TAssetRef<AudioClipDef, TLoad>& InDef, const PlaySoundParams& InParams = {})
+        {
+            return PlaySound(InDef.Path, InParams);
+        }
+
         /**
          * Plays InEntity's AudioSourceComponent from the start (stopping it first if it plays).
          * @return False without a source, a sound, or audio

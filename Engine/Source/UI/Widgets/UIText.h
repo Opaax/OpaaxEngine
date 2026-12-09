@@ -74,6 +74,11 @@ namespace Opaax
 
         void SetText(const OpaaxString& InText);
         void SetFont(const OpaaxString& InFacePath);
+
+        /** SetFont for the face a TAssetRef property names. */
+        template<EResourceLoad TLoad>
+        void SetFont(const TAssetRef<FontFace, TLoad>& InFace) { SetFont(InFace.Path); }
+
         void SetSize(float InSize);
         void SetColor(const LinearColor& InColor);
         void SetAlign(ETextAlign InHAlign, EUIVAlign InVAlign);

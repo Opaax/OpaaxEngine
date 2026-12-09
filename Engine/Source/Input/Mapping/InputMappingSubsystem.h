@@ -9,6 +9,7 @@
 #include "Input/Mapping/InputActionEvaluator.h"
 #include "Input/Mapping/InputRebinding.h"
 #include "Input/Mapping/InputTypes.h"
+#include "Resources/Asset/AssetRef.h"
 
 namespace Opaax
 {
@@ -16,6 +17,7 @@ namespace Opaax
     inline constexpr LogCategory LogInputMapping{"InputMapping"};
 
     class IUserSettings;
+    class InputMappingContextAsset;
 
     /** Passed to a bound handler: the action's value when it fired. */
     DECLARE_MULTICAST_DELEGATE_OneParam(FOnInputAction, const InputActionValue&)
@@ -71,6 +73,13 @@ namespace Opaax
          * @param InAssetPath Asset-relative path ("Input/Gameplay.opaaxasset")
          */
         bool AddContextAsset(OpaaxStringID InName, const OpaaxString& InAssetPath);
+
+        /** AddContextAsset for the context a TAssetRef property names (the path stays in data). */
+        template<EResourceLoad TLoad>
+        bool AddContextAsset(OpaaxStringID InName, const TAssetRef<InputMappingContextAsset, TLoad>& InAsset)
+        {
+            return AddContextAsset(InName, InAsset.Path);
+        }
 
         /** @return True if a context with that name was removed */
         bool RemoveContext(OpaaxStringID InName);
