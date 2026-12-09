@@ -24,6 +24,7 @@ namespace Opaax
         OpaaxString                         GetPlatformName()       const override;
         [[nodiscard]] const IFileSystem&    GetFileSystem()         const override { return m_FileSystem; }
         OpaaxString                         GetUserDataDirectory()  const override;
+        bool                                MoveToTrash(const OpaaxString& InAbsPath) const override;
         //~End IPlatform interface
 
         // =============================================================================

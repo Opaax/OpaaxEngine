@@ -6,8 +6,12 @@
 #include <cstdlib>
 #include <string>
 
+#include "Core/IO/FileIO.h"
+#include "Core/IO/FileSystem.h"
 #include "Core/OpaaxTypes.h"
+#include "Core/String/OpaaxPathString.h"
 #include "Core/Time/Clock.h"
+#include "Core/Time/DateTime.h"
 
 #include <unistd.h>
 
@@ -81,6 +85,61 @@ namespace Opaax
         constexpr bool bMacOS = false;
 #endif
         return ResolvePosixUserDataDirectory(OpaaxString(lXdg ? lXdg : ""), OpaaxString(lHome ? lHome : ""), bMacOS);
+    }
+
+    bool PosixPlatform::MoveToTrash(const OpaaxString& InAbsPath) const
+    {
+        const char* lHome = std::getenv("HOME");
+        if (lHome == nullptr || !FileSystem::Exists(InAbsPath))
+        {
+            return false;
+        }
+
+#if defined(OPAAX_PLATFORM_MACOS)
+        // The Finder's trash: the file moves in, under a free name.
+        const OpaaxString lFiles = PathString::Join(OpaaxString(lHome), ".Trash");
+        const OpaaxString lInfo;
+#else
+        // The freedesktop trash: the file under files/, where it was under info/<name>.trashinfo.
+        const OpaaxString lTrash = PathString::Join(GetUserDataDirectory(), "Trash");
+        const OpaaxString lFiles = PathString::Join(lTrash, "files");
+        const OpaaxString lInfo  = PathString::Join(lTrash, "info");
+        if (!FileSystem::CreateDirectories(lInfo))
+        {
+            return false;
+        }
+#endif
+        if (!FileSystem::CreateDirectories(lFiles))
+        {
+            return false;
+        }
+
+        const OpaaxString lName = PathString::FileName(InAbsPath).ToString();
+        OpaaxString       lFree = lName;
+        for (Uint32 lNumber = 2; FileSystem::Exists(PathString::Join(lFiles, lFree)); ++lNumber)
+        {
+            lFree = lName + " " + OpaaxString::FromUInt(lNumber);
+        }
+
+        if (!lInfo.IsEmpty())
+        {
+            const DateTime    lNow     = DateTime::Now();
+            const OpaaxString lInfoAbs = PathString::Join(lInfo, lFree + ".trashinfo");
+            if (!FileIO::WriteAllText(lInfoAbs, FreedesktopTrashInfo(InAbsPath, lNow.Year, lNow.Month, lNow.Day,
+                                                                     lNow.Hour, lNow.Minute, lNow.Second)))
+            {
+                return false;
+            }
+
+            if (!FileSystem::Rename(InAbsPath, PathString::Join(lFiles, lFree)))
+            {
+                FileSystem::Remove(lInfoAbs);   // another drive: the trash cannot take it
+                return false;
+            }
+            return true;
+        }
+
+        return FileSystem::Rename(InAbsPath, PathString::Join(lFiles, lFree));
     }
 }
 
