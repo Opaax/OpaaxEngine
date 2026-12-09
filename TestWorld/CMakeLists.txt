@@ -1,6 +1,7 @@
 # The TestWorld game: module, runtime and editor executables (see CMake/OpaaxGame.cmake).
 # One level per engine feature, each checked by a script in Tests/ (Docs/Automation.md).
-opaax_add_game(TestWorld)
+# Probes are test fixtures: they name the test levels' assets directly.
+opaax_add_game(TestWorld ASSET_PATHS_ALLOWED Source/TestWorld/Probes)
 
 # A test per script: the runtime plays the feature's level and checks it, writing its answers and
 # screenshot in <build>/TestWorldResults. They draw, so they need a display: labelled "feature"

@@ -321,3 +321,7 @@ set_tests_properties(OpaaxTests PROPERTIES FAIL_REGULAR_EXPRESSION "Leak at flus
 
 # std stays behind the core types: lists any use outside the files that wrap it (AGENTS.md).
 add_test(NAME StdUse COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/../../CMake/CheckStdUse.cmake)
+
+# No asset path written in the engine's code but its own content's ("/Engine/..."). Each game runs
+# the same check on itself (<Name>.AssetPaths, declared by opaax_add_game).
+add_test(NAME AssetPaths COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/../../CMake/CheckAssetPaths.cmake)
