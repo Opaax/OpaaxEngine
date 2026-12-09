@@ -12,25 +12,14 @@
 #include "Core/IO/FileSystem.h"
 #include "Core/String/CString.h"
 #include "DevConsole/DevConsole.h"
+#include "Editor/Clipboard/EditorClipboard.h"
+#include "Editor/EditorContext.h"
 
 using namespace Opaax;
 using namespace Opaax::Editor;
 
 namespace
 {
-    const char* LevelLabel(const ELogLevel InLevel)
-    {
-        switch (InLevel)
-        {
-        case ELogLevel::Trace:    return "trace";
-        case ELogLevel::Info:     return "info";
-        case ELogLevel::Warn:     return "warn";
-        case ELogLevel::Error:    return "error";
-        case ELogLevel::Critical: return "critical";
-        }
-        return "?";
-    }
-
     /** The console's colours, so a line looks the same in both. Info keeps the theme's text colour. */
     ImVec4 LevelColour(const ELogLevel InLevel)
     {
@@ -70,7 +59,8 @@ namespace
 
 namespace Opaax::Editor
 {
-    LogPanel::LogPanel(EditorContext& /*InContext*/)
+    LogPanel::LogPanel(EditorContext& InContext)
+        : m_Context(InContext)
     {
     }
 
@@ -85,6 +75,7 @@ namespace Opaax::Editor
         DrawToolbar();
         DrawLines();
         DrawCommandLine();
+        HandleSelectionKeys();
     }
 
     void LogPanel::Shutdown()
@@ -385,10 +376,20 @@ namespace Opaax::Editor
                 ImGui::TableNextRow();
                 ImGui::PushStyleColor(ImGuiCol_Text, LevelColour(lEntry.Level));
 
+                // The time cell is the row's selectable, spanning every column.
                 ImGui::TableSetColumnIndex(0);
-                ImGui::TextUnformatted(lTime);
+                ImGui::PushID(static_cast<int>(lEntry.Sequence));
+                if (ImGui::Selectable(lTime, m_Selection.Contains(lEntry.Sequence),
+                                      ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap))
+                {
+                    const ImGuiIO& lIO = ImGui::GetIO();
+                    m_Selection.Click(lEntry.Sequence, lIO.KeyCtrl, lIO.KeyShift, m_Shown);
+                }
+                DrawLineContextMenu(lEntry.Sequence);
+                ImGui::PopID();
+
                 ImGui::TableSetColumnIndex(1);
-                ImGui::TextUnformatted(LevelLabel(lEntry.Level));
+                ImGui::TextUnformatted(LogLevelLabel(lEntry.Level));
                 ImGui::TableSetColumnIndex(2);
                 ImGui::TextUnformatted(lEntry.Category.CStr());
                 ImGui::TableSetColumnIndex(3);
@@ -417,13 +418,64 @@ namespace Opaax::Editor
                 m_Shown.push_back(lEntry.Sequence);
             }
         }
+
+        // What the filter now hides is no longer selected (a copy takes only what can be seen).
+        m_Selection.Retain(m_Shown);
     }
 
     void LogPanel::ClearLines()
     {
+        m_Selection.Clear();
         m_Entries.clear();
         m_Shown.clear();
         m_LevelCounts.fill(0);
+    }
+
+    void LogPanel::CopyLines(const TDynArray<Uint64>& InSequences)
+    {
+        if (InSequences.empty()) { return; }
+
+        OpaaxString lText;
+        for (const Uint64 lSequence : InSequences)
+        {
+            lText += LogLineText(EntryAt(lSequence));
+            lText += "\n";
+        }
+
+        m_Context.Clipboard.SetText(lText);
+    }
+
+    void LogPanel::HandleSelectionKeys()
+    {
+        // The command line copies its own text: only act when no text field has the keyboard.
+        if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::GetIO().WantTextInput)
+        {
+            return;
+        }
+
+        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_C)) { CopyLines(m_Selection.InOrder(m_Shown)); }
+        if (ImGui::IsKeyChordPressed(ImGuiMod_Ctrl | ImGuiKey_A)) { m_Selection.SelectAll(m_Shown); }
+    }
+
+    void LogPanel::DrawLineContextMenu(const Uint64 InSequence)
+    {
+        if (!ImGui::BeginPopupContextItem("##line")) { return; }
+
+        // A right-click outside the selection selects that line, as in a file explorer.
+        if (!m_Selection.Contains(InSequence)) { m_Selection.Click(InSequence, false, false, m_Shown); }
+
+        if (ImGui::MenuItem("Copy", "Ctrl+C", false, m_Selection.Count() > 0))
+        {
+            CopyLines(m_Selection.InOrder(m_Shown));
+        }
+        if (ImGui::MenuItem("Copy All Shown"))
+        {
+            CopyLines(TDynArray<Uint64>(m_Shown.begin(), m_Shown.end()));
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem("Select All", "Ctrl+A")) { m_Selection.SelectAll(m_Shown); }
+
+        ImGui::EndPopup();
     }
 
     const LogEntry& LogPanel::EntryAt(const Uint64 InSequence) const

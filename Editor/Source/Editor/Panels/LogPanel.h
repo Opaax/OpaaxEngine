@@ -3,6 +3,7 @@
 #include "Core/Log/LogHistory.h"
 #include "Editor/Panels/IEditorPanel.h"
 #include "Editor/Panels/LogFilter.h"
+#include "Editor/Panels/LogSelection.h"
 
 #include "Core/OpaaxTypes.h"
 #include "Core/String/OpaaxString.hpp"
@@ -25,6 +26,7 @@ namespace Opaax::Editor
     //   once; only a filter change re-tests every line. m_Entries is contiguous in sequence.
     //   Under the lines, a command line: the dev console's (DevConsole), in Edit and in Play. What
     //   it prints goes to the log; its history is kept in <UserDir>/Console/EditorHistory.txt.
+    //   Lines can be selected (click, Shift, Ctrl) and copied as text (Ctrl+C, or the right-click menu).
     // =============================================================================
     class LogPanel final : public IEditorPanel
     {
@@ -92,6 +94,15 @@ namespace Opaax::Editor
 
         const LogEntry& EntryAt(Uint64 InSequence) const;
 
+        /** The lines InSequences name, one per line, on the clipboard. */
+        void CopyLines(const TDynArray<Uint64>& InSequences);
+
+        /** Ctrl+C and Ctrl+A while the panel has focus and no text field has the keyboard. */
+        void HandleSelectionKeys();
+
+        /** A line's right-click menu: Copy, Copy All Shown, Select All. */
+        void DrawLineContextMenu(Uint64 InSequence);
+
         // =============================================================================
         // Override
         // =============================================================================
@@ -110,6 +121,11 @@ namespace Opaax::Editor
         // =============================================================================
     private:
         static constexpr size_t LEVEL_COUNT = static_cast<size_t>(ELogLevelFilter::Count);
+
+        EditorContext& m_Context;
+
+        /** The selected lines, copied by Ctrl+C. */
+        LogSelection   m_Selection;
 
         /** Contiguous in sequence. */
         TDeque<LogEntry> m_Entries;
