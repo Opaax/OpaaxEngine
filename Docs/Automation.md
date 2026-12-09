@@ -256,6 +256,7 @@ The editor adds:
 | `file.move` | `path`, `to` | Moves a file or folder into the folder `to`, under its name, rewriting the paths as `file.rename` does. Answers the new `path` |
 | `file.copy` | `path`, `to` | Copies a file into the folder `to` of the project's assets, under its name or the next free one (`Circle 1.png`), as Copy and Paste do; the engine's content can be copied. A map gets its own id and guids. Answers the copy's `path` |
 | `file.delete` | `path` | Sends a file or folder to the trash (the Recycle Bin on Windows), without the question; refuses the open level, prefab or canvas. Answers how many files still name it (`references`) |
+| `file.newFolder` | `path`, `name` | Makes a folder in the folder `path` of the project's assets, named `name` (`New Folder` when left out) or the next free name there (`New Folder 1`), as the Resource Browser's New Folder does. Answers its `path` |
 | `file.references` | `path` | The data files that name a file or folder (levels, maps, prefabs, canvases, assets, configs, the project file): `files`, by asset path |
 
 An asset `path` is relative to the project's assets, `/Engine/...` for the engine's, or absolute.

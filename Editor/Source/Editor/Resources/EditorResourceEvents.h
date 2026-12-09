@@ -33,11 +33,12 @@ namespace Opaax::Editor
     //   Sent by ResourceOps::AboutToSave and ResourceOps::SavedToDisk, synchronously within one save.
     // =============================================================================
     // =============================================================================
-    // ResourceMovedEvent — a file or a folder was renamed, moved or sent to the trash by the editor
+    // ResourceMovedEvent — a file or a folder was made, renamed, moved or sent to the trash by the editor
     //   (FileOps). The paths that named it in data are already rewritten.
     // =============================================================================
     struct ResourceMovedEvent
     {
+        /** Where it was; empty when it was just made (a new folder). */
         OpaaxString FromAbsPath;
 
         /** Where it is now; empty when it went to the trash. */

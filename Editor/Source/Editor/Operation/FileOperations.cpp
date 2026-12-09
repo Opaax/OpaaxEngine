@@ -372,6 +372,44 @@ namespace Opaax::Editor
         return lCopy;
     }
 
+    OpaaxString FileOps::NewFolder(EditorContext& InContext, const OpaaxString& InParentAbsPath, const OpaaxString& InName,
+                                   OpaaxString* OutError)
+    {
+        const auto lRefuse = [OutError, &InParentAbsPath](const OpaaxString& InWhy)
+        {
+            OPAAX_LOG(LogFileOps, Warn, "New Folder in '{}' refused — {}", InParentAbsPath.CStr(), InWhy.CStr());
+            if (OutError != nullptr) { *OutError = InWhy; }
+            return OpaaxString();
+        };
+
+        if (!IsInProject(InContext, InParentAbsPath) || !FileSystem::IsDirectory(InParentAbsPath))
+        {
+            return lRefuse(OpaaxString("it is not a folder of the project's assets"));
+        }
+        if (const OpaaxString lWhy = FileNameRules::Check(OpaaxStringView(InName)); !lWhy.IsEmpty())
+        {
+            return lRefuse(lWhy);
+        }
+        if (!MapOps::CanEdit(InContext, "New Folder")) { return lRefuse(OpaaxString("the editor is in Play")); }
+
+        const OpaaxString lName = UniqueName::Make(InName, [&InParentAbsPath](const OpaaxString& InCandidate)
+        {
+            return FileSystem::Exists(PathString::Join(InParentAbsPath, InCandidate));
+        });
+        const OpaaxString lFolder = PathString::Join(InParentAbsPath, lName);
+
+        if (!FileSystem::CreateDirectories(lFolder))
+        {
+            return lRefuse(OpaaxString("the file system refused"));
+        }
+
+        // Announced as a move from nowhere: the browsers rescan.
+        InContext.ResourceEvents.OnResourceMoved.Broadcast(ResourceMovedEvent{ OpaaxString(), lFolder, /*bFolder*/ true });
+
+        OPAAX_LOG(LogFileOps, Info, "Made the folder '{}'", InContext.Paths.AbsoluteToAsset(lFolder).CStr());
+        return lFolder;
+    }
+
     // =============================================================================
     // References
     // =============================================================================

@@ -1995,6 +1995,22 @@ namespace Opaax::Editor::EditorAutomation
                     return AutomationResult::Ok(nlohmann::json{ { "references", lUsers.size() } });
                 });
 
+            InCommands.Register("file.newFolder",
+                "Makes a folder in the folder {path} (of the project's assets), named {name} (\"New Folder\" when "
+                "left out) or the next free name there. Answers its {path}.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    OpaaxString lPath;
+                    OpaaxString lError;
+                    if (!AssetPath(InContext, InParams, lPath, lError)) { return AutomationResult::Fail(lError); }
+
+                    const OpaaxString lFolder = FileOps::NewFolder(InContext, lPath,
+                                                                   InParams.value("name", OpaaxString("New Folder")), &lError);
+                    if (lFolder.IsEmpty()) { return AutomationResult::Fail(lError); }
+
+                    return AutomationResult::Ok(nlohmann::json{ { "path", InContext.Paths.AbsoluteToAsset(lFolder).CStr() } });
+                });
+
             InCommands.Register("file.references",
                 "The data files that name the file or folder at {path} (levels, maps, prefabs, canvases, assets, "
                 "configs, the project file): {files}, by asset path where they have one.",

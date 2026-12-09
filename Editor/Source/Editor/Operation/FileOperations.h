@@ -36,6 +36,14 @@ namespace Opaax::Editor
         OpaaxString CopyInto(EditorContext& InContext, const OpaaxString& InAbsPath, const OpaaxString& InFolderAbsPath,
                              OpaaxString* OutError = nullptr);
 
+        /**
+         * Makes a folder named InName in InParentAbsPath (of the project's assets), or the next free name
+         * there ("New Folder 1"). Refused in Play and for a name Windows refuses.
+         * @return The folder's absolute path, or empty (OutError says why)
+         */
+        OpaaxString NewFolder(EditorContext& InContext, const OpaaxString& InParentAbsPath,
+                              const OpaaxString& InName = OpaaxString("New Folder"), OpaaxString* OutError = nullptr);
+
         /** True when InAbsPath is the project's assets folder or under it: what may be renamed, moved, deleted. */
         bool IsInProject(const EditorContext& InContext, const OpaaxString& InAbsPath);
 
