@@ -18,6 +18,7 @@ still sees them.
 | Escape | Closes the console (the line is kept for next time) |
 | Left, Right, Home, End | Move the caret |
 | Backspace, Delete | Delete the character before or after the caret; held, they repeat |
+| Ctrl+V | Pastes the clipboard's first line at the caret |
 | Up, Down | Walk the lines run before, as a shell does; Down past the newest gives back what was being typed |
 | Tab | Completes the word before the caret: a command's name, then a parameter's choices. Several matches are completed as far as they agree, and listed |
 | Page Up, Page Down | Scroll the output |

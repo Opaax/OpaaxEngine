@@ -75,6 +75,12 @@ namespace Opaax
          */
         void SetEcho(TFunction<void(EDevConsoleRow, const OpaaxString&)> InEcho) { m_Echo = Move(InEcho); }
 
+        /** Where Ctrl+V reads the clipboard's text (the window's). None: Ctrl+V does nothing. */
+        void SetClipboardReader(TFunction<OpaaxString()> InReader) { m_ReadClipboard = Move(InReader); }
+
+        /** What Ctrl+V inserts of InText: its first line (the console's line is one), tabs as spaces. */
+        static OpaaxString PasteLine(const OpaaxString& InText);
+
         // =============================================================================
         // State
         // =============================================================================
@@ -122,6 +128,8 @@ namespace Opaax
         DevConsoleOutput   m_Output;
 
         TFunction<void(EDevConsoleRow, const OpaaxString&)> m_Echo;
+
+        TFunction<OpaaxString()> m_ReadClipboard;
 
         bool   m_bOpen           = false;
         bool   m_bHistoryChanged = false;

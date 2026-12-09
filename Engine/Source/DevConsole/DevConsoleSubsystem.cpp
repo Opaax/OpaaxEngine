@@ -3,6 +3,7 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IEngine.h"
 #include "Application/Services/IPaths.h"
+#include "Application/Services/IWindowManager.h"
 #include "Core/IO/FileIO.h"
 #include "Core/IO/FileSystem.h"
 #include "Core/Log/Logger.h"
@@ -66,6 +67,13 @@ namespace Opaax
 
         m_Console  = MakeShared<DevConsole>(lContext.Commands, m_Settings);
         m_Commands = RegisterDevConsoleCommands(lContext.Commands, *m_Console);
+
+        // Ctrl+V reads the main window's clipboard (in the editor, the editor's window).
+        m_Console->SetClipboardReader([]()
+        {
+            const Window* const lWindow = OpaaxApplication::GetAppService<IWindowManager>().GetMainWindow();
+            return lWindow != nullptr ? lWindow->GetClipboardText() : OpaaxString();
+        });
         LoadHistory();
 
         // From the first line logged, so what went wrong at startup shows when it opens.

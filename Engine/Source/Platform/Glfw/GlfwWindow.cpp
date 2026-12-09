@@ -648,6 +648,18 @@ namespace Opaax
         return m_Window != nullptr && glfwGetWindowAttrib(m_Window, GLFW_FOCUSED) == GLFW_TRUE;
     }
 
+    OpaaxString GlfwWindow::GetClipboardText() const
+    {
+        // GLFW keeps the string until the next clipboard call: copied at once.
+        const char* const lText = m_Window != nullptr ? glfwGetClipboardString(m_Window) : nullptr;
+        return lText != nullptr ? OpaaxString(lText) : OpaaxString();
+    }
+
+    void GlfwWindow::SetClipboardText(const OpaaxString& InText)
+    {
+        if (m_Window != nullptr) { glfwSetClipboardString(m_Window, InText.CStr()); }
+    }
+
     void GlfwWindow::ApplyCursor()
     {
         if (m_Window == nullptr) { return; }
