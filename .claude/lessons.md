@@ -109,5 +109,7 @@ What working on this repository taught, kept short so the next session starts fr
   ImGui). A window that draws a picture (a material's preview) is checked by reading its framebuffer
   back (`asset.preview`, `png` to look at it), not by a screenshot.
 - Writing C++ or JSON through a bash heredoc or a Python string still turns `\n` into a real line
-  break: three times on sprite-shaders. Edit or Write the text, or keep the snippet in a file read
-  as is.
+  break: three times on sprite-shaders, twice more on the file operations. Any edit whose text holds
+  a backslash goes through Edit or Write, never a heredoc, or keep the snippet in a file read as is.
+- MSVC's preprocessor misreads a raw string holding `\"` inside a macro argument (`CHECK(R"(...)")`):
+  "illegal escape sequence". Put the raw string in a local, then check the local.
