@@ -1,0 +1,6 @@
+[
+    { "id": "play", "command": "editor.play" },
+    { "command": "frames.wait", "params": { "frames": 5 } },
+    { "id": "no-splash-in-play", "command": "splash.info", "expect": { "up": false, "skipped": true, "reason": "not a game start" } },
+    { "id": "stop", "command": "editor.stop" }
+]
