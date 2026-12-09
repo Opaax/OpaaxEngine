@@ -3,6 +3,40 @@
 What the editor's panels do with the keyboard and the clipboard. A key acts on the panel that has
 focus; none of them acts while a text field has the keyboard.
 
+## Resource Browser
+
+One file or folder is selected at a time (a click; a double-click opens a folder or an asset). Only the
+project's assets change: the **Engine** and **Editor** roots are read-only, though their files can be
+copied into the project.
+
+| Key | Does |
+|---|---|
+| F2 | Renames the selected file or folder in place. A file's extension is kept: only the name before it is typed. The field turns red, with the reason as its tooltip, while the name is taken or Windows refuses it (`\ / : * ? " < > \|`, a trailing dot or space, `CON`, `NUL`...). Enter or a click away renames, Escape cancels |
+| Delete | Sends the selected file or folder to the Recycle Bin (the trash on Linux and macOS), after a question that lists the files still naming it |
+| Ctrl+C / Ctrl+X | Copies / cuts the selected file (a folder can be cut, not copied) |
+| Ctrl+V | Pastes into the folder shown (Tiles), or the selected folder or file's folder (Tree, List). A copy takes the file's name, or the next free one (`Grunt 1`), as pasted entities do; a cut is moved, once |
+| Ctrl+D | Duplicates the selected file beside itself |
+
+A file or folder dragged onto a folder (a tile, a tree row or a segment of the path above the tiles)
+moves there; one from the read-only roots is copied instead. The right-click menu has the same entries,
+greyed where they do not apply.
+
+### What a rename or a move changes
+
+Files name each other by path. When a file or folder is renamed or moved, every path naming it is
+rewritten in the project's data: levels, maps, prefabs, UI canvases, assets, `Configs/`,
+`Editor/Configs/` and the `.opaaxproj`. When files name it, or a document has unsaved changes, the
+editor asks first: unsaved changes are saved, then the open level, prefab, canvas and asset windows
+that named it are reloaded from disk (their undo history is cleared). The move itself is not undone;
+rename it back.
+
+Paths written in code are never rewritten: code takes them from data instead
+([AssetFormats.md](AssetFormats.md#referencing-assets)). Move files in the editor, not in the
+file explorer: a file moved outside the editor leaves every path that named it broken.
+
+Automation does the same without the questions: `file.rename`, `file.move`, `file.copy`, `file.delete`,
+`file.references` ([Automation.md](Automation.md)).
+
 ## Hierarchy
 
 | Key | Does |
