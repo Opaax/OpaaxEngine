@@ -421,7 +421,7 @@ namespace Opaax::Editor
             return;
         }
 
-        const Entity lEntity{ m_Context.Selection.Ids().front(), &InWorld };
+        Entity lEntity{ m_Context.Selection.Ids().front(), &InWorld };
         if (!lEntity.IsValid()) { return; }
 
         m_Tree.BeginRename(lEntity.GetHandle(), lEntity.Get<EntityMeta>().Name);
