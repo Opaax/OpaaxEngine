@@ -18,10 +18,11 @@ copied into the project.
 | Ctrl+D | Duplicates the selected file beside itself |
 
 A file or folder dragged onto a folder (a tile, a tree row or a segment of the path above the tiles)
-moves there; one from the read-only roots is copied instead. The right-click menu has the same entries,
-greyed where they do not apply, and **New Folder**: a folder named `New Folder` (or the next free name),
-selected with its name ready to type. While the editor plays, files do not change: the keys and menus
-only log a warning.
+moves there; one from the read-only roots is copied instead. **Panels > Resource Browser 2** opens a
+second browser with its own view, folder and selection, to drag files from one folder to another. The
+right-click menu has the same entries, greyed where they do not apply, and **New Folder**: a folder
+named `New Folder` (or the next free name), selected with its name ready to type. While the editor
+plays, files do not change: the keys and menus only log a warning.
 
 ### Folder colours
 
