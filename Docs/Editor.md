@@ -19,13 +19,16 @@ copied into the project.
 
 A file or folder dragged onto a folder (a tile, a tree row or a segment of the path above the tiles)
 moves there; one from the read-only roots is copied instead. The right-click menu has the same entries,
-greyed where they do not apply.
+greyed where they do not apply, and **New Folder**: a folder named `New Folder` (or the next free name),
+selected with its name ready to type. While the editor plays, files do not change: the keys and menus
+only log a warning.
 
 ### What a rename or a move changes
 
 Files name each other by path. When a file or folder is renamed or moved, every path naming it is
 rewritten in the project's data: levels, maps, prefabs, UI canvases, assets, `Configs/`,
-`Editor/Configs/` and the `.opaaxproj`. When files name it, or a document has unsaved changes, the
+`Editor/Configs/` and the `.opaaxproj`; a config whose file changed is read again (the Config panel
+shows the new path). When files name it, or a document has unsaved changes, the
 editor asks first: unsaved changes are saved, then the open level, prefab, canvas and asset windows
 that named it are reloaded from disk (their undo history is cleared). The move itself is not undone;
 rename it back.

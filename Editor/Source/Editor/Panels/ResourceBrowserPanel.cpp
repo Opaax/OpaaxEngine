@@ -1,6 +1,7 @@
 #include "Editor/Panels/ResourceBrowserPanel.h"
 
 #include "Editor/EditorContext.h"
+#include "Editor/PIE/PlayInEditor.h"
 #include "Editor/Application/Services/EditorPaths.h"
 #include "Editor/Extensions/EditorExtensionRegistrar.h"
 #include "Editor/ImguiLibrary/ImguiDraw.h"
@@ -760,8 +761,18 @@ namespace Opaax::Editor
         }
     }
 
+    bool ResourceBrowserPanel::CanChangeFiles(const char* InVerb) const
+    {
+        if (m_Context.PIE.IsEdit()) { return true; }
+
+        OPAAX_LOG(LogResourceBrowserPanel, Warn, "{} ignored — files do not change while playing: stop first", InVerb);
+        return false;
+    }
+
     void ResourceBrowserPanel::BeginRename()
     {
+        if (!CanChangeFiles("Rename")) { return; }
+
         if (!IsEditable(m_SelectedAbs))
         {
             OPAAX_LOG(LogResourceBrowserPanel, Info, "Rename: '{}' is read-only (only the project's assets change)",
@@ -928,6 +939,14 @@ namespace Opaax::Editor
         const PendingFileAction lAction = m_Pending;
         m_Pending = PendingFileAction{};
 
+        // Copying to the clipboard changes no file; everything else waits for Stop.
+        constexpr const char* k_Verbs[] = { "", "Duplicate", "Move", "Copy", "Delete", "Copy", "Cut", "Paste", "New Folder" };
+        if (lAction.Action != EFileAction::None && lAction.Action != EFileAction::Copy
+            && !CanChangeFiles(k_Verbs[static_cast<Uint8>(lAction.Action)]))
+        {
+            return;
+        }
+
         const EditorCommandRegistry& lCommands = m_Context.Extensions.Commands();
 
         switch (lAction.Action)
@@ -952,6 +971,14 @@ namespace Opaax::Editor
                 break;
             case EFileAction::Paste:
                 lCommands.Execute(Tags::EDITOR_COMMAND_PASTE_FILES, m_Context, FolderPathParams{ lAction.Target });
+                break;
+            case EFileAction::NewFolder:
+                // Selected with its name ready to type, as in a file explorer.
+                if (const OpaaxString lFolder = FileOps::NewFolder(m_Context, lAction.Target); !lFolder.IsEmpty())
+                {
+                    Select(lFolder, /*bInFolder*/ true);
+                    BeginRename();
+                }
                 break;
         }
     }
@@ -1075,6 +1102,12 @@ namespace Opaax::Editor
 
     void ResourceBrowserPanel::DrawNewAssetMenu(const OpaaxString& InFolderAbsPath)
     {
+        // A folder first: what goes into it next.
+        if (ImGui::MenuItem("New Folder", nullptr, false, FileOps::IsInProject(m_Context, InFolderAbsPath)))
+        {
+            m_Pending = PendingFileAction{ EFileAction::NewFolder, OpaaxString(), InFolderAbsPath };
+        }
+
         // A game reads only its project's assets (and the engine's): elsewhere, nothing is offered.
         const bool bInAssets = !m_Context.Paths.AbsoluteToAsset(InFolderAbsPath).IsEmpty();
 

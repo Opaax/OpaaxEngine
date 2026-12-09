@@ -16,5 +16,9 @@
     {"id": "paths-under-the-folder-follow", "command": "asset.get", "params": {"path": "Scratch/Files/Mat.opaaxasset"}, "expect": {"properties": {"NormalMap": "Scratch/Files/Disc.png"}}},
     {"id": "folder-into-itself-refused", "command": "file.move", "params": {"path": "Scratch/Files", "to": "Scratch/Files"}, "expectFailure": true},
     {"id": "engine-content-is-read-only", "command": "file.move", "params": {"path": "/Engine/Textures/T_Square_256_White.png", "to": "Scratch"}, "expectFailure": true},
-    {"id": "engine-content-can-be-copied", "command": "file.copy", "params": {"path": "/Engine/Textures/T_Square_256_White.png", "to": "Scratch"}, "expect": {"path": "Scratch/T_Square_256_White.png"}}
+    {"id": "engine-content-can-be-copied", "command": "file.copy", "params": {"path": "/Engine/Textures/T_Square_256_White.png", "to": "Scratch"}, "expect": {"path": "Scratch/T_Square_256_White.png"}},
+    {"id": "new-folder", "command": "file.newFolder", "params": {"path": "Scratch"}, "expect": {"path": "Scratch/New Folder"}},
+    {"id": "new-folder-takes-the-next-free-name", "command": "file.newFolder", "params": {"path": "Scratch"}, "expect": {"path": "Scratch/New Folder 1"}},
+    {"id": "new-folder-named", "command": "file.newFolder", "params": {"path": "Scratch/New Folder", "name": "Waves"}, "expect": {"path": "Scratch/New Folder/Waves"}},
+    {"id": "new-folder-in-engine-refused", "command": "file.newFolder", "params": {"path": "/Engine/Textures"}, "expectFailure": true}
 ]

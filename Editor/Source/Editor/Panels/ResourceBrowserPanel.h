@@ -73,13 +73,13 @@ namespace Opaax::Editor
         };
 
         /** What a key, a menu entry or a drop asked for; run after the draw, as it rescans the lists drawn. */
-        enum class EFileAction : Uint8 { None, Duplicate, Move, CopyInto, Delete, Copy, Cut, Paste };
+        enum class EFileAction : Uint8 { None, Duplicate, Move, CopyInto, Delete, Copy, Cut, Paste, NewFolder };
 
         struct PendingFileAction
         {
             EFileAction Action = EFileAction::None;
             OpaaxString AbsPath;   // the file or folder acted on
-            OpaaxString Target;    // Move: its new path; CopyInto and Paste: the folder
+            OpaaxString Target;    // Move: its new path; CopyInto, Paste and NewFolder: the folder
         };
 
         /** One file: an asset (its resource format, its class's look), or neither for any other file. */
@@ -139,8 +139,8 @@ namespace Opaax::Editor
         void LoadTypeIcons();
 
         /**
-         * The New Asset menu: the classes an asset can be made of, by category. Picking one writes a new
-         * asset in InFolderAbsPath and opens it.
+         * New Folder, then the New Asset menu: the classes an asset can be made of, by category. Picking
+         * one writes a new asset in InFolderAbsPath and opens it.
          */
         void DrawNewAssetMenu(const OpaaxString& InFolderAbsPath);
 
@@ -189,6 +189,9 @@ namespace Opaax::Editor
 
         /** The last item becomes a drag source carrying the folder InAbsPath. */
         void BeginFolderDrag(const OpaaxString& InAbsPath, const OpaaxString& InName);
+
+        /** False, with a warning naming InVerb, while the editor plays: files change only in Edit. */
+        bool CanChangeFiles(const char* InVerb) const;
 
         /** Runs m_Pending through the file commands. */
         void RunPendingAction();
