@@ -1,5 +1,7 @@
 #include "Systems/HudSubsystem.h"
 
+#include "Config/Config_Sandbox.h"
+
 #include "Engine/Registries/AutoRegistration.h"
 
 #include "Core/Maths/Maths.h"
@@ -26,8 +28,7 @@ namespace Sandbox
 
         const OpaaxStringID kJumpAction = OPAAX_ID("Jump");
 
-        /** The authored tree, and the source name its bindings read from. */
-        constexpr const char* kHudAsset  = "UI/Hud.opaaxui";
+        /** The source name the authored tree's bindings read from. */
         const OpaaxStringID   kHudSource = OPAAX_ID("Hud");
 
         /** GroundMoveMode's default MaxSpeed: the bar is full at it. */
@@ -48,10 +49,12 @@ namespace Sandbox
         }
 
         // Loads the tree, checks its height against the canvas, and adds it.
-        m_Root = GetContext().UI->MountAsset(OpaaxString(kHudAsset));
+        const TAssetRef<UICanvasAsset>& lHud = GetSandboxConfig().HudCanvas;
+        m_Root = GetContext().UI->MountAsset(lHud);
         if (m_Root == nullptr)
         {
-            OPAAX_LOG(LogHud, Error, "HUD asset '{}' did not mount — no HUD is drawn.", kHudAsset);
+            OPAAX_LOG(LogHud, Error, "HUD asset '{}' did not mount — no HUD is drawn (Configs/Sandbox.config, HudCanvas).",
+                      lHud.Path.CStr());
             return true;
         }
 

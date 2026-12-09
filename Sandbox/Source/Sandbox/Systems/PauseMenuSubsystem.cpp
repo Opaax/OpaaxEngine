@@ -1,5 +1,7 @@
 #include "Systems/PauseMenuSubsystem.h"
 
+#include "Config/Config_Sandbox.h"
+
 #include "Engine/Registries/AutoRegistration.h"
 
 #include "Core/Maths/Maths.h"
@@ -7,6 +9,7 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IEngine.h"          // RequestOpenLevel
 #include "Core/Log/Logger.h"
+#include "Core/String/OpaaxPathString.h"
 #include "Input/Mapping/InputMappingSubsystem.h"
 #include "Input/Mapping/InputTypes.h"
 #include "Input/InputCodes.h"
@@ -27,19 +30,12 @@ namespace Sandbox
 
         const OpaaxStringID kMenuToggleAction = OPAAX_ID("MenuToggle");
 
-        constexpr const char* kFace = "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf";
-
-        /** The authored modal, and the two buttons this drives inside it. */
-        constexpr const char* kMenuAsset     = "UI/PauseMenu.opaaxui";
+        /** The two buttons this drives inside the authored modal. */
         constexpr const char* kResumeName    = "ResumeButton";
         constexpr const char* kNextLevelName = "NextLevelButton";
 
         /** How long the menu takes to fade in or out. */
         constexpr float kFadeSeconds = 0.15f;
-
-        /** The two levels Next Level swaps between; the world's name tells which one is loaded. */
-        constexpr const char* kLevelMain    = "Levels/Main.opaaxlevel";
-        constexpr const char* kLevelPhysics = "Levels/PhysicsTest.opaaxlevel";
 
         /** The modal's root: focused while the menu is up, so Escape reaches it in UIOnly. */
         class PauseMenuPanel final : public UIWidget
@@ -89,7 +85,7 @@ namespace Sandbox
             lLabel->Name = OpaaxString(InName) + "Label";
             lLabel->SetRect(Stretched());
             lLabel->bHitTestable = false;   // the button is the target, not its text
-            lLabel->SetFont(kFace);
+            lLabel->SetFont(GetSandboxConfig().PauseMenuFont);
             lLabel->SetSize(InTextSize);
             lLabel->SetAlign(ETextAlign::Center, EUIVAlign::Middle);
             lLabel->SetText(InLabel);
@@ -133,7 +129,8 @@ namespace Sandbox
         UIButton* lNext   = nullptr;
 
         // Loads the tree, checks its height against the canvas, and adds it under the modal's root.
-        if (UIWidget* const lRoot = GetContext().UI->MountAsset(OpaaxString(kMenuAsset), m_Menu))
+        const TAssetRef<UICanvasAsset>& lMenuAsset = GetSandboxConfig().PauseMenuCanvas;
+        if (UIWidget* const lRoot = GetContext().UI->MountAsset(lMenuAsset, m_Menu))
         {
             // Found by name in the authored tree: a renamed button stops working, and logs it.
             lResume = dynamic_cast<UIButton*>(lRoot->FindByName(OpaaxString(kResumeName)));
@@ -144,7 +141,8 @@ namespace Sandbox
         }
         else
         {
-            OPAAX_LOG(LogPauseMenu, Error, "Menu asset '{}' did not mount — the menu opens EMPTY (Escape still closes it).", kMenuAsset);
+            OPAAX_LOG(LogPauseMenu, Error, "Menu asset '{}' did not mount — the menu opens EMPTY (Escape still closes it). "
+                      "See Configs/Sandbox.config, PauseMenuCanvas.", lMenuAsset.Path.CStr());
         }
 
         if (GetContext().Actions != nullptr)
@@ -243,9 +241,11 @@ namespace Sandbox
     {
         // A request, not a call: this runs inside the UI tick, and opening a level now would destroy this
         // world under its own button. The engine swaps at the start of the next frame.
-        WorldSpec lSpec;
-        lSpec.LevelPath = GetContext().OwningWorld.GetName() == OpaaxString("Main") ? kLevelPhysics : kLevelMain;
-        lSpec.Mode      = EWorldMode::Play;
+        // The two levels Next Level swaps between; the world is named after its level's file.
+        const SandboxConfigData& lConfig = GetSandboxConfig();
+        const bool               bInMain = GetContext().OwningWorld.GetName() == PathString::Stem(lConfig.MainLevel.Path).ToString();
+
+        const WorldSpec lSpec = WorldSpec::Of(bInMain ? lConfig.PhysicsLevel : lConfig.MainLevel, EWorldMode::Play);
 
         OPAAX_LOG(LogPauseMenu, Info, "Next Level — '{}' requested from '{}'",
                   lSpec.LevelPath.CStr(), GetContext().OwningWorld.GetName().CStr());
