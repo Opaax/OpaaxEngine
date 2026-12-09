@@ -1,6 +1,7 @@
 #include "Editor/Operation/FileOperations.h"
 
 #include "Application/OpaaxApplication.h"
+#include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IEngine.h"
 #include "Application/Services/IPaths.h"
 #include "Core/IO/FileSystem.h"
@@ -25,6 +26,7 @@
 #include "Editor/Prefab/EditorPrefabDocument.h"
 #include "Editor/Resources/EditorResourceEvents.h"
 #include "Editor/UI/IEditorDialogs.h"
+#include "Engine/Config/Config.h"
 #include "Engine/Registries/EngineRegistries.h"
 #include "Platform/IPlatform.h"
 #include "Resources/Asset/AssetReferences.h"
@@ -167,6 +169,20 @@ namespace Opaax::Editor
             for (const OpaaxString& lFile : InRewritten)
             {
                 InContext.Resources.Reload<AssetResource>(lFile.CStr());
+            }
+
+            // A config's file names assets too (a game's TAssetRef settings): read it again, so the Config
+            // panel and the game see the new paths, and a later Save does not write the old ones back.
+            for (const TStrongObjectPtr<Config>& lConfig : InContext.Configs.GetConfigs())
+            {
+                const OpaaxString lFile = PathString::Join(InContext.Paths.ConfigsDir(), lConfig->FileName());
+                if (!Contains(InRewritten, lFile)) { continue; }
+
+                if (lConfig->Load(lFile))
+                {
+                    lConfig->NotifyChanged();
+                    OPAAX_LOG(LogFileOps, Info, "Reloaded the config '{}'", lConfig->FileName());
+                }
             }
 
             const EditorCommandRegistry& lCommands = InContext.Extensions.Commands();
