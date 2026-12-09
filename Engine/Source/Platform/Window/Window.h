@@ -195,6 +195,12 @@ namespace Opaax
         /** Whether the window has the keyboard focus. */
         virtual bool IsFocused() const                       = 0;
 
+        /** The OS clipboard's text (UTF-8); empty when it holds none, or a window has no clipboard. */
+        virtual OpaaxString GetClipboardText() const { return OpaaxString(); }
+
+        /** Puts InText on the OS clipboard. */
+        virtual void SetClipboardText(const OpaaxString& InText) { (void)InText; }
+
         // Cursor
         /*-------------------------------------------------------------------------*/
 

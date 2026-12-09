@@ -83,6 +83,18 @@ namespace Opaax
             m_History.ResetWalk();
         }
 
+        // Ctrl+V: the OS types no character for it, so the clipboard is read here.
+        const bool bCtrl = InInput.IsKeyDown(EKeyCode::LeftControl) || InInput.IsKeyDown(EKeyCode::RightControl);
+        if (bCtrl && m_ReadClipboard && Typed(InInput, EKeyCode::V))
+        {
+            const OpaaxString lText = PasteLine(m_ReadClipboard());
+            if (!lText.IsEmpty())
+            {
+                m_Line.Insert(lText);
+                m_History.ResetWalk();
+            }
+        }
+
         if (Typed(InInput, EKeyCode::Left))      { m_Line.MoveLeft(); }
         if (Typed(InInput, EKeyCode::Right))     { m_Line.MoveRight(); }
         if (Typed(InInput, EKeyCode::Home))      { m_Line.MoveHome(); }
@@ -120,6 +132,18 @@ namespace Opaax
             m_Line.Clear();
             Submit(lLine);
         }
+    }
+
+    OpaaxString DevConsole::PasteLine(const OpaaxString& InText)
+    {
+        OpaaxString lLine;
+        for (Uint32 lIndex = 0; lIndex < InText.GetLength(); ++lIndex)
+        {
+            const char lChar = InText[lIndex];
+            if (lChar == '\n' || lChar == '\r') { break; }   // the first line only
+            lLine += (lChar == '\t') ? ' ' : lChar;
+        }
+        return lLine;
     }
 
     void DevConsole::Tick()

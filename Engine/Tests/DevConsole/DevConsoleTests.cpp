@@ -173,6 +173,28 @@ TEST_CASE("DevConsole: the edit keys move the caret and delete; a held key repea
     CHECK(lGame.Console->GetLine().IsEmpty());
 }
 
+TEST_CASE("DevConsole: Ctrl+V pastes the clipboard's first line at the caret; V alone does not")
+{
+    ConsoleGame lGame;
+    OpaaxString lClipboard("scale 2\nsecond line");
+    lGame.Console->SetClipboardReader([&lClipboard]() { return lClipboard; });
+
+    lGame.Tap(EKeyCode::GraveAccent);
+    lGame.Type("probe.");
+
+    // V without Ctrl is only a key: its character comes through the typed text.
+    lGame.Tap(EKeyCode::V);
+    CHECK(lGame.Console->GetLine().GetText() == "probe.");
+
+    lGame.Input.OnKeyPressed(EKeyCode::LeftControl, false);
+    lGame.Tap(EKeyCode::V);
+    lGame.Input.OnKeyReleased(EKeyCode::LeftControl);
+    CHECK(lGame.Console->GetLine().GetText() == "probe.scale 2");
+
+    CHECK(DevConsole::PasteLine(OpaaxString("a\tb\r\nc")) == "a b");
+    CHECK(DevConsole::PasteLine(OpaaxString()).IsEmpty());
+}
+
 TEST_CASE("DevConsole: Up and Down walk the history; Tab completes a name and keeps the text after the caret")
 {
     ConsoleGame lGame;

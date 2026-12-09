@@ -103,6 +103,8 @@ namespace Opaax
         void SetCursorConfined(bool bInConfined) override;
         bool IsCursorConfined() const override { return m_bCursorConfined; }
         bool IsFocused() const override;
+        OpaaxString GetClipboardText() const override;
+        void SetClipboardText(const OpaaxString& InText) override;
 
         // Cursor
         /*-------------------------------------------------------------------------*/
