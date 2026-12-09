@@ -42,8 +42,8 @@ Behind the screens is black. A screen that fades out ends on black, and the next
 
 ## The engine's logo
 
-The engine has a logo screen, `/Engine/UI/Splash/OpaaxLogo.opaaxui`, with its pictures in
-`/Engine/Textures/Splash/`. A new project lists it. It is a screen like the others:
+The engine has a logo screen, `/Engine/UI/Splash/OpaaxLogo.opaaxui`: the mark and the name, sliding
+in for 0.6 seconds and fading out in 0.4. A new project lists it. It is a screen like the others:
 
 - **To keep it as it is:** leave the entry.
 - **To make it the game's own:** copy it under the game's `Assets/UI/Splash/`, animate it as the game
@@ -52,7 +52,7 @@ The engine has a logo screen, `/Engine/UI/Splash/OpaaxLogo.opaaxui`, with its pi
 
 ## Skipping
 
-A press of any key, mouse button or gamepad button skips the splash: the screen up plays its `Hide`
+A press of any key or mouse button skips the splash (a gamepad's buttons once the engine reads a gamepad): the screen up plays its `Hide`
 tweens and the ones after it are not shown. Presses in the first 0.3 seconds do nothing, so a key still
 held from the launcher does not skip it. A screen with `skippable` false ignores the press; the screens
 after it are still skipped.

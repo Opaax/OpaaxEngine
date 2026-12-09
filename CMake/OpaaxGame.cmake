@@ -60,7 +60,10 @@ function(opaax_add_game InName)
     # Linked whole: the module's types register themselves from files nothing else references.
     target_link_libraries(${InName} PRIVATE "$<LINK_LIBRARY:WHOLE_ARCHIVE,${InName}Module>")
     target_include_directories(${InName} PRIVATE "${lRoot}/Source/${InName}Runtime")
-    set_target_properties(${InName} PROPERTIES VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${InName}>")
+    # F5 boots straight in: no splash screens (Docs/Splash.md). Remove the argument to see them.
+    set_target_properties(${InName} PROPERTIES
+        VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${InName}>"
+        VS_DEBUGGER_COMMAND_ARGUMENTS "--nosplash")
 
     # A store's library beside the game, installed with it in a ship build.
     if(OPAAX_DEV_BUILD)
