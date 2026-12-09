@@ -15,6 +15,8 @@ REM   build.bat release           -> Release, no editor, no imgui -> Sandbox.exe
 REM
 REM   build.bat run [preset]      -> build the preset, then LAUNCH its app (default
 REM                                  preset: debug-editor). Same app VS's F5 starts.
+REM                                  A game starts without its splash screens
+REM                                  (--nosplash); "run <preset> splash" shows them.
 REM   build.bat fast [target]     -> incremental build of ONE target in the
 REM                                  already-configured debug-editor tree
 REM                                  (no reconfigure). Default target: Sandbox.
@@ -41,6 +43,7 @@ REM ============================================================================
 
 set "BUILD_RC=0"
 set "RUNAPP="
+set "RUNARGS="
 
 set "PRESET=%1"
 if "%PRESET%"=="" set "PRESET=debug-editor"
@@ -64,6 +67,9 @@ if not "%PRESET%"=="run" goto validate
 set "RUNAPP=1"
 set "PRESET=%2"
 if "%PRESET%"=="" set "PRESET=debug-editor"
+REM A dev run boots straight in, as VS's F5: "splash" as the third argument shows them.
+set "RUNARGS=--nosplash"
+if /i "%3"=="splash" set "RUNARGS="
 
 REM --- validate preset ---------------------------------------------------------
 :validate
@@ -79,7 +85,7 @@ echo   debug             Debug, no editor           -^> Sandbox.exe
 echo   release           Release, no editor         -^> Sandbox.exe
 echo.
 echo Other modes:
-echo   run [preset]      Build the preset, then launch its app
+echo   run [preset]      Build the preset, then launch its app (no splash; add "splash" to see it)
 echo   fast [target]     Incremental single-target build (debug-editor, no reconfigure)
 echo   test              Build OpaaxTests (debug-editor) + run CTest
 echo   bench             Build OpaaxTests (release) + run the perf suite (soft gate)
@@ -132,7 +138,7 @@ echo [Opaax] Launching %PRIMARY%.exe ...
 pushd "%BIN_DIR%"
 REM ".\" is required, not cosmetic: a bare name is a PATH lookup, and the CWD is not
 REM searched when NoDefaultCurrentDirectoryInExePath is set (-^> 9009, not a crash).
-".\%PRIMARY%.exe"
+".\%PRIMARY%.exe" %RUNARGS%
 set "RUN_RC=%ERRORLEVEL%"
 popd
 echo.
