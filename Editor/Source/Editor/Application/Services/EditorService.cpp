@@ -395,6 +395,10 @@ namespace Opaax::Editor
         lPanelsRegistry.Register<LogPanel>(PanelDesc            {.Id = LogPanel::PanelID()});
         
         // Hidden by default
+        // A second browser, for dragging files between two folders: its own view, folder and selection.
+        lPanelsRegistry.Register<ResourceBrowserPanel>(PanelDesc{.Id = OPAAX_ID("Resource Browser 2"),
+                                                                 .DefaultVisibility = EPanelVisibility::Hidden,
+                                                                 .bOwnsEditShortcuts = true});
         lPanelsRegistry.Register<CameraPreviewPanel>(PanelDesc  {.Id = CameraPreviewPanel::PanelID(),   .DefaultVisibility = EPanelVisibility::Hidden});
         lPanelsRegistry.Register<CameraStatsPanel>(PanelDesc    {.Id = CameraStatsPanel::PanelID(),     .DefaultVisibility = EPanelVisibility::Hidden});
         // Hidden until a prefab is opened. Its SaveCommand routes Ctrl+S to the prefab.
