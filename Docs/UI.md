@@ -123,7 +123,8 @@ the editor's case are in [Customizing.md](Customizing.md#the-mouse-cursor).
 ## Over the game's canvas
 
 The engine's own canvases draw over all of the game's layers: the loading screen, while a level loads,
-and the dev console. A game's `UI.Layer.Loading` layer is for its own screens, inside its canvas.
+the splash screens when the game starts ([Splash.md](Splash.md)), and the dev console. A game's
+`UI.Layer.Loading` layer is for its own screens, inside its canvas.
 
 ## Checking it from a script
 

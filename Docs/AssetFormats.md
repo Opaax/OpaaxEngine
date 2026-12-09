@@ -141,9 +141,12 @@ m_Tile.Reset();
     "loadingScreen": "UI/Loading.opaaxui",
     "loadingScreenMinSeconds": 0.5,
     "uiReferenceHeight": 1080,
-    "gameInstanceClass": "TetrisGame"
+    "gameInstanceClass": "TetrisGame",
+    "splashScreens": [ { "screen": "/Engine/UI/Splash/OpaaxLogo.opaaxui", "seconds": 2.0 } ]
 }
 ```
+
+`splashScreens` lists the logos shown when the game starts, in order ([Splash.md](Splash.md)).
 
 `gameInstanceClass` names the game's own `GameInstance` class
 ([Objects.md](Objects.md#the-game-worlds-and-levels)); without it, the game runs a plain
