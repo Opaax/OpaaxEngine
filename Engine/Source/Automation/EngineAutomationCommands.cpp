@@ -767,6 +767,32 @@ namespace Opaax::EngineAutomation
                         { "widgets", DescribeWidgets(*lCanvas, InParams.value("name", OpaaxString())) } });
                 });
 
+            InCommands.Add(CommandSpec("splash.info",
+                "The splash screens (Docs/Splash.md): {up, index, count, screen, elapsed, skipped, reason}. up while a "
+                "screen or the black after them shows; index and screen the one up, elapsed its time in seconds; "
+                "skipped with its reason when the splash did not play (\"automation\", \"--nosplash\", "
+                "\"Splash.bSkip\"...) or a press cut it short (\"press\")."),
+                [&InEngine](const nlohmann::json&)
+                {
+                    GameInstance* const lGame = InEngine.GetGameInstances().GetGameInstance();
+                    UISubsystem* const  lUI   = (lGame != nullptr) ? lGame->GetSubsystems().GetSubsystem<UISubsystem>() : nullptr;
+                    if (lUI == nullptr)
+                    {
+                        return AutomationResult::Fail("no game is running: the splash belongs to the game");
+                    }
+
+                    const SplashSequence&          lSplash  = lUI->GetSplash();
+                    const SplashScreenEntry* const lCurrent = lSplash.GetCurrent();
+                    return AutomationResult::Ok(nlohmann::json{
+                        { "up",      lUI->IsSplashUp() },
+                        { "index",   lSplash.GetIndex() },
+                        { "count",   lSplash.GetCount() },
+                        { "screen",  lCurrent != nullptr ? lCurrent->Screen : OpaaxString() },
+                        { "elapsed", lSplash.GetScreenElapsed() },
+                        { "skipped", !lUI->GetSplashSkipReason().IsEmpty() },
+                        { "reason",  lUI->GetSplashSkipReason() } });
+                });
+
             InCommands.Add(CommandSpec("ui.layers",
                 "The game UI's layers (Engine.config UI.Layers), bottom to top: {layers: [{name, order, key, trees}], "
                 "unlisted}, trees the mounted trees drawn in each ({name, layer}, in draw order), unlisted those whose "

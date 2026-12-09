@@ -220,6 +220,18 @@ namespace Opaax
                                                               "at the next move, one sliding away is left at once. Off: every frame."))
     };
 
+    struct SplashSettings
+    {
+        /** On: the splash screens are not shown when the game starts (a player's "Skip intro"). */
+        bool bSkip = false;
+
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(SplashSettings, bSkip)
+
+        OPAAX_PROPERTIES(SplashSettings,
+                         OPAAX_PROP(bSkip).SetTooltip("On: the project's splash screens are not shown when the game\n"
+                                                      "starts. A player's \"Skip intro\" sets it in their settings."))
+    };
+
     struct EngineConfigData
     {
         WindowSettings  Window;
@@ -229,8 +241,10 @@ namespace Opaax
         StatsSettings   Stats;
         ConsoleSettings Console;
         UISettings      UI;
+        SplashSettings  Splash;
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(EngineConfigData, Window, Time, Physics, Audio, Stats, Console, UI)
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(EngineConfigData, Window, Time, Physics, Audio, Stats, Console, UI,
+                                                    Splash)
 
         // NeedRestart on groups read at startup. Audio is mixed, so only some of its fields have it.
         OPAAX_PROPERTIES(EngineConfigData,
@@ -240,6 +254,7 @@ namespace Opaax
                          OPAAX_PROP(Audio),
                          OPAAX_PROP(Stats).SetFlags(EPropertyFlags::NeedRestart),
                          OPAAX_PROP(Console).SetTooltip("The dev console (dev builds only). Read when a game starts."),
-                         OPAAX_PROP(UI))
+                         OPAAX_PROP(UI),
+                         OPAAX_PROP(Splash).SetTooltip("The splash screens (Docs/Splash.md). Read when a game starts."))
     };
 }

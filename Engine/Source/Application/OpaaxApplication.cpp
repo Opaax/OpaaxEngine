@@ -26,6 +26,10 @@
 #include "Engine/EngineEvents.h"
 #include "Engine/Engine.h"
 #include "Engine/FramePacer.h"
+#include "Engine/GameInstance/GameInstance.h"
+#include "Engine/GameInstance/GameInstanceManager.h"
+#include "UI/SplashSequence.h"
+#include "UI/UISubsystem.h"
 #include "Engine/Registries/ModuleRegistrar.h"
 #include "Renderer/RendererManager.h"
 #include "World/WorldManager.h"
@@ -513,13 +517,54 @@ void OpaaxApplication::EngineStartup()
         Engine().StartGame();
     }
 
-    // 4. Content.
-    Engine().FinishStartup(lStartupSpec);
+    // 4. Content. A game start may play the splash first, on an empty world, and open the level after.
+    if (!StartWithSplash(lStartupSpec))
+    {
+        Engine().FinishStartup(lStartupSpec);
+    }
 
     PostEngineStartup();
 
     // The app's commands, once it is up (the editor's need its context).
     OnRegisterCommands(Commands());
+}
+
+bool OpaaxApplication::StartWithSplash(const WorldSpec& InStartupSpec)
+{
+    // Only a game's start: the editor boots an Edit world, and its Play never comes here.
+    if (InStartupSpec.Mode != EWorldMode::Play)
+    {
+        return false;
+    }
+
+    GameInstance* const lGame = Engine().GetGameInstances().GetGameInstance();
+    UISubsystem*  const lUI   = lGame != nullptr ? lGame->GetSubsystems().GetSubsystem<UISubsystem>() : nullptr;
+    if (lUI == nullptr)
+    {
+        return false;
+    }
+
+    const TDynArray<SplashScreenEntry>& lScreens = ProjectManager().SplashScreens();
+    const bool bScripted    = m_Automation != nullptr || m_CommandLine.FindValue("--capture") != nullptr;
+    const bool bSkipSetting = ConfigSystem().Get<Config_Engine>().GetData().Splash.bSkip;
+
+    const OpaaxString lReason = ChooseSplashSkipReason(m_CommandLine, !lScreens.empty(), bScripted, bSkipSetting);
+    if (!lReason.IsEmpty())
+    {
+        lUI->SetSplashSkipped(lReason);
+        return false;
+    }
+
+    // An empty world while the splash plays; the startup level when it ends, under its black.
+    WorldSpec lEmpty;
+    lEmpty.Mode = EWorldMode::Play;
+    Engine().FinishStartup(lEmpty);
+
+    Engine().GetEngineEventBus().GetEventBus().Subscribe<SplashFinished>(
+        [this, InStartupSpec](const SplashFinished&) { Engine().RequestOpenLevel(InStartupSpec); });
+
+    lUI->PlaySplash(lScreens);
+    return true;
 }
 
 void OpaaxApplication::PopulateEngineRegistries()

@@ -12,6 +12,7 @@
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceContext.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
+#include "Input/InputManager.h"
 #include "Input/Mapping/InputMappingSubsystem.h"
 #include "Engine/Registries/EngineRegistries.h"
 #include "Engine/Subsystems/EngineEventBus.h"
@@ -41,6 +42,29 @@ namespace Opaax
             }
             return true;
         }
+
+        /** A black image over the whole canvas. */
+        TStrongObjectPtr<UIImage> MakeBlack(const char* InName)
+        {
+            auto lBlack = NewObject<UIImage>();
+            lBlack->Name = InName;
+            lBlack->SetColor({ 0.f, 0.f, 0.f, 1.f });
+
+            UIRect lStretched;
+            lStretched.AnchorMin = { 0.f, 0.f };
+            lStretched.AnchorMax = { 1.f, 1.f };
+            lStretched.SizeDelta = { 0.f, 0.f };
+            lBlack->SetRect(lStretched);
+            return lBlack;
+        }
+
+        /** A key, or a mouse button, went down this frame. */
+        bool WasAnythingPressed(const InputManager& InInput)
+        {
+            return InInput.WasKeyboardPressedThisFrame() || InInput.WasPressedThisFrame(EKeyCode::Mouse_Left)
+                || InInput.WasPressedThisFrame(EKeyCode::Mouse_Right)
+                || InInput.WasPressedThisFrame(EKeyCode::Mouse_Middle);
+        }
     }
 
     UISubsystem::UISubsystem()  = default;
@@ -60,6 +84,10 @@ namespace Opaax
 
         BuildLoadingCover();
 
+        // The splash: hidden until a game start plays it; black under its screens.
+        m_SplashCanvas.Root().bVisible = false;
+        m_SplashCanvas.Root().AddChild(MakeBlack("SplashBlack"));
+
         // The layers, now and whenever the engine config changes.
         m_EngineConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Engine>();
         ApplyLayers();
@@ -69,10 +97,12 @@ namespace Opaax
                                             GetContext().Resources, GetContext().Paths);
         m_Canvas.SetAudio(&*m_Audio);
         m_LoadingCanvas.SetAudio(&*m_Audio);
+        m_SplashCanvas.SetAudio(&*m_Audio);
 
         DateSource& lDates = OpaaxApplication::GetAppService<IDates>().GetSource();
         m_Canvas.SetDates(&lDates);
         m_LoadingCanvas.SetDates(&lDates);
+        m_SplashCanvas.SetDates(&lDates);
 
         GetContext().Events.GetEventBus().Subscribe<LevelLoadRequested>(this, &UISubsystem::OnLevelLoadRequested);
         GetContext().Events.GetEventBus().Subscribe<LevelLoadFinished>(this, &UISubsystem::OnLevelLoadFinished);
@@ -168,23 +198,122 @@ namespace Opaax
             OPAAX_LOG(LogUISubsystem, Warn, "Loading screen '{}' did not load — a black cover stands in.", lAsset.CStr());
         }
 
-        auto lBlack = NewObject<UIImage>();
-        lBlack->Name = "Cover";
-        lBlack->SetColor({ 0.f, 0.f, 0.f, 1.f });
-
-        UIRect lStretched;
-        lStretched.AnchorMin = { 0.f, 0.f };
-        lStretched.AnchorMax = { 1.f, 1.f };
-        lStretched.SizeDelta = { 0.f, 0.f };
-        lBlack->SetRect(lStretched);
-
-        lRoot.AddChild(Move(lBlack));
+        lRoot.AddChild(MakeBlack("Cover"));
 
         OPAAX_LOG(LogUISubsystem, Trace, "Loading cover: black (the project names no loadingScreen)");
     }
 
+    // =========================================================================
+    // Splash screens
+    // =========================================================================
+
+    bool UISubsystem::PlaySplash(const TDynArray<SplashScreenEntry>& InEntries)
+    {
+        if (!m_Splash.Start(InEntries))
+        {
+            SetSplashSkipped(OpaaxString("no splashScreens in the project"));
+            return false;
+        }
+
+        m_SplashSkipReason.Clear();
+        m_SplashElapsed  = 0.0;
+        m_bSplashHolding = false;
+        m_SplashCanvas.Root().bVisible = true;
+
+        OPAAX_LOG(LogUISubsystem, Info, "Splash: {} screen(s)", m_Splash.GetCount());
+        ShowSplashScreen();
+        return true;
+    }
+
+    void UISubsystem::SetSplashSkipped(const OpaaxString& InReason)
+    {
+        m_SplashSkipReason = InReason;
+        OPAAX_LOG(LogUISubsystem, Info, "Splash: skipped ({})", InReason.CStr());
+    }
+
+    void UISubsystem::ShowSplashScreen()
+    {
+        UIWidget& lRoot = m_SplashCanvas.Root();
+        if (m_SplashScreen != nullptr)
+        {
+            lRoot.RemoveChild(*m_SplashScreen);
+            m_SplashScreen = nullptr;
+        }
+
+        const SplashScreenEntry* const lEntry = m_Splash.GetCurrent();
+        if (lEntry == nullptr)
+        {
+            return;
+        }
+
+        // Alone on its canvas, so the screen's own height is used. Joining a ticked canvas plays its Show tweens.
+        float lAuthoredHeight = 0.f;
+        if (TStrongObjectPtr<UIWidget> lTree = LoadTree(lEntry->Screen, lAuthoredHeight))
+        {
+            m_SplashCanvas.SetReferenceHeight(lAuthoredHeight);
+            m_SplashScreen = lRoot.AddChild(Move(lTree));
+        }
+        else
+        {
+            OPAAX_LOG(LogUISubsystem, Warn, "Splash screen '{}' did not load: black for its {} s", lEntry->Screen.CStr(),
+                      lEntry->Seconds);
+        }
+
+        OPAAX_LOG(LogUISubsystem, Trace, "Splash: screen {}/{} '{}', {} s", m_Splash.GetIndex() + 1, m_Splash.GetCount(),
+                  lEntry->Screen.CStr(), lEntry->Seconds);
+    }
+
+    void UISubsystem::UpdateSplash(const double InDeltaTime)
+    {
+        if (!m_Splash.IsUp())
+        {
+            return;
+        }
+
+        m_SplashElapsed += InDeltaTime;
+
+        const bool bPressed    = WasAnythingPressed(GetContext().Input);
+        const bool bHideEnded  = m_SplashScreen == nullptr || !m_SplashScreen->bVisible;
+
+        switch (m_Splash.Tick(static_cast<float>(InDeltaTime), bPressed, bHideEnded))
+        {
+        case ESplashAction::ShowScreen:
+            ShowSplashScreen();
+            break;
+
+        case ESplashAction::HideScreen:
+            if (m_SplashScreen != nullptr)
+            {
+                m_SplashScreen->Hide();
+            }
+            break;
+
+        case ESplashAction::Finished:
+            // The black stays until the level asked now is ready.
+            ShowSplashScreen();   // no current screen: takes the last one down
+            m_bSplashHolding = true;
+            if (m_Splash.WasSkipped())
+            {
+                m_SplashSkipReason = OpaaxString("press");
+            }
+            OPAAX_LOG(LogUISubsystem, Info, "Splash: done after {:.2f} s{}", m_SplashElapsed,
+                      m_Splash.WasSkipped() ? " (skipped by a press)" : "");
+            GetContext().Events.GetEventBus().Publish(SplashFinished{});
+            break;
+
+        case ESplashAction::None:
+            break;
+        }
+    }
+
     void UISubsystem::OnLevelLoadRequested(const LevelLoadRequested&)
     {
+        // The level opened after the splash: its black covers the load, the loading screen is not shown.
+        if (m_bSplashHolding || m_Splash.IsUp())
+        {
+            return;
+        }
+
         // Visibility is read at draw time, so this frame is already covered.
         // A new request while visible restarts the timer.
         m_LoadingCanvas.Root().bVisible = true;
@@ -196,6 +325,13 @@ namespace Opaax
     {
         // Only the loading screen is ours to hide, once the minimum time is reached.
         m_bLoadFinished = true;
+
+        if (m_bSplashHolding)
+        {
+            m_bSplashHolding = false;
+            m_SplashCanvas.Root().bVisible = false;
+            OPAAX_LOG(LogUISubsystem, Trace, "Splash: black down, the level is ready");
+        }
     }
 
     void UISubsystem::ApplyLayers()
@@ -272,10 +408,15 @@ namespace Opaax
         m_Canvas.Tick(static_cast<float>(InDeltaTime));
         m_LoadingCanvas.Tick(static_cast<float>(InDeltaTime));
 
-        // Submitted every frame. The loading screen goes after, so it draws on top.
+        // After the canvas tick of last frame: a screen that finished hiding is seen as hidden here.
+        UpdateSplash(InDeltaTime);
+        m_SplashCanvas.Tick(static_cast<float>(InDeltaTime));
+
+        // Submitted every frame. The loading screen goes after, so it draws on top; the splash over both.
         IEngine& lEngine = OpaaxApplication::GetAppService<IEngine>();
         lEngine.SubmitUICanvas(m_Canvas);
         lEngine.SubmitUICanvas(m_LoadingCanvas);
+        lEngine.SubmitUICanvas(m_SplashCanvas);
     }
 
     void UISubsystem::Shutdown()
@@ -289,8 +430,10 @@ namespace Opaax
 
         m_Canvas.SetAudio(nullptr);
         m_LoadingCanvas.SetAudio(nullptr);
+        m_SplashCanvas.SetAudio(nullptr);
         m_Audio.reset();
         m_Canvas.SetDates(nullptr);
         m_LoadingCanvas.SetDates(nullptr);
+        m_SplashCanvas.SetDates(nullptr);
     }
 }

@@ -1,6 +1,7 @@
 // Suite: SplashSequence — the splash's order and timing, driven with frame times and presses.
 #include <doctest.h>
 
+#include "Platform/CommandLine.h"
 #include "UI/SplashSequence.h"
 
 using namespace Opaax;
@@ -119,4 +120,23 @@ TEST_CASE("SplashSequence: a hide that never ends is cut after 2 seconds")
     float lSeconds = 0.f;
     CHECK(RunUntilAction(lSequence, 240.f, 5.f, lSeconds) == ESplashAction::ShowScreen);
     CHECK(lSeconds == doctest::Approx(SplashSequence::HIDE_CAP_SECONDS).epsilon(0.01));
+}
+
+TEST_CASE("ChooseSplashSkipReason: why the splash does not play, empty when it does")
+{
+    const CommandLine lPlain({ OpaaxString("Bhop.exe") });
+    CHECK(ChooseSplashSkipReason(lPlain, true, false, false).IsEmpty());
+
+    CHECK(ChooseSplashSkipReason(lPlain, false, false, false) == "no splashScreens in the project");
+    CHECK(ChooseSplashSkipReason(CommandLine({ OpaaxString("Bhop.exe"), OpaaxString("--nosplash") }), true, false, false)
+          == "--nosplash");
+    CHECK(ChooseSplashSkipReason(CommandLine({ OpaaxString("Bhop.exe"), OpaaxString("--novid") }), true, false, false)
+          == "--novid");
+    CHECK(ChooseSplashSkipReason(CommandLine({ OpaaxString("Bhop.exe"), OpaaxString("-novid") }), true, false, false)
+          == "-novid");
+    CHECK(ChooseSplashSkipReason(lPlain, true, true, false) == "automation");
+    CHECK(ChooseSplashSkipReason(lPlain, true, false, true) == "Splash.bSkip");
+
+    // The program's own name is not a flag.
+    CHECK(ChooseSplashSkipReason(CommandLine({ OpaaxString("-novid") }), true, false, false).IsEmpty());
 }

@@ -27,6 +27,12 @@ namespace Opaax
     struct LevelLoadFinished {};
 
     /**
+     * The splash screens ended, shown or skipped (Docs/Splash.md). The game host opens the startup
+     * level; the splash's black stays up until it is ready.
+     */
+    struct SplashFinished {};
+
+    /**
      * Gameplay asked to quit (Behaviour::QuitGame). Queued, so it arrives at the start of the next
      * frame, outside any world update. The game host closes its window; the editor stops Play instead.
      */

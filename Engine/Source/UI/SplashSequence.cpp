@@ -1,7 +1,34 @@
 #include "UI/SplashSequence.h"
 
+#include "Platform/CommandLine.h"
+
 namespace Opaax
 {
+    OpaaxString ChooseSplashSkipReason(const CommandLine& InLine, const bool bInHasScreens, const bool bInScripted,
+                                       const bool bInSkipSetting)
+    {
+        if (!bInHasScreens)
+        {
+            return OpaaxString("no splashScreens in the project");
+        }
+        for (const char* lFlag : { "--nosplash", "--novid", "-novid" })
+        {
+            if (InLine.HasFlag(lFlag))
+            {
+                return OpaaxString(lFlag);
+            }
+        }
+        if (bInScripted)
+        {
+            return OpaaxString("automation");
+        }
+        if (bInSkipSetting)
+        {
+            return OpaaxString("Splash.bSkip");
+        }
+        return OpaaxString();
+    }
+
     bool SplashSequence::Start(TDynArray<SplashScreenEntry> InEntries)
     {
         m_Entries        = Move(InEntries);
