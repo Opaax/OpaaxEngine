@@ -75,6 +75,56 @@ TEST_CASE("ParseProjectIdentity: 'gameInstanceClass' names the game's class, and
     CHECK(IProjectManager::Null().GameInstanceClass().IsEmpty());
 }
 
+TEST_CASE("ParseProjectIdentity: 'splashScreens' reads the logos in order, skippable when not said")
+{
+    const ProjectIdentity lId = ParseProjectIdentity(OpaaxString(
+        R"({"name":"Bhop","splashScreens":[)"
+        R"({"screen":"UI/Splash/Studio.opaaxui","seconds":2},)"
+        R"({"screen":"/Engine/UI/Splash/OpaaxLogo.opaaxui","seconds":1.5,"skippable":false}]})"));
+
+    REQUIRE(lId.SplashScreens.size() == 2);
+    CHECK(lId.SplashScreens[0].Screen == "UI/Splash/Studio.opaaxui");
+    CHECK(lId.SplashScreens[0].Seconds == doctest::Approx(2.f));
+    CHECK(lId.SplashScreens[0].bSkippable);
+    CHECK(lId.SplashScreens[1].Screen == "/Engine/UI/Splash/OpaaxLogo.opaaxui");
+    CHECK(lId.SplashScreens[1].Seconds == doctest::Approx(1.5f));
+    CHECK_FALSE(lId.SplashScreens[1].bSkippable);
+}
+
+TEST_CASE("ParseProjectIdentity: no 'splashScreens' means no splash, and nothing to say")
+{
+    TDynArray<OpaaxString> lProblems;
+    const ProjectIdentity lId = ParseProjectIdentity(OpaaxString(R"({"name":"MyGame"})"), &lProblems);
+
+    CHECK(lId.SplashScreens.empty());
+    CHECK(lProblems.empty());
+    CHECK(IProjectManager::Null().SplashScreens().empty());
+}
+
+TEST_CASE("ParseProjectIdentity: a bad splash entry is dropped and said, the others kept")
+{
+    TDynArray<OpaaxString> lProblems;
+    const ProjectIdentity lId = ParseProjectIdentity(OpaaxString(
+        R"({"splashScreens":[)"
+        R"({"seconds":2},)"                                    // no screen
+        R"({"screen":"UI/A.opaaxui"},)"                         // no seconds
+        R"({"screen":"UI/B.opaaxui","seconds":0},)"             // not above 0
+        R"({"screen":"UI/C.opaaxui","seconds":"2"},)"           // not a number
+        R"("UI/D.opaaxui",)"                                    // not an object
+        R"({"screen":"UI/E.opaaxui","seconds":2,"skippable":"no"}]})"),   // a bad flag keeps the default
+        &lProblems);
+
+    REQUIRE(lId.SplashScreens.size() == 1);
+    CHECK(lId.SplashScreens[0].Screen == "UI/E.opaaxui");
+    CHECK(lId.SplashScreens[0].bSkippable);
+    CHECK(lProblems.size() == 5);
+
+    // Not a list at all: no splash, said once.
+    lProblems.clear();
+    CHECK(ParseProjectIdentity(OpaaxString(R"({"splashScreens":"UI/A.opaaxui"})"), &lProblems).SplashScreens.empty());
+    CHECK(lProblems.size() == 1);
+}
+
 TEST_CASE("ParseProjectIdentity: 'startupScene' still feeds StartupLevel when the live key is absent")
 {
     const ProjectIdentity lId = ParseProjectIdentity(OpaaxString(
