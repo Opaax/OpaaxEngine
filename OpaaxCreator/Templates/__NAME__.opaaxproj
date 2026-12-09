@@ -2,5 +2,8 @@
     "name": "__NAME__",
     "id": "__UUID__",
     "engineVersion": "1.0.0",
-    "startupLevel": "Levels/Main.opaaxlevel"
+    "startupLevel": "Levels/Main.opaaxlevel",
+    "splashScreens": [
+        { "screen": "/Engine/UI/Splash/OpaaxLogo.opaaxui", "seconds": 2.0 }
+    ]
 }
