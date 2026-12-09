@@ -60,6 +60,11 @@ Engine types go in their module (`Engine/Source/<Module>/`) and register in the 
   (or a `TConfig<Data>` subclass with `OPAAX_OBJECT(T, Opaax::Config)` and `FileName()`) and
   `OPAAX_REGISTER_OBJECT(Config_Name)` in a .cpp. Read with `IConfigSystem::Get<T>().GetData()`; the
   Config panel draws it. Registrations in editor code never run (the editor library is not linked whole).
+- Asset paths never go in code (no `"UI/Hud.opaaxui"` literal, not even as a field's default): the
+  code reads a `TAssetRef<T>` property of a config, an asset or a component, and the path is set in
+  data, where the editor rewrites it when the file moves. The loading APIs take the `TAssetRef`
+  (`MountAsset`, `AddContextAsset`, `PlaySound`, `SetFont`, `SetTexturePath`, `WorldSpec::Of`).
+  `<Game>.AssetPaths` in CTest lists any literal (Docs/AssetFormats.md, Referencing assets).
 - Cameras, and anything that moves one (Docs/Cameras.md): build a camera's motion from stages, the
   engine's (`CameraFollowStage`, `CameraConfinerStage`, `CameraGroupStage`, `CameraZoneStage`,
   `CameraSpeedZoomStage`) or a `CameraStage` subclass (`GetStage`, and `Step` on the pose it is

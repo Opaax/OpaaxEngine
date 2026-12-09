@@ -561,6 +561,42 @@ A library names clips for a `SpriteAnimator` to switch between:
 Names resolve by first match, as in a `Mover`: an edit clears a repeated name, names an entry after
 its clip's file when it has none, and clears a default that names no entry (the first entry plays).
 
+## Referencing assets
+
+Files name each other by path: asset-relative (`"Input/Gameplay.opaaxasset"`, under the project's
+`Assets/`) or through the engine's mount (`"/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf"`). A field
+that names an asset is a `TAssetRef<T>` (`Resources/Asset/AssetRef.h`): it is saved as its path, the
+editor draws it as a drop target that refuses other classes, and `LoadAsset` loads it.
+
+**No asset path is written in code.** The editor rewrites the paths in data when a file is renamed or
+moved; it cannot rewrite C++. Code takes the path from data instead: a `TAssetRef` property of a
+config, an asset or a component, set in the editor. The APIs that load an asset take a `TAssetRef` as
+well as a string (`UISubsystem::MountAsset`, `InputMappingSubsystem::AddContextAsset`,
+`AudioSubsystem::PlaySound`, `UIText::SetFont`, `UIImage::SetTexturePath`, `WorldSpec::Of`):
+
+```cpp
+// Config/SandboxConfigData.h: the game's config names the assets its code uses.
+struct SandboxConfigData
+{
+    Opaax::TAssetRef<Opaax::UICanvasAsset> HudCanvas;
+    Opaax::TAssetRef<Opaax::LevelAsset>    MainLevel;
+    // ... NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT and OPAAX_PROPERTIES
+};
+
+// The code reads it: the path is in Configs/Sandbox.config, never here.
+m_Root = GetContext().UI->MountAsset(GetSandboxConfig().HudCanvas);
+GetAppService<IEngine>().RequestOpenLevel(WorldSpec::Of(GetSandboxConfig().MainLevel));
+```
+
+A check enforces it: `CMake/CheckAssetPaths.cmake` lists every string literal ending in an asset
+extension (`.opaaxasset`, `.opaaxlevel`, `.png`, `.wav`, `.ttf`...) as `file:line: text`, and fails
+when there is one. CTest runs it on the engine (`AssetPaths`, where only `/Engine/...` literals are
+allowed: the engine's own content) and on each game `opaax_add_game` declares (`<Name>.AssetPaths`, its
+`Source/` and `Editor/Source/`). Test fixtures are skipped by naming their folder:
+`opaax_add_game(TestWorld ASSET_PATHS_ALLOWED Source/TestWorld/Probes)`. By hand:
+`cmake -P CMake/CheckAssetPaths.cmake`, or for a game
+`cmake -DOPAAX_ROOT=<game folder> -DOPAAX_SCAN_DIRS=Source -P CMake/CheckAssetPaths.cmake`.
+
 ## Assets (`.opaaxasset`)
 
 One format for every asset class (`OPAAX_REGISTER_OBJECT` of an `Asset` subclass): the class's name,

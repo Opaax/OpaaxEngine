@@ -95,6 +95,11 @@ Match the code around you. In short:
   their C++ mirrors carry a `static_assert` on their size.
 - Content goes through `IPaths` (asset-relative paths, `/Engine/...` for engine content), never
   hard-coded folders.
+- **No asset path written in code**, in the engine or a game: code takes it from data, a `TAssetRef`
+  property of a config, an asset or a component (the editor rewrites paths in data when a file moves,
+  never in code). The loading APIs take a `TAssetRef`. CTest's `AssetPaths` and `<Game>.AssetPaths`
+  list any literal (`CMake/CheckAssetPaths.cmake`); see
+  [Docs/AssetFormats.md](Docs/AssetFormats.md#referencing-assets).
 - No global state beyond the application's service locator; systems get what they need from their
   context (`WorldContext`, `EditorContext`).
 
