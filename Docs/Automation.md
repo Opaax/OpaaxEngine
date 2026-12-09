@@ -252,6 +252,11 @@ The editor adds:
 | `asset.save` | `path` | Writes an open asset and reloads it, so a playing game reads the new values |
 | `asset.close` | `path`, `discard`, `asWindow` | Closes an asset's window; unsaved changes are refused unless `discard` is true. With `asWindow` it closes during the next frame, as the window's close button does (unsaved changes refused) |
 | `asset.list` | | The open assets, in the order they were opened: `path`, `class`, `unsaved` |
+| `file.rename` | `path`, `name` | Renames a file or folder in its folder (a file keeps its extension; `name` may repeat it), as F2 in the Resource Browser does, without its question: the paths that named it in the project's data are rewritten and the open documents that held them reloaded. Refuses a taken name, a name Windows refuses, the engine's and the editor's content, and Play. Answers the new `path` and how many files were `rewritten` |
+| `file.move` | `path`, `to` | Moves a file or folder into the folder `to`, under its name, rewriting the paths as `file.rename` does. Answers the new `path` |
+| `file.copy` | `path`, `to` | Copies a file into the folder `to` of the project's assets, under its name or the next free one (`Circle 1.png`), as Copy and Paste do; the engine's content can be copied. A map gets its own id and guids. Answers the copy's `path` |
+| `file.delete` | `path` | Sends a file or folder to the trash (the Recycle Bin on Windows), without the question; refuses the open level, prefab or canvas. Answers how many files still name it (`references`) |
+| `file.references` | `path` | The data files that name a file or folder (levels, maps, prefabs, canvases, assets, configs, the project file): `files`, by asset path |
 
 An asset `path` is relative to the project's assets, `/Engine/...` for the engine's, or absolute.
 

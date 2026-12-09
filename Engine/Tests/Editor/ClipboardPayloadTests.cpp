@@ -2,6 +2,7 @@
 #include <doctest.h>
 
 #include "Editor/Clipboard/ClipboardPayload.hpp"
+#include "Editor/Clipboard/FileClipboard.hpp"
 
 using namespace Opaax;
 using namespace Opaax::Editor;
@@ -53,4 +54,37 @@ TEST_CASE("ClipboardPayload: a newer version is refused")
     OpaaxString    lError;
     CHECK_FALSE(ClipboardPayload::Parse(lText, EClipboardKind::Entities, lRead, lError));
     CHECK(lError.Find("99") >= 0);
+}
+
+TEST_CASE("FileClipboard: copied or cut files go through the clipboard and back")
+{
+    const TDynArray<OpaaxString> lPaths{ OpaaxString("C:/Game/Assets/UI/Hud.opaaxui"), OpaaxString("C:/Game/Assets/A b.png") };
+
+    const OpaaxString lText = ClipboardPayload::Make(EClipboardKind::Files, FileClipboard::Make(lPaths, /*bInCut*/ true));
+
+    nlohmann::json lData;
+    OpaaxString    lError;
+    REQUIRE(ClipboardPayload::Parse(lText, EClipboardKind::Files, lData, lError));
+
+    TDynArray<OpaaxString> lRead;
+    bool                   bCut = false;
+    REQUIRE(FileClipboard::Read(lData, lRead, bCut));
+    CHECK(lRead == lPaths);
+    CHECK(bCut);
+
+    // Entities on the clipboard are not files.
+    CHECK_FALSE(ClipboardPayload::Parse(lText, EClipboardKind::Entities, lData, lError));
+}
+
+TEST_CASE("FileClipboard: data with no path is refused; a missing cut is a copy")
+{
+    TDynArray<OpaaxString> lRead;
+    bool                   bCut = true;
+
+    CHECK_FALSE(FileClipboard::Read(nlohmann::json::object(), lRead, bCut));
+    CHECK_FALSE(FileClipboard::Read(nlohmann::json{ { "paths", nlohmann::json::array() } }, lRead, bCut));
+    CHECK_FALSE(FileClipboard::Read(nlohmann::json{ { "paths", "C:/x.png" } }, lRead, bCut));
+
+    REQUIRE(FileClipboard::Read(nlohmann::json{ { "paths", { "C:/x.png" } } }, lRead, bCut));
+    CHECK_FALSE(bCut);
 }

@@ -1037,6 +1037,26 @@ namespace Opaax::Editor
         FileOps::Duplicate(InContext, InParams.AbsPath);   // logs what it wrote, or why not
     }
 
+    void MoveFileCommand::Execute(EditorContext& InContext, const Params& InParams)
+    {
+        FileOps::Move(InContext, InParams.AbsPath, InParams.NewAbsPath);
+    }
+
+    void DeleteFileCommand::Execute(EditorContext& InContext, const Params& InParams)
+    {
+        FileOps::Delete(InContext, InParams.AbsPath);
+    }
+
+    void CopyFilesCommand::Execute(EditorContext& InContext, const Params& InParams)
+    {
+        FileOps::ToClipboard(InContext, InParams.AbsPaths, InParams.bCut);
+    }
+
+    void PasteFilesCommand::Execute(EditorContext& InContext, const Params& InParams)
+    {
+        FileOps::Paste(InContext, InParams.FolderAbsPath);
+    }
+
     void RedoAssetCommand::Execute(EditorContext& InContext, const Params& InParams)
     {
         const OpaaxString lPath = TargetAsset(InContext, InParams, "Redo");

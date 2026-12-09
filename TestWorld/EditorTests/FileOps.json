@@ -1,0 +1,20 @@
+[
+    {"command": "frames.wait", "params": {"count": 10}},
+    {"id": "material-naming-it", "command": "asset.new", "params": {"path": "Scratch/FileOps/Mat.opaaxasset", "class": "Material2D", "properties": {"NormalMap": "Scratch/Circle.png"}}, "expect": {"path": "Scratch/FileOps/Mat.opaaxasset"}},
+    {"command": "asset.save", "params": {"path": "Scratch/FileOps/Mat.opaaxasset"}},
+    {"command": "asset.close", "params": {"path": "Scratch/FileOps/Mat.opaaxasset"}},
+    {"id": "copy-texture", "command": "file.copy", "params": {"path": "Textures/Circle.png", "to": "Scratch"}, "expect": {"path": "Scratch/Circle.png"}},
+    {"id": "copy-again-takes-the-next-free-name", "command": "file.copy", "params": {"path": "Textures/Circle.png", "to": "Scratch"}, "expect": {"path": "Scratch/Circle 1.png"}},
+    {"id": "references", "command": "file.references", "params": {"path": "Scratch/Circle.png"}, "expect": {"files": ["Scratch/FileOps/Mat.opaaxasset"]}},
+    {"id": "rename-rewrites-the-material", "command": "file.rename", "params": {"path": "Scratch/Circle.png", "name": "Disc"}, "expect": {"path": "Scratch/Disc.png", "rewritten": 1}},
+    {"id": "material-follows-the-rename", "command": "asset.get", "params": {"path": "Scratch/FileOps/Mat.opaaxasset"}, "expect": {"properties": {"NormalMap": "Scratch/Disc.png"}}},
+    {"id": "rename-onto-a-taken-name-refused", "command": "file.rename", "params": {"path": "Scratch/Circle 1.png", "name": "Disc"}, "expectFailure": true},
+    {"id": "rename-to-a-name-windows-refuses", "command": "file.rename", "params": {"path": "Scratch/Circle 1.png", "name": "a:b"}, "expectFailure": true},
+    {"id": "move-into-a-folder", "command": "file.move", "params": {"path": "Scratch/Disc.png", "to": "Scratch/FileOps"}, "expect": {"path": "Scratch/FileOps/Disc.png"}},
+    {"id": "material-follows-the-move", "command": "asset.get", "params": {"path": "Scratch/FileOps/Mat.opaaxasset"}, "expect": {"properties": {"NormalMap": "Scratch/FileOps/Disc.png"}}},
+    {"id": "rename-the-folder", "command": "file.rename", "params": {"path": "Scratch/FileOps", "name": "Files"}, "expect": {"path": "Scratch/Files"}},
+    {"id": "paths-under-the-folder-follow", "command": "asset.get", "params": {"path": "Scratch/Files/Mat.opaaxasset"}, "expect": {"properties": {"NormalMap": "Scratch/Files/Disc.png"}}},
+    {"id": "folder-into-itself-refused", "command": "file.move", "params": {"path": "Scratch/Files", "to": "Scratch/Files"}, "expectFailure": true},
+    {"id": "engine-content-is-read-only", "command": "file.move", "params": {"path": "/Engine/Textures/T_Square_256_White.png", "to": "Scratch"}, "expectFailure": true},
+    {"id": "engine-content-can-be-copied", "command": "file.copy", "params": {"path": "/Engine/Textures/T_Square_256_White.png", "to": "Scratch"}, "expect": {"path": "Scratch/T_Square_256_White.png"}}
+]

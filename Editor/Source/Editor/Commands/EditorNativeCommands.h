@@ -69,6 +69,26 @@ namespace Opaax::Editor
         OpaaxString AbsPath;
     };
 
+    /** A file or folder (absolute) and where it goes (absolute): a rename, or a move. */
+    struct FileMoveParams
+    {
+        OpaaxString AbsPath;
+        OpaaxString NewAbsPath;
+    };
+
+    /** Content files (absolute) for the clipboard, copied or cut. */
+    struct FileListParams
+    {
+        TDynArray<OpaaxString> AbsPaths;
+        bool                   bCut = false;
+    };
+
+    /** A folder (absolute). */
+    struct FolderPathParams
+    {
+        OpaaxString FolderAbsPath;
+    };
+
     /** Where a new asset goes and what it is: a folder (absolute) and a registered class's name. */
     struct NewAssetParams
     {
@@ -807,6 +827,41 @@ namespace Opaax::Editor
     struct DuplicateFileCommand
     {
         using Params = AssetPathParams;
+
+        void Execute(EditorContext& InContext, const Params& InParams);
+    };
+
+    /**
+     * Renames or moves a file or a folder (FileOps::Move): the paths naming it in data are rewritten,
+     * after a question when files name it or documents are unsaved.
+     */
+    struct MoveFileCommand
+    {
+        using Params = FileMoveParams;
+
+        void Execute(EditorContext& InContext, const Params& InParams);
+    };
+
+    /** Sends a file or a folder to the trash, after a question (FileOps::Delete). */
+    struct DeleteFileCommand
+    {
+        using Params = AssetPathParams;
+
+        void Execute(EditorContext& InContext, const Params& InParams);
+    };
+
+    /** Puts content files on the clipboard, copied or cut (FileOps::ToClipboard). */
+    struct CopyFilesCommand
+    {
+        using Params = FileListParams;
+
+        void Execute(EditorContext& InContext, const Params& InParams);
+    };
+
+    /** Pastes the clipboard's files into a folder: copies, or moves after a cut (FileOps::Paste). */
+    struct PasteFilesCommand
+    {
+        using Params = FolderPathParams;
 
         void Execute(EditorContext& InContext, const Params& InParams);
     };

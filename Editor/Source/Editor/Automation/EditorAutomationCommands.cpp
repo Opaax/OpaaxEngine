@@ -29,6 +29,7 @@
 #include "Editor/Operation/EditorViewport.hpp"
 #include "Editor/Operation/EntityOps.h"
 #include "Editor/Operation/ExportOperations.h"
+#include "Editor/Operation/FileNameRules.hpp"
 #include "Editor/Operation/FileOperations.h"
 #include "Editor/Operation/MapOperations.h"
 #include "Editor/Operation/NewLevelPlan.hpp"
@@ -1910,6 +1911,106 @@ namespace Opaax::Editor::EditorAutomation
                         return AutomationResult::Fail(lError);
                     }
                     return AutomationResult::Ok(nlohmann::json{ { "path", InContext.Paths.AbsoluteToAsset(lCopy).CStr() } });
+                });
+
+            // Files as the Resource Browser handles them, without its questions (a script has nobody to
+            // answer): the paths naming a moved file are rewritten, the open documents reloaded.
+            InCommands.Register("file.rename",
+                "Renames the file or folder at {path} to {name} in its folder (a file keeps its extension), and "
+                "rewrites the paths that named it. Answers the new {path} and how many files were {rewritten}.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    OpaaxString lPath;
+                    OpaaxString lError;
+                    if (!AssetPath(InContext, InParams, lPath, lError)) { return AutomationResult::Fail(lError); }
+
+                    OpaaxString lName = InParams.value("name", OpaaxString());
+                    const bool  bFolder = InContext.FileSystem.IsPathExist(lPath) && FileSystem::IsDirectory(lPath);
+
+                    // "Hud.opaaxui" and "Hud" both name Hud.opaaxui.
+                    const OpaaxString lExtension = PathString::Extension(lPath).ToString();
+                    if (!bFolder && !lExtension.IsEmpty() && lName.GetLength() > lExtension.GetLength()
+                        && FileNameRules::EqualsIgnoreCase(OpaaxStringView(lName).SubString(lName.GetLength() - lExtension.GetLength()),
+                                                           OpaaxStringView(lExtension)))
+                    {
+                        lName = lName.SubString(0, lName.GetLength() - lExtension.GetLength());
+                    }
+
+                    const OpaaxString            lNew   = FileOps::RenamedPath(lPath, lName, bFolder);
+                    const TDynArray<OpaaxString> lUsers = FileOps::FindReferencers(InContext, lPath);
+                    if (!FileOps::MoveNow(InContext, lPath, lNew, &lError)) { return AutomationResult::Fail(lError); }
+
+                    return AutomationResult::Ok(nlohmann::json{ { "path", InContext.Paths.AbsoluteToAsset(lNew).CStr() },
+                                                                { "rewritten", lUsers.size() } });
+                });
+
+            InCommands.Register("file.move",
+                "Moves the file or folder at {path} into the folder {to}, under its name, and rewrites the paths that "
+                "named it. Answers the new {path}.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    OpaaxString lPath;
+                    OpaaxString lError;
+                    if (!AssetPath(InContext, InParams, lPath, lError)) { return AutomationResult::Fail(lError); }
+
+                    const OpaaxString lTo = InParams.value("to", OpaaxString());
+                    if (lTo.IsEmpty()) { return AutomationResult::Fail("\"to\" names the folder it goes into"); }
+
+                    const OpaaxString lNew = PathString::Join(ToAbsolute(InContext, lTo), PathString::FileName(lPath).ToString());
+                    if (!FileOps::MoveNow(InContext, lPath, lNew, &lError)) { return AutomationResult::Fail(lError); }
+
+                    return AutomationResult::Ok(nlohmann::json{ { "path", InContext.Paths.AbsoluteToAsset(lNew).CStr() } });
+                });
+
+            InCommands.Register("file.copy",
+                "Copies the file at {path} into the folder {to} (of the project's assets), under its name or the next "
+                "free one, as the Resource Browser's Copy and Paste do. Answers the copy's {path}.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    OpaaxString lPath;
+                    OpaaxString lError;
+                    if (!AssetPath(InContext, InParams, lPath, lError)) { return AutomationResult::Fail(lError); }
+
+                    const OpaaxString lTo = InParams.value("to", OpaaxString());
+                    if (lTo.IsEmpty()) { return AutomationResult::Fail("\"to\" names the folder the copy goes into"); }
+
+                    const OpaaxString lCopy = FileOps::CopyInto(InContext, lPath, ToAbsolute(InContext, lTo), &lError);
+                    if (lCopy.IsEmpty()) { return AutomationResult::Fail(lError); }
+
+                    return AutomationResult::Ok(nlohmann::json{ { "path", InContext.Paths.AbsoluteToAsset(lCopy).CStr() } });
+                });
+
+            InCommands.Register("file.delete",
+                "Sends the file or folder at {path} to the trash (the Recycle Bin on Windows). Answers how many files "
+                "still name it ({references}).",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    OpaaxString lPath;
+                    OpaaxString lError;
+                    if (!AssetPath(InContext, InParams, lPath, lError)) { return AutomationResult::Fail(lError); }
+
+                    const TDynArray<OpaaxString> lUsers = FileOps::FindReferencers(InContext, lPath);
+                    if (!FileOps::DeleteNow(InContext, lPath, &lError)) { return AutomationResult::Fail(lError); }
+
+                    return AutomationResult::Ok(nlohmann::json{ { "references", lUsers.size() } });
+                });
+
+            InCommands.Register("file.references",
+                "The data files that name the file or folder at {path} (levels, maps, prefabs, canvases, assets, "
+                "configs, the project file): {files}, by asset path where they have one.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    OpaaxString lPath;
+                    OpaaxString lError;
+                    if (!AssetPath(InContext, InParams, lPath, lError)) { return AutomationResult::Fail(lError); }
+
+                    nlohmann::json lFiles = nlohmann::json::array();
+                    for (const OpaaxString& lFile : FileOps::FindReferencers(InContext, lPath))
+                    {
+                        const OpaaxString lAsset = InContext.Paths.AbsoluteToAsset(lFile);
+                        lFiles.push_back(ToJsonString(lAsset.IsEmpty() ? lFile : lAsset));
+                    }
+                    return AutomationResult::Ok(nlohmann::json{ { "files", lFiles } });
                 });
 
             InCommands.Register("asset.copy",

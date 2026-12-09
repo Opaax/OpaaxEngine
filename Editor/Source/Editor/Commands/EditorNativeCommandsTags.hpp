@@ -129,4 +129,10 @@ namespace Opaax::Editor::Tags
 
     // A content file, copied beside itself (the Resource Browser's Duplicate).
     inline const OpaaxTag EDITOR_COMMAND_DUPLICATE_FILE  = OpaaxTag("Editor.Command.DuplicateFile");
+
+    // Content files as files (the Resource Browser's F2, Delete, Ctrl+C / X / V, drag and drop).
+    inline const OpaaxTag EDITOR_COMMAND_MOVE_FILE       = OpaaxTag("Editor.Command.MoveFile");
+    inline const OpaaxTag EDITOR_COMMAND_DELETE_FILE     = OpaaxTag("Editor.Command.DeleteFile");
+    inline const OpaaxTag EDITOR_COMMAND_COPY_FILES      = OpaaxTag("Editor.Command.CopyFiles");
+    inline const OpaaxTag EDITOR_COMMAND_PASTE_FILES     = OpaaxTag("Editor.Command.PasteFiles");
 }
