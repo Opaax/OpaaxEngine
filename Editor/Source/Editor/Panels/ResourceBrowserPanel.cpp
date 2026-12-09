@@ -14,6 +14,8 @@
 #include "Editor/Commands/EditorNativeCommands.h"
 #include "Editor/Commands/EditorNativeCommandsTags.hpp"
 #include "Core/Algo/Algo.h"
+#include "Core/IO/FileIO.h"
+#include "Core/IO/FileSystem.h"
 #include "Core/String/OpaaxPathString.h"
 #include "Object/ObjectClassRegistry.h"
 #include "Resources/Asset/Asset.h"
@@ -84,6 +86,7 @@ namespace Opaax::Editor
         }
 
         LoadTypeIcons();
+        LoadFolderColors();
         Refresh();
 
         // A new asset or level written by the editor shows up without a manual Refresh; so does a move.
@@ -110,6 +113,9 @@ namespace Opaax::Editor
 
     void ResourceBrowserPanel::HandleResourceMoved(const ResourceMovedEvent& InEvent)
     {
+        // A moved folder's colour moved with it: the file was rewritten with the project's data.
+        LoadFolderColors();
+
         const auto lFollow = [&InEvent](const OpaaxString& InPath)
         {
             return InEvent.ToAbsPath + InPath.SubString(InEvent.FromAbsPath.GetLength());
@@ -398,6 +404,7 @@ namespace Opaax::Editor
             DrawNewAssetMenu(InAbsPath);
             ImGui::Separator();
             DrawItemMenuEntries(InAbsPath, /*bInFolder*/ true);
+            DrawFolderColorMenu(InAbsPath);
             ImGui::EndPopup();
         }
 
@@ -406,7 +413,7 @@ namespace Opaax::Editor
 
         if (bSelected)     { SelectedHighlight(lDrawList, lPos, lMax); }
         else if (bHovered) { ImguiDraw::HoverHighlight(lDrawList, lPos, lMax); }
-        ImguiDraw::FolderGlyph(lDrawList, lPos, lMax);
+        ImguiDraw::FolderGlyph(lDrawList, lPos, lMax, FolderTintOf(InAbsPath));
 
         if (IsRenaming(InAbsPath))
         {
@@ -507,8 +514,11 @@ namespace Opaax::Editor
         ImGui::PushID(InFolder.RelPath.IsEmpty() ? InFolder.Name.CStr() : InFolder.RelPath.CStr());
 
         // A folder being renamed keeps its arrow; the text field takes the label's place.
-        const bool bRenaming = IsRenaming(lAbs);
-        const bool bOpen     = ImGui::TreeNodeEx("##folder", lFlags, "%s", bRenaming ? "" : InFolder.Name.CStr());
+        const bool   bRenaming = IsRenaming(lAbs);
+        const Uint32 lTint     = FolderTintOf(lAbs);
+        if (lTint != 0) { ImGui::PushStyleColor(ImGuiCol_Text, lTint); }
+        const bool bOpen = ImGui::TreeNodeEx("##folder", lFlags, "%s", bRenaming ? "" : InFolder.Name.CStr());
+        if (lTint != 0) { ImGui::PopStyleColor(); }
 
         if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && !ImGui::IsItemToggledOpen()) { Select(lAbs, /*bInFolder*/ true); }
 
@@ -521,6 +531,7 @@ namespace Opaax::Editor
             DrawNewAssetMenu(lAbs);
             ImGui::Separator();
             DrawItemMenuEntries(lAbs, /*bInFolder*/ true);
+            DrawFolderColorMenu(lAbs);
             ImGui::EndPopup();
         }
 
@@ -981,6 +992,83 @@ namespace Opaax::Editor
                 }
                 break;
         }
+    }
+
+    // =============================================================================
+    // Folder colours
+    // =============================================================================
+    OpaaxString ResourceBrowserPanel::FolderColorsFile() const
+    {
+        return m_Context.EditorPathsOrNull != nullptr
+             ? PathString::Join(m_Context.EditorPathsOrNull->EditorConfigsDir(), FolderColors::FILE_NAME)
+             : OpaaxString();
+    }
+
+    void ResourceBrowserPanel::LoadFolderColors()
+    {
+        const OpaaxString lFile = FolderColorsFile();
+        m_FolderColors = (!lFile.IsEmpty() && FileSystem::IsFile(lFile)) ? FolderColors::FromText(FileIO::ReadAllText(lFile))
+                                                                          : TDynArray<FolderColors::Entry>();
+    }
+
+    Uint32 ResourceBrowserPanel::FolderTintOf(const OpaaxString& InAbsPath) const
+    {
+        if (m_FolderColors.empty() || !FileOps::IsInProject(m_Context, InAbsPath)) { return 0; }
+
+        const FolderColors::Entry* lEntry = FolderColors::Find(m_FolderColors, m_Context.Paths.AbsoluteToAsset(InAbsPath));
+        if (lEntry == nullptr) { return 0; }
+
+        return IM_COL32((lEntry->Rgb >> 16) & 0xFF, (lEntry->Rgb >> 8) & 0xFF, lEntry->Rgb & 0xFF, 255);
+    }
+
+    void ResourceBrowserPanel::SetFolderColor(const OpaaxString& InAbsPath, const Uint32 InRgb, const bool bInClear)
+    {
+        const OpaaxString lFile  = FolderColorsFile();
+        const OpaaxString lAsset = m_Context.Paths.AbsoluteToAsset(InAbsPath);
+        if (lFile.IsEmpty() || lAsset.IsEmpty()) { return; }
+
+        FolderColors::Set(m_FolderColors, lAsset, InRgb, bInClear);
+
+        FileSystem::CreateDirectories(PathString::Parent(lFile));
+        if (!FileIO::WriteAllText(lFile, FolderColors::ToText(m_FolderColors)))
+        {
+            OPAAX_LOG(LogResourceBrowserPanel, Warn, "Folder colours could not be written to '{}'", lFile.CStr());
+            return;
+        }
+
+        OPAAX_LOG(LogResourceBrowserPanel, Info, "Folder '{}' {}", lAsset.CStr(),
+                  bInClear ? OpaaxString("has no colour") : OpaaxString("is ") + FolderColors::ToHex(InRgb));
+    }
+
+    void ResourceBrowserPanel::DrawFolderColorMenu(const OpaaxString& InAbsPath)
+    {
+        // Only the project's folders: the file lives with the project.
+        if (!IsEditable(InAbsPath) || FolderColorsFile().IsEmpty()) { return; }
+
+        ImGui::Separator();
+        if (!ImGui::BeginMenu("Colour")) { return; }
+
+        const float lSwatch = ImGui::GetTextLineHeight();
+        for (const FolderColors::Preset& lPreset : FolderColors::PRESETS)
+        {
+            const ImVec2 lAt = ImGui::GetCursorScreenPos();
+            char         lLabel[48];
+            CString::Format(lLabel, "      {}", lPreset.Name);   // room for the swatch drawn over the indent
+
+            if (ImGui::MenuItem(lLabel)) { SetFolderColor(InAbsPath, lPreset.Rgb, /*bInClear*/ false); }
+
+            ImGui::GetWindowDrawList()->AddRectFilled(
+                lAt, ImVec2(lAt.x + lSwatch, lAt.y + lSwatch),
+                IM_COL32((lPreset.Rgb >> 16) & 0xFF, (lPreset.Rgb >> 8) & 0xFF, lPreset.Rgb & 0xFF, 255), 3.f);
+        }
+
+        ImGui::Separator();
+        if (ImGui::MenuItem("Clear", nullptr, false, FolderTintOf(InAbsPath) != 0))
+        {
+            SetFolderColor(InAbsPath, 0, /*bInClear*/ true);
+        }
+
+        ImGui::EndMenu();
     }
 
     // =============================================================================
