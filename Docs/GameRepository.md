@@ -116,6 +116,11 @@ opaax_add_game_feature_tests(MyGame Tests)
   They open a window, so they are labelled `feature` (`ctest -LE feature` leaves them out). The
   scripts of `<dir>/Dev` run only in a dev build (they use dev-only commands, like `time.scale`),
   those of `<dir>/Ship` only in a ship build.
+- `opaax_add_game(<Name>)` itself adds `<Name>.AssetPaths`: no asset path written in the game's code
+  (`Source/`, `Editor/Source/`). The paths go in data, a `TAssetRef` property of a config, an asset or
+  a component, so the editor can rewrite them when a file moves
+  ([AssetFormats.md](AssetFormats.md#referencing-assets)). Folders of test fixtures are skipped with
+  `opaax_add_game(<Name> ASSET_PATHS_ALLOWED <folder>...)`.
 
 ## Continuous integration
 
