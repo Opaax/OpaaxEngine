@@ -1,0 +1,19 @@
+[
+    {
+        "id": "skipped-for-a-script",
+        "command": "splash.info",
+        "expect": {
+            "up": false,
+            "skipped": true,
+            "reason": "automation"
+        }
+    },
+    {
+        "id": "startup-level-opened-at-once",
+        "command": "world.info",
+        "expect": {
+            "mode": "Play",
+            "name": "Main"
+        }
+    }
+]

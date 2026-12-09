@@ -5,6 +5,16 @@
 
 namespace Opaax
 {
+    class CommandLine;
+
+    /**
+     * Why the splash does not play when a game starts, or empty when it plays. In order: the project
+     * lists no screen, --nosplash / --novid / -novid, a script runs the game (bInScripted), the
+     * player's Splash.bSkip.
+     */
+    OpaaxString ChooseSplashSkipReason(const CommandLine& InLine, bool bInHasScreens, bool bInScripted,
+                                       bool bInSkipSetting);
+
     enum class ESplashPhase : Uint8
     {
         Idle,       // not started

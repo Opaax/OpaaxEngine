@@ -7,6 +7,7 @@
 #include "UI/UIAudioPlayer.h"
 #include "UI/UICanvas.h"
 #include "UI/UILayerSettings.h"
+#include "UI/SplashSequence.h"
 #include "Resources/Asset/AssetRef.h"
 
 namespace Opaax
@@ -29,6 +30,8 @@ namespace Opaax
     //   The loading screen is a second canvas drawn on top, shown from a level request until
     //   the new level is ready (at least the project's loadingScreenMinSeconds).
     //   The canvas uses the project's UI reference height.
+    //
+    //   The splash screens are a third canvas, over both, played when a game starts (Docs/Splash.md).
     //
     //   Gameplay reaches it through WorldContext::UI.
     // =============================================================================
@@ -82,6 +85,28 @@ namespace Opaax
         bool IsCoverUp() const noexcept { return m_LoadingCanvas.Root().bVisible; }
 
         // =========================================================================
+        // Splash screens
+        // =========================================================================
+    public:
+        /**
+         * Plays the screens over everything, on black, in order (Docs/Splash.md). SplashFinished is
+         * published when they end; the black stays until the next level is ready.
+         * @return False when there is nothing to play (nothing published).
+         */
+        bool PlaySplash(const TDynArray<SplashScreenEntry>& InEntries);
+
+        /** The splash does not play this run, and why (said in the log and by splash.info). */
+        void SetSplashSkipped(const OpaaxString& InReason);
+
+        /** The splash's canvas: its screens, or the black kept while the first level opens. */
+        UICanvas&             GetSplashCanvas() noexcept { return m_SplashCanvas; }
+        bool                  IsSplashUp() const noexcept { return m_SplashCanvas.Root().bVisible; }
+        const SplashSequence& GetSplash() const noexcept { return m_Splash; }
+
+        /** Why the splash did not play, "press" when a press cut it short, or empty. */
+        const OpaaxString& GetSplashSkipReason() const noexcept { return m_SplashSkipReason; }
+
+        // =========================================================================
         // Input mode
         // =========================================================================
     public:
@@ -127,6 +152,12 @@ namespace Opaax
         void OnLevelLoadRequested(const LevelLoadRequested&);
         void OnLevelLoadFinished(const LevelLoadFinished&);
 
+        /** Puts the splash's current screen on its canvas, over the black. */
+        void ShowSplashScreen();
+
+        /** Runs the splash one frame: the press, the screen's hide, the next screen. */
+        void UpdateSplash(double InDeltaTime);
+
         /** The engine config's UI.Layers to the canvas, when the list changed; what is wrong with it is logged. */
         void ApplyLayers();
 
@@ -152,5 +183,14 @@ namespace Opaax
         double m_CoverElapsed    = 0.0;
         float  m_CoverMinSeconds = 0.f;
         bool   m_bLoadFinished   = false;
+
+        /** The splash: its timing, its canvas (black under the screen up), the screen up. */
+        SplashSequence m_Splash;
+        UICanvas       m_SplashCanvas;
+        UIWidget*      m_SplashScreen = nullptr;   // owned by the canvas
+        OpaaxString    m_SplashSkipReason = OpaaxString("not a game start");
+        double         m_SplashElapsed = 0.0;
+        /** The splash ended: its black stays until the level asked after it is ready. */
+        bool           m_bSplashHolding = false;
     };
 }

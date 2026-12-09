@@ -220,6 +220,12 @@ namespace Opaax
          */
         virtual WorldSpec GetStartupWorldSpec() const;
 
+        /**
+         * A game's start plays the project's splash screens on an empty world, and opens the startup
+         * level when they end (Docs/Splash.md). False: no splash this run, the caller opens the level.
+         */
+        bool StartWithSplash(const WorldSpec& InStartupSpec);
+
         // End Startup world
         // =============================================================================
         
