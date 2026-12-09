@@ -1,5 +1,7 @@
 #include "Editor/UI/TinyFdEditorDialogs.h"
 
+#include "Editor/UI/DialogText.hpp"
+
 #include <tinyfiledialogs.h>
 
 namespace
@@ -31,8 +33,9 @@ namespace Opaax::Editor
     {
         const TDynArray<const char*> lFilters = BorrowFilters(InRequest);
 
+        const OpaaxString lTitle  = DialogText::WithoutStraightQuotes(InRequest.Title);
         const char* const lPicked = tinyfd_openFileDialog(
-            InRequest.Title.CStr(),
+            lTitle.CStr(),
             InRequest.DefaultPath.CStr(),
             static_cast<int>(lFilters.size()),
             lFilters.empty() ? nullptr : lFilters.data(),
@@ -50,8 +53,9 @@ namespace Opaax::Editor
     {
         const TDynArray<const char*> lFilters = BorrowFilters(InRequest);
 
+        const OpaaxString lTitle  = DialogText::WithoutStraightQuotes(InRequest.Title);
         const char* const lPicked = tinyfd_saveFileDialog(
-            InRequest.Title.CStr(),
+            lTitle.CStr(),
             InRequest.DefaultPath.CStr(),
             static_cast<int>(lFilters.size()),
             lFilters.empty() ? nullptr : lFilters.data(),
@@ -65,7 +69,8 @@ namespace Opaax::Editor
 
     void TinyFdEditorDialogs::PickFolder(const FileDialogRequest& InRequest, FPathChosen InOnChosen)
     {
-        const char* const lPicked = tinyfd_selectFolderDialog(InRequest.Title.CStr(), InRequest.DefaultPath.CStr());
+        const OpaaxString lTitle  = DialogText::WithoutStraightQuotes(InRequest.Title);
+        const char* const lPicked = tinyfd_selectFolderDialog(lTitle.CStr(), InRequest.DefaultPath.CStr());
 
         if (lPicked != nullptr && InOnChosen)
         {
@@ -76,8 +81,12 @@ namespace Opaax::Editor
     void TinyFdEditorDialogs::Confirm(const OpaaxString& InTitle, const OpaaxString& InMessage,
                                       FAnswered InOnAnswered)
     {
+        // tinyfd shows "INVALID MESSAGE WITH QUOTES" instead of a text holding a straight quote.
+        const OpaaxString lTitle   = DialogText::WithoutStraightQuotes(InTitle);
+        const OpaaxString lMessage = DialogText::WithoutStraightQuotes(InMessage);
+
         // defaultButton 0 = No: the safe answer, since the question guards something destructive.
-        const int lAnswer = tinyfd_messageBox(InTitle.CStr(), InMessage.CStr(),
+        const int lAnswer = tinyfd_messageBox(lTitle.CStr(), lMessage.CStr(),
                                               "yesno", "warning", /*defaultButton*/ 0);
 
         if (InOnAnswered)
