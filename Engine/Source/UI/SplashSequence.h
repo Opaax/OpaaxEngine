@@ -1,0 +1,76 @@
+#pragma once
+
+#include "Application/Services/IProjectManager.h"
+#include "Core/OpaaxTypes.h"
+
+namespace Opaax
+{
+    enum class ESplashPhase : Uint8
+    {
+        Idle,       // not started
+        Showing,    // the current screen is up, for its seconds
+        Hiding,     // the current screen plays its Hide tweens
+        Done        // every screen shown, or skipped
+    };
+
+    /** What the canvas does after a Tick. */
+    enum class ESplashAction : Uint8
+    {
+        None,
+        ShowScreen,     // show GetCurrent()
+        HideScreen,     // Hide() the screen up
+        Finished        // the splash is over
+    };
+
+    // =============================================================================
+    // SplashSequence — the splash's order and timing, without the canvas: which screen is up, when
+    //   it hides, when the next one comes, what a press skips (Docs/Splash.md). Times are in seconds.
+    // =============================================================================
+    class SplashSequence
+    {
+    public:
+        /** Presses before this time from the start do nothing (a key held from the launcher). */
+        static constexpr float SKIP_GRACE_SECONDS = 0.3f;
+
+        /** A screen still hiding this long after its Hide is taken down (a looping Hide tween). */
+        static constexpr float HIDE_CAP_SECONDS = 2.f;
+
+        /**
+         * Starts at the first screen, shown at once (ShowScreen is not returned for it).
+         * @return False when there is nothing to show: Done at once.
+         */
+        bool Start(TDynArray<SplashScreenEntry> InEntries);
+
+        /**
+         * Advances by InDeltaSeconds. bInPressed: a key or button went down this frame.
+         * bInHideEnded: the screen up finished hiding (read while Hiding).
+         */
+        ESplashAction Tick(float InDeltaSeconds, bool bInPressed, bool bInHideEnded);
+
+        ESplashPhase GetPhase() const noexcept { return m_Phase; }
+        bool         IsUp() const noexcept { return m_Phase == ESplashPhase::Showing || m_Phase == ESplashPhase::Hiding; }
+
+        /** The screen up, or null when none is. */
+        const SplashScreenEntry* GetCurrent() const noexcept;
+        Uint64 GetIndex() const noexcept { return m_Index; }
+        Uint64 GetCount() const noexcept { return m_Entries.size(); }
+
+        /** Time the screen up has been shown, its hide included. */
+        float GetScreenElapsed() const noexcept { return m_ScreenElapsed; }
+
+        /** Whether a press cut the splash short. */
+        bool WasSkipped() const noexcept { return m_bSkipRequested; }
+
+    private:
+        ESplashAction BeginHide();
+        ESplashAction Advance();
+
+        TDynArray<SplashScreenEntry> m_Entries;
+        ESplashPhase m_Phase          = ESplashPhase::Idle;
+        Uint64       m_Index          = 0;
+        float        m_TotalElapsed   = 0.f;
+        float        m_ScreenElapsed  = 0.f;
+        float        m_HideElapsed    = 0.f;
+        bool         m_bSkipRequested = false;
+    };
+}

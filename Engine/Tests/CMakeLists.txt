@@ -243,6 +243,7 @@ set(OPAAX_TEST_SOURCES
     # Runtime UI (layout, events, serialization; no GL context needed)
     UI/CursorPolicyTests.cpp
     UI/CursorTests.cpp
+    UI/SplashSequenceTests.cpp
     UI/UIBindingTests.cpp
     UI/UIBrushTests.cpp
     UI/UIDateModifierTests.cpp
