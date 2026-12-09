@@ -7,6 +7,7 @@
 #include "UI/UIAudioPlayer.h"
 #include "UI/UICanvas.h"
 #include "UI/UILayerSettings.h"
+#include "Resources/Asset/AssetRef.h"
 
 namespace Opaax
 {
@@ -14,6 +15,7 @@ namespace Opaax
     struct LevelLoadRequested;
     class  Config_Engine;
     class  InputMappingSubsystem;
+    class  UICanvasAsset;
 
     inline constexpr LogCategory LogUISubsystem{"UI"};
 
@@ -57,6 +59,14 @@ namespace Opaax
          */
         UIWidget* MountAsset(const OpaaxString& InAssetPath, UIWidget* InParent = nullptr,
                              OpaaxTag InLayer = UILayerHud());
+
+        /** MountAsset for the canvas a TAssetRef property names (the path stays in data). */
+        template<EResourceLoad TLoad>
+        UIWidget* MountAsset(const TAssetRef<UICanvasAsset, TLoad>& InAsset, UIWidget* InParent = nullptr,
+                             OpaaxTag InLayer = UILayerHud())
+        {
+            return MountAsset(InAsset.Path, InParent, InLayer);
+        }
 
         /** Loads a .opaaxui tree without adding it (for another canvas). */
         TStrongObjectPtr<UIWidget> LoadTree(const OpaaxString& InAssetPath, float& OutAuthoredHeight) const;

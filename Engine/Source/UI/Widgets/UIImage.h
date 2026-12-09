@@ -72,6 +72,11 @@ namespace Opaax
 
         /** Brush.Texture. */
         void SetTexturePath(const OpaaxString& InAssetPath);
+
+        /** SetTexturePath for the texture a TAssetRef property names. */
+        template<EResourceLoad TLoad>
+        void SetTexturePath(const TAssetRef<Texture2D, TLoad>& InTexture) { SetTexturePath(InTexture.Path); }
+
         /** Brush.Sheet and Brush.Frame. */
         void SetSheetFrame(const OpaaxString& InSheetPath, Int32 InFrame);
 
