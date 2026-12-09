@@ -391,7 +391,7 @@ namespace Opaax::Editor
         lPanelsRegistry.Register<PlayToolbarPanel>(PanelDesc    {.Id = PlayToolbarPanel::PanelID()});
         lPanelsRegistry.Register<HierarchyPanel>(lWithEntityClipboard(PanelDesc{.Id = HierarchyPanel::PanelID()}));
         lPanelsRegistry.Register<InspectorPanel>(PanelDesc      {.Id = InspectorPanel::PanelID()});
-        lPanelsRegistry.Register<ResourceBrowserPanel>(PanelDesc{.Id = ResourceBrowserPanel::PanelID()});
+        lPanelsRegistry.Register<ResourceBrowserPanel>(PanelDesc{.Id = ResourceBrowserPanel::PanelID(), .bOwnsEditShortcuts = true});
         lPanelsRegistry.Register<LogPanel>(PanelDesc            {.Id = LogPanel::PanelID()});
         
         // Hidden by default
@@ -495,6 +495,10 @@ namespace Opaax::Editor
         lCommands.Register<UndoAssetCommand>(Tags::EDITOR_COMMAND_UNDO_ASSET);
         lCommands.Register<RedoAssetCommand>(Tags::EDITOR_COMMAND_REDO_ASSET);
         lCommands.Register<DuplicateFileCommand>(Tags::EDITOR_COMMAND_DUPLICATE_FILE);
+        lCommands.Register<MoveFileCommand>(Tags::EDITOR_COMMAND_MOVE_FILE);
+        lCommands.Register<DeleteFileCommand>(Tags::EDITOR_COMMAND_DELETE_FILE);
+        lCommands.Register<CopyFilesCommand>(Tags::EDITOR_COMMAND_COPY_FILES);
+        lCommands.Register<PasteFilesCommand>(Tags::EDITOR_COMMAND_PASTE_FILES);
     }
 
     void EditorService::RegisterNativeViewportTools()
@@ -1289,7 +1293,13 @@ namespace Opaax::Editor
             m_Context->Extensions.Commands().Execute(Tags::EDITOR_COMMAND_FOCUS_SELECTED, *m_Context);
         }
 
-        if (m_Gui->Shortcut(EKeyCode::Delete))
+        // A panel with a selection of its own (the Resource Browser) answers these keys itself.
+        bool bFocusedOwnsKeys = false;
+        for (const PanelEntry& lEntry : m_Extensions.Panels().Entries())
+        {
+            if (lEntry.Desc.Id == m_Gui->Panels().FocusedPanel()) { bFocusedOwnsKeys = lEntry.Desc.bOwnsEditShortcuts; break; }
+        }
+        if (!bFocusedOwnsKeys && m_Gui->Shortcut(EKeyCode::Delete))
         {
             m_Context->Extensions.Commands().Execute(
                 lCommandForFocused(Tags::EDITOR_COMMAND_DELETE_ENTITY, &PanelDesc::DeleteCommand), *m_Context);
@@ -1297,9 +1307,9 @@ namespace Opaax::Editor
 
         // Ctrl+C / X / V / D: the focused panel's commands. A panel that declares none gets nothing, so a
         // copy never lands in another document than the one in front.
-        const auto lRunDeclared = [this, &lCommandForFocused](const EKeyCode InKey, OpaaxTag PanelDesc::* InMember)
+        const auto lRunDeclared = [this, &lCommandForFocused, bFocusedOwnsKeys](const EKeyCode InKey, OpaaxTag PanelDesc::* InMember)
         {
-            if (!m_Gui->Shortcut(EKeyCode::LeftControl, InKey)) { return; }
+            if (bFocusedOwnsKeys || !m_Gui->Shortcut(EKeyCode::LeftControl, InKey)) { return; }
 
             const OpaaxTag lCommand = lCommandForFocused(OpaaxTag(), InMember);
             if (lCommand.IsValid())

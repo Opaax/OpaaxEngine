@@ -32,8 +32,23 @@ namespace Opaax::Editor
     //   which is gone once the resource reloads.
     //   Sent by ResourceOps::AboutToSave and ResourceOps::SavedToDisk, synchronously within one save.
     // =============================================================================
+    // =============================================================================
+    // ResourceMovedEvent — a file or a folder was renamed, moved or sent to the trash by the editor
+    //   (FileOps). The paths that named it in data are already rewritten.
+    // =============================================================================
+    struct ResourceMovedEvent
+    {
+        OpaaxString FromAbsPath;
+
+        /** Where it is now; empty when it went to the trash. */
+        OpaaxString ToAbsPath;
+
+        bool bFolder = false;
+    };
+
     DECLARE_MULTICAST_DELEGATE_OneParam(FOnResourceSaving, const ResourceSavedEvent&)
     DECLARE_MULTICAST_DELEGATE_OneParam(FOnResourceSaved, const ResourceSavedEvent&)
+    DECLARE_MULTICAST_DELEGATE_OneParam(FOnResourceMoved, const ResourceMovedEvent&)
 
     class EditorResourceEvents
     {
@@ -43,5 +58,8 @@ namespace Opaax::Editor
 
         /** The loaded data is now the new one. */
         FOnResourceSaved  OnResourceSaved;
+
+        /** A file or a folder moved, or went to the trash (FileOps). */
+        FOnResourceMoved  OnResourceMoved;
     };
 }

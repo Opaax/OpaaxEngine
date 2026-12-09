@@ -59,5 +59,11 @@ namespace Opaax::Editor
         OpaaxTag CutCommand;
         OpaaxTag PasteCommand;
         OpaaxTag DuplicateCommand;
+
+        /**
+         * The panel handles Delete and Ctrl+C / X / V / D itself (its subject is its own selection, not
+         * the level's): the editor runs nothing for them while it is focused.
+         */
+        bool bOwnsEditShortcuts = false;
     };
 }

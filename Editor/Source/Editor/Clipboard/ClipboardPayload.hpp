@@ -14,7 +14,8 @@ namespace Opaax::Editor
         Entities,     // MapJson text of the copied entities
         Component,    // one component: its type name and values
         Properties,   // an object's property values (an asset's)
-        UIWidget      // a UI widget node (UICanvasFile::SerializeNode)
+        UIWidget,     // a UI widget node (UICanvasFile::SerializeNode)
+        Files         // content files: {"paths": [absolute...], "cut": bool}
     };
 
     // =============================================================================
@@ -39,6 +40,7 @@ namespace Opaax::Editor
                 case EClipboardKind::Component:  return "Component";
                 case EClipboardKind::Properties: return "Properties";
                 case EClipboardKind::UIWidget:   return "UIWidget";
+                case EClipboardKind::Files:      return "Files";
             }
             return "Entities";
         }
@@ -46,7 +48,8 @@ namespace Opaax::Editor
         inline bool FromString(const OpaaxString& InText, EClipboardKind& OutKind) noexcept
         {
             for (const EClipboardKind lKind : { EClipboardKind::Entities, EClipboardKind::Component,
-                                                EClipboardKind::Properties, EClipboardKind::UIWidget })
+                                                EClipboardKind::Properties, EClipboardKind::UIWidget,
+                                                EClipboardKind::Files })
             {
                 if (InText == OpaaxString(ToString(lKind)))
                 {

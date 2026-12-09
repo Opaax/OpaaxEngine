@@ -284,6 +284,7 @@ set(OPAAX_TEST_SOURCES
     Editor/AssetWindowPlacementTests.cpp
     Editor/CameraStatsHistoryTests.cpp
     Editor/ClipboardPayloadTests.cpp
+    Editor/FileNameRulesTests.cpp
     Editor/ConfigChangeTrackerTests.cpp
     Editor/DrawerRegistryTests.cpp
     Editor/EditorGizmoTests.cpp
