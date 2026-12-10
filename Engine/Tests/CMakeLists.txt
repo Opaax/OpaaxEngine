@@ -124,6 +124,9 @@ set(OPAAX_TEST_SOURCES
     Object/ObjectClassRegistryTests.cpp
     Object/ObjectTests.cpp
     Object/OwnedObjectTests.cpp
+
+    # Particles
+    Particles/ParticleSimulationTests.cpp
     Online/FakeOnlineBackendTests.cpp
     Online/OnlineAutomationTests.cpp
     Online/OnlineBackendChoiceTests.cpp
@@ -309,6 +312,7 @@ set(OPAAX_TEST_SOURCES
     Perf/AudioPerf.cpp
     Perf/EcsPerf.cpp
     Perf/MapCapturePerf.cpp
+    Perf/ParticlePerf.cpp
 )
 
 add_executable(OpaaxTests ${OPAAX_TEST_SOURCES})
