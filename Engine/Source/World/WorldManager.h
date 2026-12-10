@@ -12,6 +12,7 @@ namespace Opaax
 {
     class AudioManager;
     class ICommandRegistry;
+    class IJobSystem;
     class EngineRegistries;
     class ResourceManager;
     class EngineEventBus;
@@ -209,6 +210,7 @@ namespace Opaax
 
         /** The app's commands, for every world's context. */
         ICommandRegistry* m_Commands = nullptr;
+        IJobSystem*       m_Jobs     = nullptr;
 
         // The running game, if any. Looked up per world (games come and go across Play sessions).
         GameInstanceManager* m_GameInstances = nullptr;

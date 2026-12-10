@@ -1,0 +1,8 @@
+{
+    "maps": [
+        "Maps/Particles.opaaxmap"
+    ],
+    "name": "Particles",
+    "persistentMap": "Maps/Particles.opaaxmap",
+    "version": 1
+}

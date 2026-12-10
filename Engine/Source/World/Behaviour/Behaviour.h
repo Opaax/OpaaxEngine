@@ -18,6 +18,7 @@
 #include "Input/InputCodes.h"
 #include "Input/Mapping/InputTypes.h"
 #include "Object/ObjectMacros.h"
+#include "Resources/Asset/AssetRef.h"
 #include "World/Components/TransformComponent.h"   // GetTransform(): every behaviour moves something
 #include "World/Entity/Entity.h"
 #include "World/Entity/EntityRef.h"   // a behaviour's fields name entities with it
@@ -61,6 +62,7 @@ namespace Opaax
     class BehaviourSubsystem;
     class DebugDraw;
     class InputManager;
+    class ParticleSystem;
     struct InputActionState;
 
     inline constexpr LogCategory LogBehaviour{"Behaviour"};
@@ -450,6 +452,13 @@ namespace Opaax
 
         /** Plays a sound file or a clip definition at a place in the world, heard from the listener. */
         SoundHandle PlaySoundAt(const OpaaxString& InPath, const Vector2F& InPosition, float InVolume = 1.f) const;
+
+        /**
+         * Plays a particle system at a place in the world, turned by InRotation (degrees), until it ends.
+         * @return What ParticleSubsystem's Stop and SetParameter take; 0 when it did not load
+         */
+        Uint32 SpawnParticles(const TAssetRef<ParticleSystem>& InSystem, const Vector2F& InPosition,
+                              float InRotation = 0.f) const;
 
         /** Stops a sound, fading it out over InFadeOutSeconds (0 still avoids a click). */
         void StopSound(SoundHandle InSound, float InFadeOutSeconds = 0.f) const;

@@ -1,0 +1,79 @@
+{
+    "Class": "ParticleSystem",
+    "Properties": {
+        "Emitters": [
+            {
+                "Class": "ParticleEmitter",
+                "Properties": {
+                    "Duration": 0.5,
+                    "EmitterModules": [
+                        {
+                            "Class": "SpawnRateModule",
+                            "Properties": {
+                                "Rate": {
+                                    "Max": 400,
+                                    "Min": 400,
+                                    "Parameter": ""
+                                }
+                            }
+                        }
+                    ],
+                    "Label": "Settle",
+                    "MaxParticles": 300,
+                    "SpawnModules": [
+                        {
+                            "Class": "InitializeParticleModule",
+                            "Properties": {
+                                "ColorA": {
+                                    "w": 1.0,
+                                    "x": 0.3,
+                                    "y": 0.7,
+                                    "z": 1
+                                },
+                                "ColorB": {
+                                    "w": 1.0,
+                                    "x": 0.6,
+                                    "y": 1,
+                                    "z": 0.8
+                                },
+                                "Lifetime": {
+                                    "Max": 30,
+                                    "Min": 30,
+                                    "Parameter": ""
+                                },
+                                "Size": {
+                                    "Max": 10,
+                                    "Min": 6,
+                                    "Parameter": ""
+                                }
+                            }
+                        },
+                        {
+                            "Class": "AddVelocityModule",
+                            "Properties": {
+                                "Direction": 60,
+                                "Speed": {
+                                    "Max": 800,
+                                    "Min": 200,
+                                    "Parameter": ""
+                                },
+                                "Spread": 120
+                            }
+                        }
+                    ],
+                    "UpdateModules": [
+                        {
+                            "Class": "DragModule",
+                            "Properties": {
+                                "Strength": 8
+                            }
+                        }
+                    ],
+                    "bLoop": false
+                }
+            }
+        ],
+        "Parameters": []
+    },
+    "Version": 1
+}

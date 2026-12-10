@@ -1,0 +1,359 @@
+[
+    {
+        "id": "pace-60",
+        "command": "time.pace",
+        "params": {
+            "pacing": "60"
+        }
+    },
+    {
+        "id": "play-60",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/Particles.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 3
+        }
+    },
+    {
+        "id": "settled-60",
+        "command": "particles.info",
+        "expect": {
+            "systems": [
+                {
+                    "entity": "Settle",
+                    "system": "Particles/Settle.opaaxasset",
+                    "count": 200,
+                    "mean": {
+                        "x": {
+                            "$atLeast": -373.955,
+                            "$atMost": -373.915
+                        },
+                        "y": {
+                            "$atLeast": -57.074000000000005,
+                            "$atMost": -57.034
+                        }
+                    }
+                },
+                {
+                    "entity": "Torch",
+                    "system": "Particles/Torch.opaaxasset",
+                    "count": {
+                        "$atLeast": 100,
+                        "$atMost": 160
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "id": "pace-144",
+        "command": "time.pace",
+        "params": {
+            "pacing": "144"
+        }
+    },
+    {
+        "id": "play-144",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/Particles.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 3
+        }
+    },
+    {
+        "id": "settled-144",
+        "command": "particles.info",
+        "expect": {
+            "systems": [
+                {
+                    "entity": "Settle",
+                    "system": "Particles/Settle.opaaxasset",
+                    "count": 200,
+                    "mean": {
+                        "x": {
+                            "$atLeast": -373.955,
+                            "$atMost": -373.915
+                        },
+                        "y": {
+                            "$atLeast": -57.074000000000005,
+                            "$atMost": -57.034
+                        }
+                    }
+                },
+                {
+                    "entity": "Torch",
+                    "system": "Particles/Torch.opaaxasset",
+                    "count": {
+                        "$atLeast": 100,
+                        "$atMost": 160
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "id": "pace-240",
+        "command": "time.pace",
+        "params": {
+            "pacing": "240"
+        }
+    },
+    {
+        "id": "play-240",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/Particles.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 3
+        }
+    },
+    {
+        "id": "settled-240",
+        "command": "particles.info",
+        "expect": {
+            "systems": [
+                {
+                    "entity": "Settle",
+                    "system": "Particles/Settle.opaaxasset",
+                    "count": 200,
+                    "mean": {
+                        "x": {
+                            "$atLeast": -373.955,
+                            "$atMost": -373.915
+                        },
+                        "y": {
+                            "$atLeast": -57.074000000000005,
+                            "$atMost": -57.034
+                        }
+                    }
+                },
+                {
+                    "entity": "Torch",
+                    "system": "Particles/Torch.opaaxasset",
+                    "count": {
+                        "$atLeast": 100,
+                        "$atMost": 160
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "id": "pace-jitter",
+        "command": "time.pace",
+        "params": {
+            "pacing": "60,jitter=0.25,seed=3"
+        }
+    },
+    {
+        "id": "play-jitter",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/Particles.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 3
+        }
+    },
+    {
+        "id": "settled-jitter",
+        "command": "particles.info",
+        "expect": {
+            "systems": [
+                {
+                    "entity": "Settle",
+                    "system": "Particles/Settle.opaaxasset",
+                    "count": 200,
+                    "mean": {
+                        "x": {
+                            "$atLeast": -373.955,
+                            "$atMost": -373.915
+                        },
+                        "y": {
+                            "$atLeast": -57.074000000000005,
+                            "$atMost": -57.034
+                        }
+                    }
+                },
+                {
+                    "entity": "Torch",
+                    "system": "Particles/Torch.opaaxasset",
+                    "count": {
+                        "$atLeast": 100,
+                        "$atMost": 160
+                    }
+                }
+            ]
+        }
+    },
+    {
+        "id": "dust",
+        "command": "particles.spawn",
+        "params": {
+            "path": "Particles/Dust.opaaxasset",
+            "x": 350,
+            "y": -150,
+            "parameters": {
+                "Impact": 2
+            }
+        }
+    },
+    {
+        "id": "none",
+        "command": "particles.spawn",
+        "params": {
+            "path": "Shakes/Hit.opaaxasset"
+        },
+        "expectFailure": true
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "pause",
+        "command": "world.pause",
+        "params": {
+            "paused": true
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "burst",
+        "command": "particles.info",
+        "expect": {
+            "systems": [
+                {
+                    "entity": "Settle"
+                },
+                {
+                    "entity": "Torch"
+                },
+                {
+                    "system": "Particles/Dust.opaaxasset",
+                    "count": 80
+                }
+            ]
+        }
+    },
+    {
+        "id": "frames",
+        "command": "frames.wait",
+        "params": {
+            "count": 120
+        }
+    },
+    {
+        "id": "paused",
+        "command": "particles.info",
+        "expect": {
+            "systems": [
+                {
+                    "entity": "Settle"
+                },
+                {
+                    "entity": "Torch"
+                },
+                {
+                    "system": "Particles/Dust.opaaxasset",
+                    "count": 80
+                }
+            ]
+        }
+    },
+    {
+        "id": "over-its-back",
+        "command": "frame.sample",
+        "params": {
+            "x": 610,
+            "y": 455,
+            "width": 20,
+            "height": 20
+        },
+        "expect": {
+            "mean": [
+                {
+                    "$atLeast": 200
+                },
+                {
+                    "$atLeast": 150
+                },
+                {
+                    "$atLeast": 100
+                },
+                255
+            ]
+        }
+    },
+    {
+        "id": "behind-the-front",
+        "command": "frame.sample",
+        "params": {
+            "x": 665,
+            "y": 455,
+            "width": 20,
+            "height": 20
+        },
+        "expect": {
+            "colors": 1
+        }
+    },
+    {
+        "command": "screenshot",
+        "params": {
+            "path": "Particles.png"
+        }
+    },
+    {
+        "id": "resume",
+        "command": "world.pause",
+        "params": {
+            "paused": false
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 1.5
+        }
+    },
+    {
+        "id": "dust-over",
+        "command": "particles.info",
+        "expect": {
+            "systems": [
+                {
+                    "entity": "Settle",
+                    "count": 200
+                },
+                {
+                    "entity": "Torch"
+                }
+            ]
+        }
+    }
+]

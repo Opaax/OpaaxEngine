@@ -24,6 +24,7 @@
 #include "Renderer/Camera/CameraComponent.h"
 #include "Renderer/Camera/CameraManager.h"
 #include "Renderer/RenderSystem.h"
+#include "Particles/ParticleSubsystem.h"
 #include "Renderer/RenderSystemDesc.h"
 #include "Renderer/RendererInfo.h"
 #include "Renderer/RenderView.h"
@@ -592,7 +593,7 @@ namespace Opaax
     }
 
     RendererManager::ResolvedMaterial RendererManager::ResolveMaterial(const TAssetRef<Material2D>& InMaterial,
-                                                                       World& InWorld)
+                                                                       World& InWorld, const bool bInInstanced)
     {
         ResolvedMaterial lResolved;
         QuadLighting&    lLighting = lResolved.Lighting;
@@ -626,7 +627,7 @@ namespace Opaax
                                        ScreenToLinear(lMaterial->EmissiveColor.b) * lStrength };
 
         // Its own shader: the values are read every frame, so a saved edit shows on the next one.
-        if (IShader* lShader = ResolveMaterialShader(lMaterial->Shader))
+        if (IShader* lShader = ResolveMaterialShader(lMaterial->Shader, bInInstanced))
         {
             QuadMaterial& lShading = lResolved.Shading;
             lShading.Shader   = lShader;
@@ -637,7 +638,7 @@ namespace Opaax
         return lResolved;
     }
 
-    IShader* RendererManager::ResolveMaterialShader(const TAssetRef<SpriteShader>& InShader)
+    IShader* RendererManager::ResolveMaterialShader(const TAssetRef<SpriteShader>& InShader, const bool bInInstanced)
     {
         if (InShader.IsEmpty() || m_MaterialShaders == nullptr)
         {
@@ -654,7 +655,7 @@ namespace Opaax
                                                        OpaaxApplication::GetAppService<IPaths>(), InShader)).first;
         }
 
-        return m_MaterialShaders->Resolve(InShader.Path, lIt->second.Get());
+        return m_MaterialShaders->Resolve(InShader.Path, lIt->second.Get(), bInInstanced ? &m_InstancedVertexSrc : nullptr);
     }
 
     double RendererManager::WorldTimeFor(const World& InWorld) const
@@ -812,6 +813,54 @@ namespace Opaax
 
         DrawWorldSprites(InWorld, InRenderer);
         DrawWorldTexts(InWorld, InRenderer);
+
+        // Last: the workers had until now to finish the step.
+        DrawWorldParticles(InWorld, InRenderer);
+    }
+
+    void RendererManager::DrawWorldParticles(World& InWorld, Renderer2D& InRenderer)
+    {
+        ParticleSubsystem* const lParticles = InWorld.GetSubsystems().GetSubsystem<ParticleSubsystem>();
+        if (lParticles == nullptr || lParticles->GetPlaying().empty())
+        {
+            return;
+        }
+
+        lParticles->Finish();
+
+        // Between the last two steps, as entities (PoseFor). Only the active world is stepped by the clock.
+        const bool  bBetweenSteps = m_bInterpolate && m_WorldManager != nullptr && m_WorldManager->GetActiveWorld() == &InWorld;
+        const float lRewind       = bBetweenSteps ? (1.f - m_FrameAlpha) * static_cast<float>(InWorld.GetLastStepDelta())
+                                                  : 0.f;
+
+        for (const TUniquePtr<ParticlePlaying>& lPlaying : lParticles->GetPlaying())
+        {
+            for (const ParticleEmitterInstance& lInstance : lPlaying->Instance.GetEmitters())
+            {
+                const ParticleEmitter* const   lEmitter = lInstance.GetEmitter();
+                const TDynArray<QuadInstance>& lQuads   = lInstance.GetInstances();
+                if (lEmitter == nullptr || lQuads.empty())
+                {
+                    continue;
+                }
+
+                // No image at all: plain squares.
+                ITexture2D*  lTexture = nullptr;
+                SpriteUVRect lUV;
+                if ((!lEmitter->Texture.IsEmpty() || !lEmitter->Sheet.IsEmpty())
+                    && !ResolveImage(lEmitter->Texture, lEmitter->Sheet, -1, lTexture, lUV, nullptr))
+                {
+                    continue;
+                }
+
+                ResolvedMaterial lMaterial = ResolveMaterial(lEmitter->Material, InWorld, /*bInInstanced*/ true);
+                lMaterial.Shading.Blend    = lEmitter->Blend == EParticleBlend::Glow ? EBlendMode::Glow : EBlendMode::Alpha;
+
+                InRenderer.DrawInstances({ lQuads.data(), static_cast<Uint32>(lQuads.size()), lEmitter->Aspect, lRewind },
+                                         lTexture, lEmitter->Layer, lEmitter->OrderInLayer, lMaterial.Lighting,
+                                         lMaterial.Shading);
+            }
+        }
     }
 
     void RendererManager::DrawOverlays(World* InWorld, Renderer2D& InRenderer, const EOverlayFilter InFilter)

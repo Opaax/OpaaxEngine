@@ -152,10 +152,10 @@ namespace Opaax
         };
 
         /** How a sprite with InMaterial is drawn in InWorld (materials and shaders cached per path). */
-        ResolvedMaterial ResolveMaterial(const TAssetRef<Material2D>& InMaterial, World& InWorld);
+        ResolvedMaterial ResolveMaterial(const TAssetRef<Material2D>& InMaterial, World& InWorld, bool bInInstanced = false);
 
-        /** The compiled shader of a material's Shader, or null: the engine's sprite shader. */
-        IShader* ResolveMaterialShader(const TAssetRef<SpriteShader>& InShader);
+        /** The compiled shader of a material's Shader, or null: the engine's sprite shader. Instanced: for DrawInstances. */
+        IShader* ResolveMaterialShader(const TAssetRef<SpriteShader>& InShader, bool bInInstanced);
 
         /** InWorld's time where it is drawn this frame: between its last two steps, by the frame's alpha. */
         double WorldTimeFor(const World& InWorld) const;
@@ -203,6 +203,9 @@ namespace Opaax
 
         /** Draws every TextComponent in InWorld. */
         void DrawWorldTexts(World& InWorld, Renderer2D& InRenderer);
+
+        /** Finishes the particles' step and draws each emitter in one call. */
+        void DrawWorldParticles(World& InWorld, Renderer2D& InRenderer);
 
         /**
          * Publishes the batch counters as named stats. Called even when nothing was drawn.

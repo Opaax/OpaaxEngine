@@ -47,6 +47,7 @@
 #include "Renderer/Camera/CameraZoneStage.h"
 #include "Renderer/RendererInfo.h"
 #include "Renderer/Camera/CameraShakeSourceComponent.h"
+#include "Particles/ParticleSubsystem.h"
 #include "Renderer/Camera/CameraShakeSubsystem.h"
 #include "UI/Modifiers/UITweenModifier.h"
 #include "UI/Modifiers/UISoundModifier.h"
@@ -375,6 +376,37 @@ namespace Opaax::EngineAutomation
                 OutError = "camera shakes play in a Play world: level.play first";
             }
             return lShakes;
+        }
+
+        /** The active world's particles, or null with OutError. */
+        ParticleSubsystem* Particles(IEngine& InEngine, OpaaxString& OutError)
+        {
+            World* const       lWorld     = ActiveWorld(InEngine, OutError);
+            ParticleSubsystem* lParticles = lWorld != nullptr ? lWorld->GetSubsystems().GetSubsystem<ParticleSubsystem>() : nullptr;
+            if (lWorld != nullptr && lParticles == nullptr)
+            {
+                OutError = "this world has no particles";
+            }
+            return lParticles;
+        }
+
+        /** An effect under way as particles.info gives it. Its step is finished. */
+        nlohmann::json EffectToJson(World& InWorld, const ParticlePlaying& InPlaying)
+        {
+            Vector2F lSum{ 0.f, 0.f };
+            for (const ParticleEmitterInstance& lEmitter : InPlaying.Instance.GetEmitters())
+            {
+                for (const QuadInstance& lQuad : lEmitter.GetInstances()) { lSum += lQuad.Position; }
+            }
+
+            const Uint32   lCount = InPlaying.Instance.GetCount();
+            const Vector2F lMean  = lSum / static_cast<float>(Maths::Max(lCount, 1u));
+            const Entity   lSource(InPlaying.Source, &InWorld);
+            return { { "id",     InPlaying.Id },
+                     { "system", InPlaying.Owned ? nlohmann::json() : nlohmann::json(InPlaying.Asset.GetPath()) },
+                     { "count",  lCount },
+                     { "entity", lSource.IsValid() ? NameAndId(lSource)["name"] : nlohmann::json() },
+                     { "mean",   { { "x", lMean.x }, { "y", lMean.y } } } };
         }
 
         /** The shakes under way as camera.info gives them, their trauma at InGameTime. */
@@ -1642,6 +1674,81 @@ namespace Opaax::EngineAutomation
                     }
 
                     return AutomationResult::Ok(lAnswer);
+                });
+
+            InCommands.Add(CommandSpec("particles.spawn",
+                "Plays the particle system {path} in the active world at {x}, {y}, turned by {rotation} degrees, its "
+                "{parameters} set ({\"Impact\": 2}), from the next step: answers its {id}. {stop}: the id of one to stop, "
+                "its living particles finish.")
+                    .Param("path", ECommandParamType::String, "the particle system asset").Optional()
+                    .Param("x", ECommandParamType::Float, "where (0)").Optional()
+                    .Param("y", ECommandParamType::Float, "where (0)").Optional()
+                    .Param("rotation", ECommandParamType::Float, "degrees (0)").Optional()
+                    .Param("parameters", ECommandParamType::Any, "values by name").Optional()
+                    .Param("stop", ECommandParamType::Int, "the id of an effect to stop").Optional(),
+                [&InEngine](const nlohmann::json& InParams)
+                {
+                    OpaaxString              lError;
+                    ParticleSubsystem* const lParticles = Particles(InEngine, lError);
+                    if (lParticles == nullptr)
+                    {
+                        return AutomationResult::Fail(lError);
+                    }
+
+                    const auto lStop = InParams.find("stop");
+                    if (lStop != InParams.end())
+                    {
+                        if (!lStop->is_number_unsigned())
+                        {
+                            return AutomationResult::Fail("\"stop\" is the id particles.spawn answered");
+                        }
+                        lParticles->Stop(lStop->get<Uint32>());
+                        return AutomationResult::Ok(nlohmann::json{ { "stopped", lStop->get<Uint32>() } });
+                    }
+
+                    TAssetRef<ParticleSystem> lSystem;
+                    lSystem.Path = InParams.value("path", OpaaxString());
+                    const Uint32 lId = lParticles->Spawn(lSystem, { InParams.value("x", 0.f), InParams.value("y", 0.f) },
+                                                         InParams.value("rotation", 0.f));
+                    if (lId == 0)
+                    {
+                        return AutomationResult::Fail("'" + lSystem.Path + "' did not load as a ParticleSystem: \"path\" names "
+                                                      "one (asset.get answers its class)");
+                    }
+
+                    const auto lParameters = InParams.find("parameters");
+                    if (lParameters != InParams.end() && lParameters->is_object())
+                    {
+                        for (const auto& [lName, lValue] : lParameters->items())
+                        {
+                            if (lValue.is_number()) { lParticles->SetParameter(lId, OpaaxStringID(lName.c_str()), lValue.get<float>()); }
+                        }
+                    }
+                    return AutomationResult::Ok(nlohmann::json{ { "id", lId } });
+                });
+
+            InCommands.Add(CommandSpec("particles.info",
+                "The active world's particles: how many are alive ({count}), the main thread's milliseconds for the last "
+                "step ({mainMs}), and each effect ({systems}): its {id}, {system}, {count}, the {entity} it is on, and the "
+                "{mean} position of its particles at the last step."),
+                [&InEngine](const nlohmann::json&)
+                {
+                    OpaaxString              lError;
+                    ParticleSubsystem* const lParticles = Particles(InEngine, lError);
+                    if (lParticles == nullptr)
+                    {
+                        return AutomationResult::Fail(lError);
+                    }
+
+                    const Uint32   lCount   = lParticles->GetCount();
+                    nlohmann::json lSystems = nlohmann::json::array();
+                    for (const TUniquePtr<ParticlePlaying>& lPlaying : lParticles->GetPlaying())
+                    {
+                        lSystems.push_back(EffectToJson(lParticles->GetWorld(), *lPlaying));
+                    }
+                    return AutomationResult::Ok(nlohmann::json{ { "count",   lCount },
+                                                                { "mainMs",  lParticles->GetMainThreadMs() },
+                                                                { "systems", Move(lSystems) } });
                 });
 
             InCommands.Add(CommandSpec("camera.shake",
