@@ -23,7 +23,10 @@ namespace Opaax
         Paint,
 
         /** Takes the target away as much as the source's alpha (destination-out): zero / one-minus-src-alpha. */
-        Erase
+        Erase,
+
+        /** Light added as much as the source's alpha, the target's own alpha kept: one that fades (sparks). */
+        Glow
     };
 
     enum class EPrimitiveTopology

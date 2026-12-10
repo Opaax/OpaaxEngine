@@ -141,6 +141,49 @@ TEST_CASE("Engine shaders: the sprite shader ports with its samplers, camera and
     CHECK(lLights->Binding == 3);
 }
 
+TEST_CASE("Engine shaders: the instanced vertex stage feeds the sprite's fragment stage, within 16 attributes")
+{
+    const OpaaxString lVertex = ShaderSource::ParseShaderStages(ReadShader("SpriteInstanced.glsl"), OpaaxString("SpriteInstanced.glsl")).VertexSrc;
+    const ShaderDesc  lSprite = ShaderSource::FromSource(ReadShader("Sprite.glsl"), OpaaxString("Sprite.glsl"));
+    REQUIRE_FALSE(lVertex.IsEmpty());
+
+    const TDynArray<GLSLPort::ResourceBinding> lBindings = PortStage(lVertex);
+    const GLSLPort::ResourceBinding* lCamera = Find(lBindings, "CameraUBO");
+    REQUIRE(lCamera != nullptr);
+    CHECK(lCamera->Binding == 1);
+
+    // The declarations of a stage holding InWord (" out ", " in "), one a line, without their comments
+    // and extra spaces.
+    const auto lDeclarations = [](const OpaaxString& InStage, const char* InWord)
+    {
+        TDynArray<OpaaxString> lLines;
+        const OpaaxStringView  lText(InStage);
+        for (Uint32 lStart = 0; lStart < lText.GetLength();)
+        {
+            const Int32           lBreak = lText.Find('\n', lStart);
+            const Uint32          lEnd   = lBreak < 0 ? lText.GetLength() : static_cast<Uint32>(lBreak);
+            const OpaaxStringView lLine  = lText.SubString(lStart, lEnd - lStart);
+            lStart = lEnd + 1;
+
+            const Int32 lSemicolon = lLine.Find(';');
+            if (!lLine.StartsWith("layout(location") || !lLine.Contains(InWord) || lSemicolon < 0) { continue; }
+
+            OpaaxString lClean;
+            for (Uint32 i = 0; i < static_cast<Uint32>(lSemicolon); ++i)
+            {
+                if (lLine[i] != ' ' || lClean.IsEmpty() || lClean[lClean.GetLength() - 1] != ' ') { lClean += lLine[i]; }
+            }
+            lLines.emplace_back(lClean);
+        }
+        return lLines;
+    };
+
+    const TDynArray<OpaaxString> lOutputs = lDeclarations(lVertex, " out ");
+    CHECK(lOutputs.size() == 11);
+    CHECK(lOutputs == lDeclarations(lSprite.VertexSrc, " out "));
+    CHECK(lDeclarations(lVertex, " in ").size() == 15);
+}
+
 TEST_CASE("Engine shaders: the sprite shader's lighting constants match Lighting2D")
 {
     const OpaaxString lSource = ReadShader("Sprite.glsl");

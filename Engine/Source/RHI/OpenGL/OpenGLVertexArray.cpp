@@ -26,14 +26,15 @@ namespace Opaax
         glBindVertexArray(0);
     }
     
-    void OpenGLVertexArray::AddVertexBuffer(TUniquePtr<IVertexBuffer> InVBO)
+    void OpenGLVertexArray::AddVertexBuffer(TUniquePtr<IVertexBuffer> InVBO, const bool bInPerInstance)
     {
         OPAAX_CORE_ASSERT(!InVBO->GetLayout().GetElements().empty())
  
         glBindVertexArray(m_RendererID);
         InVBO->Bind();
  
-        const auto& lLayout = InVBO->GetLayout();
+        const auto&  lLayout = InVBO->GetLayout();
+        const Uint32 lFirst  = m_VBOIndex;
         for (const auto& lElement : lLayout.GetElements())
         {
             switch (lElement.Type)
@@ -70,12 +71,31 @@ namespace Opaax
                     ++m_VBOIndex;
                     break;
                 }
+            case EShaderDataType::UByte4Norm:
+            case EShaderDataType::UShort4Norm:
+                {
+                    glEnableVertexAttribArray(m_VBOIndex);
+                    glVertexAttribPointer(
+                        m_VBOIndex,
+                        static_cast<GLint>(lElement.GetComponentCount()),
+                        lElement.Type == EShaderDataType::UByte4Norm ? GL_UNSIGNED_BYTE : GL_UNSIGNED_SHORT,
+                        GL_TRUE,
+                        static_cast<GLsizei>(lLayout.GetStride()),
+                        reinterpret_cast<const void*>(static_cast<uintptr_t>(lElement.Offset)));
+                    ++m_VBOIndex;
+                    break;
+                }
             default:
                 OPAAX_CORE_ASSERT(false) // unhandled shader data type
                 break;
             }
         }
  
+        if (bInPerInstance)
+        {
+            for (Uint32 lIndex = lFirst; lIndex < m_VBOIndex; ++lIndex) { glVertexAttribDivisor(lIndex, 1); }
+        }
+
         m_VertexBuffers.emplace_back(Move(InVBO));
     }
     

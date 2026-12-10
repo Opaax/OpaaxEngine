@@ -51,6 +51,14 @@ TEST_SUITE("BlendState")
         CHECK(ApplyBlend(MakeBlendFactors(EBlendMode::Alpha), lRed, TRANSPARENT_BLACK).a == doctest::Approx(0.25f));
     }
 
+    TEST_CASE("Glow adds light as much as the source's alpha, and keeps the target's alpha")
+    {
+        const BlendFactors lGlow = MakeBlendFactors(EBlendMode::Glow);
+        const Vector4F     lDst{ 0.25f, 0.5f, 0.f, 0.75f };
+        CHECK(NearColor(ApplyBlend(lGlow, Vector4F{ 1.f, 0.5f, 0.f, 0.5f }, lDst), Vector4F{ 0.75f, 0.75f, 0.f, 0.75f }));
+        CHECK(NearColor(ApplyBlend(lGlow, Vector4F{ 1.f, 1.f, 1.f, 0.f }, lDst), lDst));
+    }
+
     TEST_CASE("None: the source replaces the target")
     {
         const Vector4F lSource{ 0.2f, 0.4f, 0.6f, 0.5f };

@@ -140,7 +140,17 @@ namespace Opaax
             OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/FXAA.glsl");
         const OpaaxString lFXAASrc = FileIO::ReadAllText(lFXAAPath);
 
+        // The vertex stage of instanced quads. Without it, particles are not drawn.
+        const OpaaxString lInstancedPath =
+            OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/SpriteInstanced.glsl");
+        m_InstancedVertexSrc = ShaderSource::ParseShaderStages(FileIO::ReadAllText(lInstancedPath), lInstancedPath).VertexSrc;
+        if (m_InstancedVertexSrc.IsEmpty())
+        {
+            OPAAX_LOG(LogRendererManager, Error, "cannot read shader file '{}'", lInstancedPath.CStr());
+        }
+
         RenderSystemDesc lDesc;
+        lDesc.InstancedVertexSrc = m_InstancedVertexSrc;
         lDesc.TonemapShader = lTonemapSrc.IsEmpty() ? ShaderDesc{} : ShaderSource::FromSource(lTonemapSrc, lTonemapPath);
         lDesc.ShadowShader  = lShadowSrc.IsEmpty() ? ShaderDesc{} : ShaderSource::FromSource(lShadowSrc, lShadowPath);
         lDesc.AmbientOcclusionShader =

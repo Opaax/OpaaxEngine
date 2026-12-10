@@ -32,6 +32,7 @@ namespace Opaax
         Uint32            Height  = 0;
         RenderLimits      Limits;
         ShaderDesc        SpriteShader;
+        OpaaxString       InstancedVertexSrc;       // empty: instanced quads (particles) are not drawn
         ShaderDesc        TonemapShader;            // empty: worlds are never drawn in HDR
         ShaderDesc        ShadowShader;             // empty: lights cast no shadows
         ShaderDesc        AmbientOcclusionShader;   // empty: no ambient occlusion

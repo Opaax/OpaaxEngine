@@ -15,6 +15,9 @@ namespace Opaax
         Int,   Int2,   Int3,   Int4,
         Bool,
         Mat3, Mat4,
+
+        // Packed, read as floats from 0 to 1.
+        UByte4Norm, UShort4Norm,
     };
  
     static Uint32 ShaderDataTypeSize(EShaderDataType Type)
@@ -32,6 +35,8 @@ namespace Opaax
         case EShaderDataType::Bool:   return 1;
         case EShaderDataType::Mat3:   return 4 * 3 * 3;
         case EShaderDataType::Mat4:   return 4 * 4 * 4;
+        case EShaderDataType::UByte4Norm:  return 4;
+        case EShaderDataType::UShort4Norm: return 2 * 4;
         case EShaderDataType::None:
         default: return 0;
         }
@@ -67,6 +72,8 @@ namespace Opaax
             case EShaderDataType::Bool:   return 1;
             case EShaderDataType::Mat3:   return 3;
             case EShaderDataType::Mat4:   return 4;
+            case EShaderDataType::UByte4Norm:
+            case EShaderDataType::UShort4Norm: return 4;
             case EShaderDataType::None:
             default: return 0;
             }

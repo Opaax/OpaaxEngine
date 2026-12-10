@@ -86,6 +86,31 @@ TEST_SUITE("MaterialShaderCache")
         CHECK(lEntries[0].Error.IsEmpty());
     }
 
+    TEST_CASE("the instanced variant is a shader apart, listed once")
+    {
+        const TestTempDir  lTemp("material_shader_instanced");
+        const TUniquePtr<SpriteShader> lFog = LoadShader(lTemp, "Fog.glsl", "void main() {}");
+        const OpaaxString  lPath("Shaders/Fog.glsl");
+        const OpaaxString  lVertex("instanced");
+
+        OpaaxString         lCompiledVertex;
+        MaterialShaderCache lCache([&lCompiledVertex](const ShaderDesc& InDesc) -> TUniquePtr<IShader>
+        {
+            lCompiledVertex = InDesc.VertexSrc;
+            return MakeUnique<StubShader>(true);
+        });
+
+        IShader* const lInstanced = lCache.Resolve(lPath, lFog.get(), &lVertex);
+        CHECK(lCompiledVertex == lVertex);
+        CHECK(lCache.GetEntries().empty());
+
+        IShader* const lPlain = lCache.Resolve(lPath, lFog.get());
+        CHECK(lCompiledVertex != lVertex);
+        CHECK(lPlain != lInstanced);
+        CHECK(lCache.Resolve(lPath, lFog.get(), &lVertex) == lInstanced);
+        CHECK(lCache.GetEntries().size() == 1u);
+    }
+
     TEST_CASE("a broken shader falls back, logged and tried once")
     {
         const TestTempDir  lTemp("material_shader_broken");

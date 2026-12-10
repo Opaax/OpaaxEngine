@@ -582,6 +582,9 @@ namespace Opaax
         TUnorderedMap<Uint32, TAssetHandle<SpriteShader>> m_ShaderAssetCache;
         TUniquePtr<MaterialShaderCache>                   m_MaterialShaders;
 
+        /** The vertex stage instanced quads are drawn with, whatever their fragment stage. */
+        OpaaxString                                       m_InstancedVertexSrc;
+
         /** The app's time a material's shader reads: the frames' lengths added up, so paced runs repeat. */
         double m_AppTime = 0.0;
 

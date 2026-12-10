@@ -9,6 +9,7 @@ namespace Opaax
     // OpenGLVertexBuffer
 
     OpenGLVertexBuffer::OpenGLVertexBuffer(Uint32 InSize)
+        : m_Size(InSize)
     {
         glGenBuffers(1, &m_RendererID);
         glBindBuffer(GL_ARRAY_BUFFER, m_RendererID);
@@ -17,6 +18,7 @@ namespace Opaax
     }
     
     OpenGLVertexBuffer::OpenGLVertexBuffer(const float* InVertices, Uint32 InSize)
+        : m_Size(InSize)
     {
         glGenBuffers(1, &m_RendererID);
         glBindBuffer(GL_ARRAY_BUFFER, m_RendererID);
@@ -41,7 +43,13 @@ namespace Opaax
     void OpenGLVertexBuffer::SetData(const void* InData, Uint32 InSize)
     {
         glBindBuffer(GL_ARRAY_BUFFER, m_RendererID);
-        // glBufferSubData: updates without reallocating.
+
+        // New storage only to grow, with room to spare: making it at each upload is slower.
+        if (InSize > m_Size)
+        {
+            m_Size = InSize + InSize / 2;
+            glBufferData(GL_ARRAY_BUFFER, m_Size, nullptr, GL_DYNAMIC_DRAW);
+        }
         glBufferSubData(GL_ARRAY_BUFFER, 0, InSize, InData);
     }
     
