@@ -14,6 +14,7 @@
 #include "Core/Tag/OpaaxTagContainer.h"
 #include "Core/Reflection/TypeInfo.h"
 #include "Object/ObjectHandle.h"
+#include "Object/OwnedObject.h"
 
 namespace Opaax
 {
@@ -31,8 +32,17 @@ namespace Opaax
 
         virtual Uint32 Count() const noexcept = 0;
 
-        /** Appends an element with its default value. */
+        /** Appends an element with its default value (nothing for objects of an abstract class: AddObject). */
         virtual void Add() = 0;
+
+        /** For a list that owns objects, the class each is or derives from; null for a list of values. */
+        virtual const ObjectClass* GetObjectClass() const { return nullptr; }
+
+        /** Appends a new InClass to a list that owns objects. Nothing for a class it does not take. */
+        virtual void AddObject(const ObjectClass& /*InClass*/) {}
+
+        /** What to call element InIndex: an owned object's class; null for a value (its index). */
+        virtual const char* GetElementTitle(Uint32 /*InIndex*/) const { return nullptr; }
 
         virtual void RemoveAt(Uint32 InIndex) = 0;
 
@@ -221,7 +231,41 @@ namespace Opaax
 
         Uint32 Count() const noexcept override { return static_cast<Uint32>(m_Values.size()); }
 
-        void Add() override { m_Values.emplace_back(); }
+        void Add() override
+        {
+            if constexpr (COwnedObjectField<TElement>) { AddObject(TElement::ObjectType::StaticClass()); }
+            else                                       { m_Values.emplace_back(); }
+        }
+
+        const ObjectClass* GetObjectClass() const override
+        {
+            if constexpr (COwnedObjectField<TElement>) { return &TElement::ObjectType::StaticClass(); }
+            else                                       { return nullptr; }
+        }
+
+        void AddObject([[maybe_unused]] const ObjectClass& InClass) override
+        {
+            if constexpr (COwnedObjectField<TElement>)
+            {
+                using ObjectType = typename TElement::ObjectType;
+                if (const auto lObject = OwnedObject::Make(ObjectType::StaticClass(), InClass))
+                {
+                    m_Values.emplace_back(static_cast<ObjectType*>(lObject.Get()));
+                }
+            }
+        }
+
+        const char* GetElementTitle([[maybe_unused]] const Uint32 InIndex) const override
+        {
+            if constexpr (COwnedObjectField<TElement>)
+            {
+                return InIndex < m_Values.size() && m_Values[InIndex] ? OwnedObject::GetTitle(*m_Values[InIndex]) : nullptr;
+            }
+            else
+            {
+                return nullptr;
+            }
+        }
 
         void RemoveAt(const Uint32 InIndex) override
         {
@@ -265,6 +309,14 @@ namespace Opaax
             if (InVisitor.BeginGroup(InName, InMeta))
             {
                 VisitProperties(InValue, InVisitor, InMeta);
+                InVisitor.EndGroup();
+            }
+        }
+        else if constexpr (COwnedObjectField<TValue>)
+        {
+            if (InValue && InVisitor.BeginGroup(InName, InMeta))
+            {
+                OwnedObject::Visit(*InValue, InVisitor);
                 InVisitor.EndGroup();
             }
         }

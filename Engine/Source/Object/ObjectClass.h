@@ -14,6 +14,7 @@ namespace Opaax
     class IPropertyVisitor;
     class Object;
     class ObjectClass;
+    class ObjectClassRegistry;
 
     template<typename T>
     class TStrongObjectPtr;
@@ -52,7 +53,8 @@ namespace Opaax
 
         void (*VisitOwn)(Object& InObject, IPropertyVisitor& InVisitor) = nullptr;
         void (*WriteOwn)(const Object& InObject, nlohmann::json& OutJson) = nullptr;
-        void (*ReadOwn)(Object& InObject, const nlohmann::json& InJson, TDynArray<OpaaxString>* OutBadFields) = nullptr;
+        void (*ReadOwn)(Object& InObject, const nlohmann::json& InJson, TDynArray<OpaaxString>* OutBadFields,
+                        const ObjectClassRegistry* InClasses) = nullptr;
 
         /**
          * The extensions of the files the class is read from, as the class writes them (".png"): an asset
@@ -146,10 +148,13 @@ namespace Opaax
         /**
          * Reads InJson into InObject's properties. A missing key keeps the field's value; a value of the
          * wrong type keeps it too, and its name is added to OutBadFields.
+         * @param InClasses The classes of the objects it owns (Object/OwnedObject.h); without it, a field
+         *   that holds some is refused
          * @return False if InJson is not an object (nothing is read)
          */
         bool ReadProperties(Object& InObject, const nlohmann::json& InJson,
-                            TDynArray<OpaaxString>* OutBadFields = nullptr) const;
+                            TDynArray<OpaaxString>* OutBadFields = nullptr,
+                            const ObjectClassRegistry* InClasses = nullptr) const;
 
         /**
          * The object references (TObjectPtr fields) of InObject, nested structs and lists included: what a

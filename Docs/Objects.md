@@ -44,7 +44,8 @@ OPAAX_REGISTER_OBJECT(EnemyStats);
   dropped on, read with `Behaviour::Resolve`), a tag (`OpaaxTag`, saved as `"Menu.Pause"`), a set of
   tags (`OpaaxTagContainer`, saved as an array of strings, drawn as a list with a remove button per
   tag and an Add field that takes a tag on Enter), and lists of structs that have
-  `OPAAX_PROPERTIES` and `NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT`. Give every field a default: a
+  `OPAAX_PROPERTIES` and `NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT`, and lists of objects the asset
+  owns ([Objects inside an asset](#objects-inside-an-asset)). Give every field a default: a
   file written before a field existed still loads.
 - `OPAAX_REGISTER_OBJECT(Class)` is the only registration. After renaming a class,
   `OPAAX_REGISTER_OBJECT_ALIAS("OldName", "NewName")` keeps its old files loading.
@@ -133,6 +134,36 @@ subclass and one `OPAAX_REGISTER_OBJECT` line, and its window shows exactly its 
 When a class is split into subclasses like this, a line in `AssetMigration::GetClassSplits` (the old
 class, the property that named the kind, the suffix that makes the subclass's name) lets the files
 written before load as their subclass, and `--upgrade-assets` rewrites them.
+
+### Objects inside an asset
+
+A list of things that are not all of one class (the steps of a recipe, the modules of an effect) is a
+list of owned objects, as Unreal's `Instanced` properties:
+
+```cpp
+class Effect : public Opaax::Object          // the base: abstract, never made by itself
+{
+    OPAAX_ABSTRACT_OBJECT(Effect, Opaax::Object)
+};
+
+class Spell final : public Opaax::Asset
+{
+    OPAAX_OBJECT(Spell, Opaax::Asset)
+
+public:
+    Opaax::TDynArray<Opaax::TStrongObjectPtr<Effect>> Effects;
+
+    OPAAX_PROPERTIES(Spell, OPAAX_PROP(Effects))
+};
+```
+
+Each subclass registered with `OPAAX_REGISTER_OBJECT` is offered by the list's **+ Add** in the window,
+which shows its properties under its class name. The file holds
+`"Effects": [ { "Class": "Burn", "Properties": { "Seconds": 3.0 } } ]`; a class that is unknown, or not an
+`Effect`, makes the file fail to load, naming it (`Effects[0]`). Undo, automation and `PostLoad` work as for
+the asset's own fields. Reading values (a reload, an undo) makes new objects and never changes the old
+ones: code that keeps a `TStrongObjectPtr` to one goes on reading it safely. Only assets can have such a
+list: a component, a config, a save and a widget refuse it when they are read.
 
 ## Assets read from files of their own
 

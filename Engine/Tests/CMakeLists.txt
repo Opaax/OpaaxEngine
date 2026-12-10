@@ -123,6 +123,7 @@ set(OPAAX_TEST_SOURCES
     # Object
     Object/ObjectClassRegistryTests.cpp
     Object/ObjectTests.cpp
+    Object/OwnedObjectTests.cpp
     Online/FakeOnlineBackendTests.cpp
     Online/OnlineAutomationTests.cpp
     Online/OnlineBackendChoiceTests.cpp

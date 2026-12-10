@@ -204,7 +204,7 @@ namespace Opaax
     }
 
     bool ObjectClass::ReadProperties(Object& InObject, const nlohmann::json& InJson,
-                                     TDynArray<OpaaxString>* OutBadFields) const
+                                     TDynArray<OpaaxString>* OutBadFields, const ObjectClassRegistry* InClasses) const
     {
         if (!InJson.is_object())
         {
@@ -222,7 +222,7 @@ namespace Opaax
         {
             if (lClass->m_Desc.ReadOwn != nullptr)
             {
-                lClass->m_Desc.ReadOwn(InObject, InJson, OutBadFields);
+                lClass->m_Desc.ReadOwn(InObject, InJson, OutBadFields, InClasses);
             }
         }
 

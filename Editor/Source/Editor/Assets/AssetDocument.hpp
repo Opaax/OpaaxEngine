@@ -52,7 +52,7 @@ namespace Opaax::Editor
                 return nullptr;
             }
 
-            TUniquePtr<AssetDocument> lDocument(new AssetDocument(InAbsPath, lContents.Class));
+            TUniquePtr<AssetDocument> lDocument(new AssetDocument(InAbsPath, lContents.Class, InClasses));
             const OpaaxStringID       lName = NameOf(InAbsPath);
 
             if (InClasses.FindByName(lContents.Class) == nullptr)
@@ -80,7 +80,8 @@ namespace Opaax::Editor
          * saved.
          * @return Null when InClass is not a concrete Asset
          */
-        static TUniquePtr<AssetDocument> Create(const OpaaxString& InAbsPath, const ObjectClass& InClass)
+        static TUniquePtr<AssetDocument> Create(const OpaaxString& InAbsPath, const ObjectClass& InClass,
+                                                const ObjectClassRegistry& InClasses)
         {
             // A class read from files of its own comes with its file: there is nothing to write.
             if (!InClass.IsChildOf(Asset::StaticClass()) || InClass.IsAbstract() || InClass.IsReadFromSourceFiles())
@@ -88,7 +89,7 @@ namespace Opaax::Editor
                 return nullptr;
             }
 
-            TUniquePtr<AssetDocument> lDocument(new AssetDocument(InAbsPath, InClass.GetName()));
+            TUniquePtr<AssetDocument> lDocument(new AssetDocument(InAbsPath, InClass.GetName(), InClasses));
             lDocument->m_Asset = Cast<Asset>(InClass.CreateInstance(NameOf(InAbsPath)));
             return lDocument;
         }
@@ -185,7 +186,7 @@ namespace Opaax::Editor
             const nlohmann::json   lBefore = lClass.WriteProperties(*m_Asset);
             TDynArray<OpaaxString> lBadFields;
 
-            if (!lClass.ReadProperties(*m_Asset, InProperties, &lBadFields))
+            if (!lClass.ReadProperties(*m_Asset, InProperties, &lBadFields, m_Classes))
             {
                 if (OutError != nullptr) { *OutError = "the properties are not a JSON object"; }
                 return false;
@@ -193,7 +194,7 @@ namespace Opaax::Editor
 
             if (!lBadFields.empty())
             {
-                lClass.ReadProperties(*m_Asset, lBefore);
+                lClass.ReadProperties(*m_Asset, lBefore, nullptr, m_Classes);
 
                 if (OutError != nullptr)
                 {
@@ -211,8 +212,8 @@ namespace Opaax::Editor
         // Members
         // =============================================================================
     private:
-        AssetDocument(OpaaxString InAbsPath, const OpaaxStringID InClass)
-            : m_AbsPath(Move(InAbsPath)), m_Class(InClass)
+        AssetDocument(OpaaxString InAbsPath, const OpaaxStringID InClass, const ObjectClassRegistry& InClasses)
+            : m_AbsPath(Move(InAbsPath)), m_Class(InClass), m_Classes(&InClasses)
         {
         }
 
@@ -238,7 +239,7 @@ namespace Opaax::Editor
             // Opened on the main thread, so what the asset needs it for happens now.
             lAsset->InitializeOnMainThread();
 
-            TUniquePtr<AssetDocument> lDocument(new AssetDocument(InAbsPath, lClass->GetName()));
+            TUniquePtr<AssetDocument> lDocument(new AssetDocument(InAbsPath, lClass->GetName(), InClasses));
             lDocument->m_Asset           = Move(lAsset);
             lDocument->m_bFromSourceFile = true;
             lDocument->MarkSaved();
@@ -252,6 +253,10 @@ namespace Opaax::Editor
 
         OpaaxString             m_AbsPath;
         OpaaxStringID           m_Class;
+
+        /** The classes of the objects the asset owns. Outlives the document. */
+        const ObjectClassRegistry* m_Classes = nullptr;
+
         TStrongObjectPtr<Asset> m_Asset;
 
         /** The file's properties, when its class is unknown. */

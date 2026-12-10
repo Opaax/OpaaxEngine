@@ -160,7 +160,7 @@ namespace Opaax
         // Strict like the rest of the engine's data: a value of the wrong type fails the load rather
         // than leaving a default the author did not write.
         TDynArray<OpaaxString> lBadFields;
-        lClass->ReadProperties(*lAsset, InContents.Properties, &lBadFields);
+        lClass->ReadProperties(*lAsset, InContents.Properties, &lBadFields, &InClasses);
 
         if (!lBadFields.empty())
         {

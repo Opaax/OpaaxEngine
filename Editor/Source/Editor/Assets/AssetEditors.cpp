@@ -85,7 +85,8 @@ namespace Opaax::Editor
                                              "instead", InClass.GetName().CStr(), InClass.GetSourceExtensions().front()));
         }
 
-        TUniquePtr<AssetDocument> lDocument = AssetDocument::Create(InAbsPath, InClass);
+        TUniquePtr<AssetDocument> lDocument = AssetDocument::Create(InAbsPath, InClass,
+                                                                          m_Context->Engine.GetRegistries().ObjectClasses());
         if (lDocument == nullptr)
         {
             return lFail(OpaaxString::Format("'{}' is not a class an asset can be made of", InClass.GetName().CStr()));

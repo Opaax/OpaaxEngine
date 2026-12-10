@@ -65,9 +65,10 @@ namespace Opaax::ObjectClassDetail
                 OutJson.update(PropertiesToJson(static_cast<const T&>(InObject)));
             };
 
-            lDesc.ReadOwn = [](Object& InObject, const nlohmann::json& InJson, TDynArray<OpaaxString>* OutBadFields)
+            lDesc.ReadOwn = [](Object& InObject, const nlohmann::json& InJson, TDynArray<OpaaxString>* OutBadFields,
+                               const ObjectClassRegistry* InClasses)
             {
-                PropertiesFromJson(InJson, static_cast<T&>(InObject), OutBadFields);
+                PropertiesFromJson(InJson, static_cast<T&>(InObject), OutBadFields, InClasses);
             };
         }
 
