@@ -5,74 +5,119 @@
             {
                 "Class": "ParticleEmitter",
                 "Properties": {
+                    "Aspect": 0.79,
                     "Blend": "Glow",
+                    "Duration": 1.0,
                     "EmitterModules": [
                         {
                             "Class": "SpawnRateModule",
                             "Properties": {
                                 "Rate": {
-                                    "Max": 160,
-                                    "Min": 160,
+                                    "Max": 10000.0,
+                                    "Min": 160.0,
                                     "Parameter": ""
-                                }
+                                },
+                                "bEnabled": true
                             }
                         }
                     ],
+                    "Frame": 0,
                     "Label": "Fire",
-                    "MaxParticles": 400,
+                    "Layer": "Default",
+                    "Material": "",
+                    "MaxParticles": 10000,
                     "OrderInLayer": 1,
+                    "Sheet": "",
                     "SpawnModules": [
                         {
                             "Class": "InitializeParticleModule",
                             "Properties": {
+                                "ColorA": {
+                                    "w": 1.0,
+                                    "x": 1.0,
+                                    "y": 0.7188921,
+                                    "z": 0.33204633
+                                },
+                                "ColorB": {
+                                    "w": 1.0,
+                                    "x": 0.980695,
+                                    "y": 0.3597144,
+                                    "z": 0.3597144
+                                },
                                 "Lifetime": {
-                                    "Max": 1.1,
-                                    "Min": 0.5,
+                                    "Max": 2.07,
+                                    "Min": 0.74,
                                     "Parameter": ""
                                 },
                                 "Rotation": {
-                                    "Max": 360,
-                                    "Min": 0,
+                                    "Max": 360.0,
+                                    "Min": 0.0,
                                     "Parameter": ""
                                 },
                                 "Size": {
-                                    "Max": 34,
-                                    "Min": 18,
+                                    "Max": 34.0,
+                                    "Min": 18.0,
                                     "Parameter": ""
                                 },
                                 "Spin": {
-                                    "Max": 120,
-                                    "Min": -120,
+                                    "Max": 120.0,
+                                    "Min": -120.0,
                                     "Parameter": ""
-                                }
+                                },
+                                "bEnabled": true
                             }
                         },
                         {
                             "Class": "SpawnShapeModule",
                             "Properties": {
+                                "Shape": "Ellipse",
                                 "Size": {
-                                    "x": 44,
-                                    "y": 12
-                                }
+                                    "x": 44.0,
+                                    "y": 12.0
+                                },
+                                "bEnabled": true
                             }
                         },
                         {
                             "Class": "AddVelocityModule",
                             "Properties": {
-                                "Direction": 90,
+                                "Direction": 89.9,
                                 "Speed": {
-                                    "Max": 200,
-                                    "Min": 90,
+                                    "Max": 160.1,
+                                    "Min": 90.0,
                                     "Parameter": ""
                                 },
-                                "Spread": 24
+                                "Spread": 16.4,
+                                "bEnabled": true
                             }
                         }
                     ],
+                    "Texture": "",
                     "UpdateModules": [
                         {
                             "Class": "SizeOverLifeModule",
-                            "Properties": {}
+                            "Properties": {
+                                "Curve": {
+                                    "Keys": [
+                                        {
+                                            "Ease": "Linear",
+                                            "Time": 0.0,
+                                            "Value": 1.02
+                                        },
+                                        {
+                                            "Ease": "CubicOut",
+                                            "Time": 0.16923077,
+                                            "Value": 0.5656364
+                                        },
+                                        {
+                                            "Ease": "QuadIn",
+                                            "Time": 1.0,
+                                            "Value": 0.0
+                                        }
+                                    ]
+                                },
+                                "bEnabled": true
+                            }
                         },
                         {
                             "Class": "ColorOverLifeModule",
@@ -81,10 +126,10 @@
                                     "Keys": [
                                         {
                                             "Ease": "Linear",
-                                            "Time": 0,
+                                            "Time": 0.0,
                                             "Value": {
                                                 "w": 0.8,
-                                                "x": 1,
+                                                "x": 1.0,
                                                 "y": 0.8,
                                                 "z": 0.3
                                             }
@@ -94,26 +139,30 @@
                                             "Time": 0.4,
                                             "Value": {
                                                 "w": 0.6,
-                                                "x": 1,
+                                                "x": 1.0,
                                                 "y": 0.35,
                                                 "z": 0.05
                                             }
                                         },
                                         {
                                             "Ease": "Linear",
-                                            "Time": 1,
+                                            "Time": 1.0,
                                             "Value": {
-                                                "w": 0,
+                                                "w": 0.0,
                                                 "x": 0.6,
                                                 "y": 0.05,
-                                                "z": 0
+                                                "z": 0.0
                                             }
                                         }
                                     ]
-                                }
+                                },
+                                "bEnabled": true
                             }
                         }
-                    ]
+                    ],
+                    "bEnabled": true,
+                    "bLocalSpace": false,
+                    "bLoop": true
                 }
             }
         ],
