@@ -4,6 +4,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/OpaaxTypes.h"
 #include "Core/Jobs/JobHandle.h"
+#include "Core/Jobs/ParallelTask.h"
 
 namespace Opaax
 {
@@ -40,11 +41,17 @@ namespace Opaax
         virtual JobHandle Submit(TFunction<void()> InWork, TFunction<void()> InOnComplete) = 0;
         
         /**
-         * Runs InBody over [0, InCount), split into InGrainSize chunks across the pool.
-         * Blocks until every chunk is done.
+         * Starts InBody over [0, InCount), in chunks of InGrainSize, on the workers, and returns at once.
+         * Call Finish on the task before anything InBody uses goes away: it runs the chunks left.
          */
-        virtual void ParallelFor(Uint32 InCount, const TFunction<void(Uint32)>& InBody, Uint32 InGrainSize = 1) = 0;
-        
+        [[nodiscard]] ParallelTask StartParallelFor(Uint32 InCount, TFunction<void(Uint32)> InBody, Uint32 InGrainSize = 1);
+
+        /**
+         * Runs InBody over [0, InCount), in chunks of InGrainSize, on the workers and the calling thread.
+         * Returns once every chunk is done. Can be called from a job.
+         */
+        void ParallelFor(Uint32 InCount, const TFunction<void(Uint32)>& InBody, Uint32 InGrainSize = 1);
+
         /**
          * Blocks until the job has run. Do not call from a worker thread.
          */
@@ -91,7 +98,6 @@ namespace Opaax
     public:
         JobHandle Submit(TFunction<void()> InWork) override;
         JobHandle Submit(TFunction<void()> InWork, TFunction<void()> InOnComplete) override;
-        void      ParallelFor(Uint32 InCount, const TFunction<void(Uint32)>& InBody, Uint32 InGrainSize) override;
         void      Wait(const JobHandle& InHandle) override;
         void      DrainCompletions() override;
         Uint32    GetWorkerCount() const noexcept override { return static_cast<Uint32>(m_Workers.size()); }

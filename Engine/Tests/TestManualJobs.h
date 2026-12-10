@@ -18,11 +18,6 @@ namespace Opaax
             return JobHandle{};
         }
 
-        void ParallelFor(const Uint32 InCount, const TFunction<void(Uint32)>& InBody, Uint32) override
-        {
-            for (Uint32 lIndex = 0; lIndex < InCount; ++lIndex) { InBody(lIndex); }
-        }
-
         void   Wait(const JobHandle&) override {}
         void   DrainCompletions() override {}
         Uint32 GetWorkerCount() const noexcept override { return 0; }
