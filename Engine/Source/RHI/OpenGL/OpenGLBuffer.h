@@ -59,6 +59,7 @@ namespace Opaax
         // =============================================================================
     private:
         Uint32       m_RendererID = 0;
+        Uint32       m_Size       = 0;   // bytes of storage
         BufferLayout m_Layout;
     };
     

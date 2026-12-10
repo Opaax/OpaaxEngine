@@ -36,11 +36,14 @@ namespace Opaax
         /**
          * The compiled shader of InPath, compiled from InAsset the first time.
          * @param InAsset The loaded file, or null when it did not load (then null, logged once)
+         * @param InInstancedVertexSrc Not null: the shader with this vertex stage in place of its own, for
+         *   instanced quads (Renderer2D::DrawInstances), compiled apart
          * @return Null when it cannot be drawn with: the engine's sprite shader is used
          */
-        IShader* Resolve(const OpaaxString& InPath, const SpriteShader* InAsset);
+        IShader* Resolve(const OpaaxString& InPath, const SpriteShader* InAsset,
+                         const OpaaxString* InInstancedVertexSrc = nullptr);
 
-        /** Every file asked for so far, in the order first asked. */
+        /** Every file asked for so far for sprites, in the order first asked. */
         TDynArray<Entry> GetEntries() const;
 
         /** Calls InBeforeDestroy with each compiled shader (to drop what uses it), then forgets them all. */
@@ -50,6 +53,7 @@ namespace Opaax
         struct Slot
         {
             OpaaxString         Path;
+            bool                bInstanced = false;
             TUniquePtr<IShader> Shader;   // null when it cannot be drawn with
             OpaaxString         Error;    // why it cannot
         };

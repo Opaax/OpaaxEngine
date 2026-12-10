@@ -65,6 +65,9 @@ namespace Opaax
 
         virtual void DrawIndexed(Uint32 InIndexCount) = 0;
 
+        /** The same indices InInstanceCount times, with the next element of the per-instance buffers each time. */
+        virtual void DrawIndexedInstanced(Uint32 InIndexCount, Uint32 InInstanceCount) = 0;
+
         /**
          * One triangle covering the target, with no vertex buffer: the vertex shader makes the
          * positions from the vertex index (0, 1, 2). For post-process passes.

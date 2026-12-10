@@ -4,11 +4,12 @@
 
 namespace Opaax
 {
-    IShader* MaterialShaderCache::Resolve(const OpaaxString& InPath, const SpriteShader* InAsset)
+    IShader* MaterialShaderCache::Resolve(const OpaaxString& InPath, const SpriteShader* InAsset,
+                                          const OpaaxString* InInstancedVertexSrc)
     {
         for (const Slot& lSlot : m_Slots)
         {
-            if (lSlot.Path == InPath)
+            if (lSlot.Path == InPath && lSlot.bInstanced == (InInstancedVertexSrc != nullptr))
             {
                 return lSlot.Shader.get();
             }
@@ -16,6 +17,7 @@ namespace Opaax
 
         Slot& lSlot = m_Slots.emplace_back();
         lSlot.Path  = InPath;
+        lSlot.bInstanced = InInstancedVertexSrc != nullptr;
 
         if (InAsset == nullptr)
         {
@@ -34,7 +36,13 @@ namespace Opaax
             return nullptr;
         }
 
-        TUniquePtr<IShader> lShader = m_Create ? m_Create(InAsset->GetDesc()) : TUniquePtr<IShader>();
+        ShaderDesc lDesc = InAsset->GetDesc();
+        if (InInstancedVertexSrc != nullptr)
+        {
+            lDesc.VertexSrc = *InInstancedVertexSrc;
+        }
+
+        TUniquePtr<IShader> lShader = m_Create ? m_Create(lDesc) : TUniquePtr<IShader>();
         if (lShader == nullptr || !lShader->IsValid())
         {
             lSlot.Error = (lShader != nullptr && !lShader->GetLog().IsEmpty()) ? lShader->GetLog()
@@ -54,7 +62,7 @@ namespace Opaax
         lEntries.reserve(m_Slots.size());
         for (const Slot& lSlot : m_Slots)
         {
-            lEntries.emplace_back(Entry{ lSlot.Path, lSlot.Shader != nullptr, lSlot.Error });
+            if (!lSlot.bInstanced) { lEntries.emplace_back(Entry{ lSlot.Path, lSlot.Shader != nullptr, lSlot.Error }); }
         }
         return lEntries;
     }

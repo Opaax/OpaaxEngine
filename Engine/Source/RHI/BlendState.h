@@ -52,6 +52,9 @@ namespace Opaax
         case EBlendMode::Erase:
             return BlendFactors{ true, EBlendFactor::Zero, EBlendFactor::OneMinusSrcAlpha,
                                  EBlendFactor::Zero, EBlendFactor::OneMinusSrcAlpha };
+        case EBlendMode::Glow:
+            return BlendFactors{ true, EBlendFactor::SrcAlpha, EBlendFactor::One,
+                                 EBlendFactor::Zero, EBlendFactor::One };
         }
         return BlendFactors{};
     }

@@ -18,6 +18,7 @@
 namespace Opaax
 {
     class ITexture2D;
+    struct QuadInstance;
     class ICommandBuffer;
     class IRHIDevice;
     struct LightsBlock2D;
@@ -74,8 +75,25 @@ namespace Opaax
         ITexture2D*   Texture1 = nullptr;   // at MATERIAL_TEXTURE_SLOT_1; null: white
         EBlendMode    Blend    = EBlendMode::Alpha;
 
+        /** Set by DrawInstances: the batch draws these in place of its quad. Borrowed for the pass. */
+        const QuadInstance* Instances     = nullptr;
+        Uint32              InstanceCount = 0;
+
         /** True when the quad is drawn with Shader. */
         bool IsActive() const noexcept { return Shader != nullptr && Shader->IsValid(); }
+    };
+
+    /** Quads drawn in one call (DrawInstances), borrowed until the pass ends. */
+    struct QuadInstances
+    {
+        const QuadInstance* Data   = nullptr;
+        Uint32              Count  = 0;
+
+        /** A quad's height for a width of 1. */
+        float               Aspect = 1.f;
+
+        /** Draws them where they were this many seconds before, along their velocity and spin. */
+        float               Rewind = 0.f;
     };
 
     /**
@@ -134,7 +152,8 @@ namespace Opaax
          * InLimits sizes the batch (MaxQuads, MaxTextureSlots), clamped to what the shader and buffers
          * support (with a warning).
          */
-        void Init(IRHIDevice& InDevice, const RenderLimits& InLimits, const ShaderDesc& InShader);
+        void Init(IRHIDevice& InDevice, const RenderLimits& InLimits, const ShaderDesc& InShader,
+                  const OpaaxString& InInstancedVertexSrc);
 
         void Shutdown();
 
@@ -231,6 +250,19 @@ namespace Opaax
                              const QuadLighting& InLighting = {},
                              const Vector4F&     InUVFrame  = WHOLE_TEXTURE_UV,
                              const QuadMaterial& InMaterial = {});
+
+        /**
+         * Draws many quads of one texture and material in a draw call of their own, sorted with the pass's
+         * other quads as one: over the sprites of the same layer and order.
+         * @param InTexture Null: plain colour
+         * @param InMaterial Its Blend, and its Shader when it has one: made with the instanced vertex stage
+         */
+        void DrawInstances(const QuadInstances& InInstances,
+                           ITexture2D*          InTexture,
+                           ERenderLayer         InLayer,
+                           Int16                InOrderInLayer,
+                           const QuadLighting&  InLighting = {},
+                           const QuadMaterial&  InMaterial = {});
 
         /**
          * Draws a hollow quad: a border of InThickness, empty inside. Untextured.

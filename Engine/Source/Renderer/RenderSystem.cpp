@@ -42,7 +42,7 @@ namespace Opaax
         m_Device->SetViewport(0, 0, InDesc.Width, InDesc.Height);
 
         m_Renderer2D = MakeUnique<Renderer2D>();
-        m_Renderer2D->Init(*m_Device, InDesc.Limits, InDesc.SpriteShader);
+        m_Renderer2D->Init(*m_Device, InDesc.Limits, InDesc.SpriteShader, InDesc.InstancedVertexSrc);
 
         m_ScenePipeline = MakeUnique<ScenePipeline2D>();
         m_ScenePipeline->Init(*m_Device, ScenePipelineShaders{ InDesc.TonemapShader, InDesc.ShadowShader,

@@ -35,7 +35,7 @@ namespace Opaax
         void Bind() const override;
         void Unbind() const override;
 
-        void AddVertexBuffer(TUniquePtr<IVertexBuffer> InVBO)    override;
+        void AddVertexBuffer(TUniquePtr<IVertexBuffer> InVBO, bool bInPerInstance = false)    override;
         void SetIndexBuffer(TUniquePtr<IIndexBuffer> InIBO)      override;
 
         //------------------------------------------------------------------------------

@@ -70,7 +70,7 @@ namespace Opaax
         //Get - Set
         
         /**
-         * Uploads new data into a dynamic buffer.
+         * Uploads new data into a dynamic buffer, which grows when it is too small.
          */
         virtual void SetData(const void* InData, Uint32 InSize) = 0;
         virtual void SetLayout(const BufferLayout& InLayout)    = 0;
@@ -124,7 +124,8 @@ namespace Opaax
  
         //------------------------------------------------------------------------------
         
-        virtual void AddVertexBuffer(TUniquePtr<IVertexBuffer> InVBO) = 0;
+        /** @param bInPerInstance Each element is read for a whole instance, not for a vertex */
+        virtual void AddVertexBuffer(TUniquePtr<IVertexBuffer> InVBO, bool bInPerInstance = false) = 0;
         virtual void SetIndexBuffer(TUniquePtr<IIndexBuffer>   InIBO) = 0;
 
         //------------------------------------------------------------------------------

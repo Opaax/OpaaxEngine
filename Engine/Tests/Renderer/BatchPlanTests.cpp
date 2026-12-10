@@ -386,3 +386,25 @@ TEST_CASE("PlanQuadBatches: a material's batch leaves the slots above its limit 
     CHECK(lEngine[14].Batch == 0u);
     CHECK(lEngine[15].Batch == 1u);
 }
+
+TEST_CASE("PlanQuadBatches: an instanced draw has its own batch, between the sprites behind and in front")
+{
+    // Recorded as DrawInstances does: one quad with a material of its own, here submitted first.
+    const TDynArray<Uint32> lMaterials{ 1u, 0u, 0u, 0u, 2u };
+    const TDynArray<Uint64> lKeys{ MakeSortKey(ERenderLayer::Default, 1, 1u, 1u),
+                                   MakeSortKey(ERenderLayer::Default, 2, 1u, 0u),
+                                   MakeSortKey(ERenderLayer::Default, 0, 1u, 0u),
+                                   MakeSortKey(ERenderLayer::Default, 1, 1u, 0u),
+                                   MakeSortKey(ERenderLayer::Default, 1, 1u, 2u) };
+    const TDynArray<Uint32> lTex(5u, 1u);
+
+    TDynArray<QuadPlacement> lPlan;
+    Opaax::PlanQuadBatches(lKeys, lTex, {}, {}, lMaterials, QuadBatchLimits{}, lPlan);
+
+    // Over the sprite of its own order; two of them never share a batch.
+    CHECK(EmittedIndices(lPlan) == TDynArray<Uint32>{ 2u, 3u, 0u, 4u, 1u });
+    CHECK(lPlan[1].Batch == 0u);
+    CHECK(lPlan[2].Batch == 1u);
+    CHECK(lPlan[3].Batch == 2u);
+    CHECK(lPlan[4].Batch == 3u);
+}

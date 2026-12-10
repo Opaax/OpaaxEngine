@@ -12,6 +12,7 @@
 #include "Renderer/Renderer2DBatchPlan.h"
 #include "Renderer/Renderer2DSortKey.h"
 #include "Renderer/RenderView.h"
+#include "Renderer/QuadInstance.h"
 #include "Renderer/RenderSystemDesc.h"
 #include "Core/EngineAPI.h"
 #include "Core/Maths/Maths.h"
@@ -83,6 +84,13 @@ namespace Opaax
         TUniquePtr<IVertexArray>   QuadVAO;
         IVertexBuffer*            QuadVBO      = nullptr;  // owned by the VAO
         TUniquePtr<IShader>        QuadShader;
+
+        // Instanced quads: the corners of the draw, then its instances.
+        TUniquePtr<IVertexArray>   InstanceVAO;
+        IVertexBuffer*            InstanceCornerVBO = nullptr;   // owned by the VAO
+        IVertexBuffer*            InstanceVBO       = nullptr;   // owned by the VAO
+        TUniquePtr<IShader>        InstanceShader;                // null: they are not drawn
+
         TUniquePtr<ITexture2D>     WhiteTexture;
         TUniquePtr<IUniformBuffer> CameraUBO;  // binding 1: CameraBlock (std140)
         TUniquePtr<IUniformBuffer> LightsUBO;  // binding 3: LightsBlock2D (std140)
@@ -230,7 +238,8 @@ namespace Opaax
     // =============================================================================
     // Init — everything created through the device.
     // =============================================================================
-    void Renderer2D::Init(IRHIDevice& InDevice, const RenderLimits& InLimits, const ShaderDesc& InShader)
+    void Renderer2D::Init(IRHIDevice& InDevice, const RenderLimits& InLimits, const ShaderDesc& InShader,
+                          const OpaaxString& InInstancedVertexSrc)
     {
         m_Data->Device = &InDevice;
         m_Data->Limits = ResolveLimits(InLimits);
@@ -258,6 +267,32 @@ namespace Opaax
         m_Data->SlotTextures.assign(SHADER_TEXTURE_SLOTS, m_Data->WhiteTexture.get());
 
         m_Data->QuadShader   = CreateEngineShader(InDevice, InShader);
+
+        if (!InInstancedVertexSrc.IsEmpty())
+        {
+            ShaderDesc lInstanced = InShader;
+            lInstanced.VertexSrc  = InInstancedVertexSrc;
+            lInstanced.DebugName += " (instanced)";
+            m_Data->InstanceShader = CreateEngineShader(InDevice, lInstanced);
+
+            TUniquePtr<IVertexBuffer> lCorners = InDevice.CreateVertexBuffer(4u * sizeof(QuadVertex));
+            lCorners->SetLayout(MakeQuadLayout());
+            m_Data->InstanceCornerVBO = lCorners.get();
+
+            TUniquePtr<IVertexBuffer> lInstances = InDevice.CreateVertexBuffer(sizeof(QuadInstance));
+            lInstances->SetLayout(BufferLayout{
+                { EShaderDataType::Float4 },        // Position, Size, Rotation
+                { EShaderDataType::Float3 },        // Velocity, Spin
+                { EShaderDataType::UByte4Norm },    // Color
+                { EShaderDataType::UShort4Norm },   // UV
+            });
+            m_Data->InstanceVBO = lInstances.get();
+
+            m_Data->InstanceVAO = InDevice.CreateVertexArray();
+            m_Data->InstanceVAO->AddVertexBuffer(Move(lCorners));
+            m_Data->InstanceVAO->AddVertexBuffer(Move(lInstances), /*bInPerInstance*/ true);
+            m_Data->InstanceVAO->SetIndexBuffer(InDevice.CreateIndexBuffer(lIndices.data(), 6u));
+        }
         m_Data->CameraUBO    = InDevice.CreateUniformBuffer(static_cast<Uint32>(sizeof(CameraBlock)), CAMERA_UBO_BINDING);
 
         // No light yet: lit quads see a white ambient, i.e. they are drawn as is.
@@ -285,6 +320,8 @@ namespace Opaax
         m_Data->PassPipeline  = nullptr;
         m_Data->QuadPipeline.reset();   // before its shader
         m_Data->QuadVAO.reset();
+        m_Data->InstanceVAO.reset();
+        m_Data->InstanceShader.reset();
         m_Data->QuadShader.reset();
         m_Data->WhiteTexture.reset();
         m_Data->CameraUBO.reset();
@@ -467,11 +504,12 @@ namespace Opaax
         if (InQuadCount == 0) { return; }
 
         // A material's batch: its shader, its block, its two textures.
-        IPipeline* lPipeline = m_Data->PassPipeline != nullptr ? m_Data->PassPipeline : m_Data->QuadPipeline.get();
+        IPipeline*          lPipeline  = m_Data->PassPipeline != nullptr ? m_Data->PassPipeline : m_Data->QuadPipeline.get();
+        const QuadInstance* lInstances = m_Data->PassMaterials[InMaterialId].Instances;
         if (InMaterialId != 0)
         {
             const QuadMaterial& lMaterial = m_Data->PassMaterials[InMaterialId];
-            lPipeline = &GetMaterialPipeline(*lMaterial.Shader, lMaterial.Blend);
+            lPipeline = &GetMaterialPipeline(lMaterial.IsActive() ? *lMaterial.Shader : *m_Data->InstanceShader, lMaterial.Blend);
 
             m_Data->MaterialUBO->SetData(&lMaterial.Block, static_cast<Uint32>(sizeof(MaterialBlock)));
             m_Data->SlotTextures[MATERIAL_TEXTURE_SLOT_0] =
@@ -496,7 +534,8 @@ namespace Opaax
         }
 
         const Uint32 lDataSize = InQuadCount * 4u * static_cast<Uint32>(sizeof(QuadVertex));
-        m_Data->QuadVBO->SetData(m_Data->UploadBuffer.data(), lDataSize);
+        IVertexBuffer& lVBO    = lInstances != nullptr ? *m_Data->InstanceCornerVBO : *m_Data->QuadVBO;
+        lVBO.SetData(m_Data->UploadBuffer.data(), lDataSize);
 
         if (m_Data->ShadowMap != nullptr)
         {
@@ -524,6 +563,15 @@ namespace Opaax
         }
 
         m_Data->Cmd->BindBindGroup(*m_Data->QuadBindGroup);
+        if (lInstances != nullptr)
+        {
+            const Uint32 lCount = m_Data->PassMaterials[InMaterialId].InstanceCount;
+            m_Data->InstanceVBO->SetData(lInstances, lCount * static_cast<Uint32>(sizeof(QuadInstance)));
+            m_Data->Cmd->BindVertexArray(*m_Data->InstanceVAO);
+            m_Data->Cmd->DrawIndexedInstanced(6, lCount);
+            return;
+        }
+
         m_Data->Cmd->BindVertexArray(*m_Data->QuadVAO);
         m_Data->Cmd->DrawIndexed(InQuadCount * 6);
     }
@@ -603,13 +651,48 @@ namespace Opaax
         }
     }
 
+    void Renderer2D::DrawInstances(const QuadInstances& InInstances, ITexture2D* InTexture, const ERenderLayer InLayer,
+                                   const Int16 InOrderInLayer, const QuadLighting& InLighting,
+                                   const QuadMaterial& InMaterial)
+    {
+        if (InInstances.Data == nullptr || InInstances.Count == 0 || m_Data->InstanceShader == nullptr)
+        {
+            return;
+        }
+
+        // One quad of size 1 stands for them all: it is sorted and given its texture slots as any other,
+        // and its corners carry what the instances share.
+        const float       lHalf = 0.5f * InInstances.Aspect;
+        const QuadCorners lCorners{ .BL = { -0.5f, -lHalf }, .BR = { 0.5f, -lHalf },
+                                    .TR = { 0.5f, lHalf },   .TL = { -0.5f, lHalf } };
+        const Uint32      lTexId = InTexture != nullptr ? GetTextureId(*InTexture) : 0u;
+
+        SubmitCorners(lCorners, { 1.f, 1.f, 1.f, 1.f }, { 1.f, 0.f }, InLayer, InOrderInLayer, lTexId,
+                      { 0.f, 0.f }, { 1.f, 1.f }, { 0.f, 0.f }, QuadMask{}, InLighting, WHOLE_TEXTURE_UV, QuadMaterial{});
+
+        for (Uint64 i = m_Data->PassVertices.size() - 4; i < m_Data->PassVertices.size(); ++i)
+        {
+            m_Data->PassVertices[i].MaskUV = { InInstances.Rewind, 0.f };
+        }
+
+        // A material of its own, so that it has a batch of its own.
+        QuadMaterial& lMaterial = m_Data->PassMaterials.emplace_back(InMaterial);
+        lMaterial.Instances     = InInstances.Data;
+        lMaterial.InstanceCount = InInstances.Count;
+
+        const Uint32 lMaterialId       = static_cast<Uint32>(m_Data->PassMaterials.size()) - 1u;
+        m_Data->PassMaterialIds.back() = lMaterialId;
+        m_Data->PassKeys.back()        = MakeSortKey(InLayer, InOrderInLayer, lTexId, lMaterialId);
+        m_Data->Stats.Quads           += InInstances.Count - 1u;
+    }
+
     Uint32 Renderer2D::GetMaterialId(const QuadMaterial& InMaterial)
     {
         // Id 0 is the engine's shader, so the search starts at 1.
         for (Uint32 i = 1; i < static_cast<Uint32>(m_Data->PassMaterials.size()); ++i)
         {
             const QuadMaterial& lKnown = m_Data->PassMaterials[i];
-            if (lKnown.Shader == InMaterial.Shader && lKnown.Blend == InMaterial.Blend
+            if (lKnown.Instances == nullptr && lKnown.Shader == InMaterial.Shader && lKnown.Blend == InMaterial.Blend
                 && lKnown.Texture0 == InMaterial.Texture0 && lKnown.Texture1 == InMaterial.Texture1
                 && SameBlock(lKnown.Block, InMaterial.Block))
             {

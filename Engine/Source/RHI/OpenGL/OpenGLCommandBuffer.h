@@ -34,6 +34,7 @@ namespace Opaax
         void BindVertexArray(IVertexArray& InVertexArray) override;
 
         void DrawIndexed(Uint32 InIndexCount) override;
+        void DrawIndexedInstanced(Uint32 InIndexCount, Uint32 InInstanceCount) override;
         void DrawFullscreen() override;
         //~End ICommandBuffer interface
 

@@ -72,6 +72,12 @@ namespace Opaax
         glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(InIndexCount), GL_UNSIGNED_INT, nullptr);
     }
 
+    void OpenGLCommandBuffer::DrawIndexedInstanced(Uint32 InIndexCount, Uint32 InInstanceCount)
+    {
+        glDrawElementsInstanced(GL_TRIANGLES, static_cast<GLsizei>(InIndexCount), GL_UNSIGNED_INT, nullptr,
+                                static_cast<GLsizei>(InInstanceCount));
+    }
+
     OpenGLCommandBuffer::~OpenGLCommandBuffer()
     {
         if (m_EmptyVertexArray != 0)
