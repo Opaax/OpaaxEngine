@@ -43,6 +43,9 @@ namespace Opaax::Editor
 
         void VisitTagContainer(const char* InName, OpaaxTagContainer& InOutTags, const PropertyMeta& InMeta) override;
 
+        void VisitCurve(const char* InName, FloatCurve& InOutCurve, const PropertyMeta& InMeta) override;
+        void VisitGradient(const char* InName, ColorGradient& InOutGradient, const PropertyMeta& InMeta) override;
+
         bool BeginGroup(const char* InName, const PropertyMeta& InMeta) override;
         void EndGroup() override;
 

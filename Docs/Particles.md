@@ -10,6 +10,14 @@ System** asset, built like Unreal's: a system holds emitters, an emitter holds s
 2. Put a **ParticleSystem** component on an entity and drop the asset on its `System`. It plays in the
    viewport, and in the game from the entity's start (`bPlayOnStart`).
 
+Double-click the asset to edit it. Its window plays the effect above its stack of modules, which scrolls on
+its own; an effect that ends plays again. Edits show at once, saved or not: in the window, in the viewport and
+in a game played in the editor. **Restart** plays it from its start, **View height** zooms, and each parameter
+has a slider to try values with (they are not saved).
+
+Curves and gradients are edited on their picture, from birth (left) to death (right): drag a key, double-click
+to add one, right-click to remove it. The selected key's values are below.
+
 An emitter's modules run from top to bottom:
 
 | Stack | Says | Modules |
@@ -74,7 +82,8 @@ on worker threads, several at once: keep no state in the module, and touch nothi
   is drawn, the main thread taking the chunks left. Below, it runs at once. A seed gives the same
   particles either way.
 - **Drawing.** Each emitter is one instanced draw call (`Renderer2D::DrawInstances`), 40 bytes a particle.
-- **Editing.** Saving an asset replaces its emitters; effects under way go on with the new values.
+- **Editing.** An edit replaces the emitters, never changes them, so jobs read the old ones safely; effects
+  under way go on with the new values.
 
 In a script, `particles.spawn` plays an effect and `particles.info` tells what is alive
 ([Automation.md](Automation.md)). Judge speed in a release build: the simulation counts on the compiler's

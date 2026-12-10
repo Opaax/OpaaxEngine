@@ -30,6 +30,11 @@ namespace Opaax
         ObjectTable::Get().Remove(m_Handle);
     }
 
+    const char* Object::GetEditorTitle() const
+    {
+        return GetClass().GetName().CStr();
+    }
+
     EObjectFlags Object::GetFlags() const
     {
         return ObjectTable::Get().GetFlags(m_Handle);

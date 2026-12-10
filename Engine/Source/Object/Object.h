@@ -98,6 +98,9 @@ namespace Opaax
          */
         virtual void PostLoad() {}
 
+        /** What the editor calls it in a list of owned objects (Object/OwnedObject.h): its class by default. */
+        virtual const char* GetEditorTitle() const;
+
         /** An editor just changed one or more properties. Fix up or validate the values here. */
         virtual void PostEditChange() {}
 

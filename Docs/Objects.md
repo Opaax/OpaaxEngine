@@ -262,7 +262,9 @@ an image) must keep an ImGui item active for the whole drag, an `InvisibleButton
 or each frame becomes a step. The engine's own are in `Editor/Source/Editor/Assets/Editors`: the
 mapping context (a key table, the 2D composite buttons), the clip (a playing preview, the frame
 picker), the font family (a style matrix, a text sample) and the sprite sheet (frames over the image).
-Keep what they compute in pure functions beside them (`AnimationClipEditing.h`), so tests reach it
+A window that plays its asset has an `AssetPreview` (a world of its own drawn into a picture) and an
+`AssetLiveEdit` (unsaved edits reach what the viewport and the game read), as the material and the particle
+system. Keep what they compute in pure functions beside them (`AnimationClipEditing.h`), so tests reach it
 without a window.
 
 ## Automation

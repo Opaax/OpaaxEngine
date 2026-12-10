@@ -66,6 +66,18 @@ namespace Opaax::Editor
                      { m_Target.VisitTagContainer(InLabel, InOutTags, InShown); });
             }
 
+            void VisitCurve(const char* InName, FloatCurve& InOutCurve, const PropertyMeta& InMeta) override
+            {
+                Pass(InName, InMeta, [&](const char* InLabel, const PropertyMeta& InShown)
+                     { m_Target.VisitCurve(InLabel, InOutCurve, InShown); });
+            }
+
+            void VisitGradient(const char* InName, ColorGradient& InOutGradient, const PropertyMeta& InMeta) override
+            {
+                Pass(InName, InMeta, [&](const char* InLabel, const PropertyMeta& InShown)
+                     { m_Target.VisitGradient(InLabel, InOutGradient, InShown); });
+            }
+
             bool BeginGroup(const char* InName, const PropertyMeta& InMeta) override
             {
                 bool bOpen = false;

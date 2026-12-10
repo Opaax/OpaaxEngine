@@ -48,6 +48,9 @@ namespace Opaax::Editor
         bool InputText(const char* InLabel, char* InBuffer, Uint32 InSize, bool bInSubmitOnEnter) override;
         bool InputTextMultiline(const char* InLabel, char* InBuffer, Uint32 InSize, Uint32 InLineCount) override;
 
+        bool CurveField(const char* InLabel, FloatCurve& InOutCurve) override;
+        bool GradientField(const char* InLabel, ColorGradient& InOutGradient) override;
+
         bool BeginCombo(const char* InLabel, const char* InPreview) override;
         bool Selectable(const char* InLabel, bool bInSelected) override;
         void SetDefaultFocus() override;

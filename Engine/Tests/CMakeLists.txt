@@ -284,6 +284,7 @@ set(OPAAX_TEST_SOURCES
     # Editor logic that needs no ImGui (header-only editor types)
     Editor/AnimationClipEditingTests.cpp
     Editor/AssetDocumentTests.cpp
+    Editor/CurveEditingTests.cpp
     Editor/AssetFileClassTests.cpp
     Editor/AssetTypeRegistryTests.cpp
     Editor/TagPickerTests.cpp

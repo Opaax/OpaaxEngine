@@ -23,6 +23,7 @@
 #include "Editor/Assets/Editors/InputMappingContextEditor.h"
 #include "Editor/Assets/Editors/SpriteSheetEditor.h"
 #include "Editor/Assets/Editors/MaterialEditor.h"
+#include "Editor/Assets/Editors/ParticleSystemEditor.h"
 #include "Editor/Assets/Editors/TextureEditor.h"
 
 #include "Editor/Operation/EditorGizmo.hpp"
@@ -611,7 +612,8 @@ namespace Opaax::Editor
         lTypes.Register<ParticleSystem>()
             .SetLabel(OpaaxString("Particle System"))
             .SetCategory(OpaaxString("Rendering"))
-            .SetGlyph(OpaaxString("[PS]"));
+            .SetGlyph(OpaaxString("[PS]"))
+            .SetEditor<ParticleSystemEditor>();
 
         // A transition's feel, shared by the buttons that name it (UITransitionModifier's Preset).
         lTypes.Register<UITransition>()

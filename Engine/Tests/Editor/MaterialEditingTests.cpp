@@ -4,6 +4,7 @@
 
 #include "../TestFolderPaths.h"
 #include "../TestTempDir.h"
+#include "Editor/Assets/AssetLiveEdit.h"
 #include "Editor/Assets/Editors/MaterialEditing.h"
 #include "Object/ObjectClassRegistry.h"
 #include "Resources/Asset/AssetFile.h"
@@ -128,8 +129,8 @@ TEST_SUITE("MaterialEditing")
             Material2D lEdited;
             lEdited.Param0 = 0.5f;
 
-            MaterialEditing::MaterialLiveEdit lLive;
-            lLive.Bind(lResources, lFile);
+            AssetLiveEdit lLive;
+            lLive.Bind(lResources, lFile, lClasses);
             REQUIRE(lLive.GetLoaded() == lDrawn.Get());
             CHECK_FALSE(lLive.Push(lEdited));   // the same values: nothing to copy
 
@@ -147,7 +148,7 @@ TEST_SUITE("MaterialEditing")
             CHECK(lDrawn.Get()->Shader.IsEmpty());
 
             // Saved, then closed: the values stay.
-            lLive.Bind(lResources, lFile);
+            lLive.Bind(lResources, lFile, lClasses);
             CHECK(lLive.Push(lEdited));
             REQUIRE(AssetFile::Save(lFile, lEdited));
             lLive.Release(false);

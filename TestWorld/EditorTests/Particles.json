@@ -1,0 +1,416 @@
+[
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 5
+        }
+    },
+    {
+        "id": "pace",
+        "command": "time.pace",
+        "params": {
+            "pacing": "60"
+        }
+    },
+    {
+        "id": "new",
+        "command": "asset.new",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "class": "ParticleSystem"
+        },
+        "expect": {
+            "class": "ParticleSystem",
+            "properties": {
+                "Emitters": [
+                    {
+                        "Class": "ParticleEmitter"
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 60
+        }
+    },
+    {
+        "id": "a-new-one-plays",
+        "command": "asset.preview",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset"
+        },
+        "expect": {
+            "particles": {
+                "$atLeast": 10
+            },
+            "paused": false
+        }
+    },
+    {
+        "id": "edit",
+        "command": "asset.set",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "properties": {
+                "Emitters": [
+                    {
+                        "Class": "ParticleEmitter",
+                        "Properties": {
+                            "Label": "Sparks",
+                            "EmitterModules": [
+                                {
+                                    "Class": "SpawnRateModule",
+                                    "Properties": {
+                                        "Rate": {
+                                            "Min": 100,
+                                            "Max": 100
+                                        }
+                                    }
+                                }
+                            ],
+                            "SpawnModules": [
+                                {
+                                    "Class": "InitializeParticleModule",
+                                    "Properties": {
+                                        "Lifetime": {
+                                            "Min": 0.2,
+                                            "Max": 0.2
+                                        },
+                                        "Size": {
+                                            "Min": 60,
+                                            "Max": 60
+                                        }
+                                    }
+                                }
+                            ],
+                            "UpdateModules": []
+                        }
+                    }
+                ]
+            }
+        },
+        "expect": {
+            "unsaved": true,
+            "canUndo": true
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 90
+        }
+    },
+    {
+        "id": "the-edit-plays",
+        "command": "asset.preview",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "width": 20,
+            "height": 20
+        },
+        "expect": {
+            "particles": {
+                "$atLeast": 17,
+                "$atMost": 23
+            },
+            "sample": {
+                "colors": 1,
+                "mean": [
+                    255,
+                    255,
+                    255,
+                    255
+                ]
+            }
+        }
+    },
+    {
+        "id": "add-a-module",
+        "command": "asset.set",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "properties": {
+                "Emitters": [
+                    {
+                        "Class": "ParticleEmitter",
+                        "Properties": {
+                            "Label": "Sparks",
+                            "EmitterModules": [
+                                {
+                                    "Class": "SpawnRateModule",
+                                    "Properties": {
+                                        "Rate": {
+                                            "Min": 100,
+                                            "Max": 100
+                                        }
+                                    }
+                                }
+                            ],
+                            "SpawnModules": [
+                                {
+                                    "Class": "InitializeParticleModule",
+                                    "Properties": {
+                                        "Lifetime": {
+                                            "Min": 0.2,
+                                            "Max": 0.2
+                                        },
+                                        "Size": {
+                                            "Min": 60,
+                                            "Max": 60
+                                        }
+                                    }
+                                }
+                            ],
+                            "UpdateModules": [
+                                {
+                                    "Class": "ColorOverLifeModule",
+                                    "Properties": {
+                                        "Gradient": {
+                                            "Keys": [
+                                                {
+                                                    "Time": 0,
+                                                    "Value": {
+                                                        "x": 1,
+                                                        "y": 0,
+                                                        "z": 0,
+                                                        "w": 1
+                                                    },
+                                                    "Ease": "Linear"
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 60
+        }
+    },
+    {
+        "id": "the-module-colours-it",
+        "command": "asset.preview",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "width": 20,
+            "height": 20,
+            "png": "EditorParticles.png"
+        },
+        "expect": {
+            "sample": {
+                "mean": [
+                    255,
+                    0,
+                    0,
+                    255
+                ]
+            }
+        }
+    },
+    {
+        "id": "undo",
+        "command": "asset.undo",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 60
+        }
+    },
+    {
+        "id": "undone",
+        "command": "asset.preview",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "width": 20,
+            "height": 20
+        },
+        "expect": {
+            "sample": {
+                "mean": [
+                    255,
+                    255,
+                    255,
+                    255
+                ]
+            }
+        }
+    },
+    {
+        "id": "unknown-module",
+        "command": "asset.set",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "properties": {
+                "Emitters": [
+                    {
+                        "Class": "ParticleEmitter",
+                        "Properties": {
+                            "UpdateModules": [
+                                {
+                                    "Class": "SpawnRateModule"
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        },
+        "expectFailure": true
+    },
+    {
+        "id": "save",
+        "command": "asset.save",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset"
+        },
+        "expect": {
+            "unsaved": false
+        }
+    },
+    {
+        "id": "silence",
+        "command": "asset.set",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "properties": {
+                "Emitters": [
+                    {
+                        "Class": "ParticleEmitter",
+                        "Properties": {
+                            "Label": "Sparks",
+                            "EmitterModules": [
+                                {
+                                    "Class": "SpawnRateModule",
+                                    "Properties": {
+                                        "Rate": {
+                                            "Min": 0,
+                                            "Max": 0
+                                        }
+                                    }
+                                }
+                            ],
+                            "SpawnModules": [
+                                {
+                                    "Class": "InitializeParticleModule",
+                                    "Properties": {
+                                        "Lifetime": {
+                                            "Min": 0.2,
+                                            "Max": 0.2
+                                        },
+                                        "Size": {
+                                            "Min": 60,
+                                            "Max": 60
+                                        }
+                                    }
+                                }
+                            ],
+                            "UpdateModules": []
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 60
+        }
+    },
+    {
+        "id": "silenced",
+        "command": "asset.preview",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset"
+        },
+        "expect": {
+            "particles": 0
+        }
+    },
+    {
+        "id": "discard",
+        "command": "asset.close",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset",
+            "discard": true
+        }
+    },
+    {
+        "id": "reopen",
+        "command": "asset.open",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset"
+        },
+        "expect": {
+            "unsaved": false
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 90
+        }
+    },
+    {
+        "id": "the-file-s-values-are-back",
+        "command": "asset.preview",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset"
+        },
+        "expect": {
+            "particles": {
+                "$atLeast": 17,
+                "$atMost": 23
+            }
+        }
+    },
+    {
+        "id": "close",
+        "command": "asset.close",
+        "params": {
+            "path": "Scratch/Effect.opaaxasset"
+        }
+    },
+    {
+        "id": "level",
+        "command": "level.open",
+        "params": {
+            "path": "Levels/Particles.opaaxlevel"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 60
+        }
+    },
+    {
+        "id": "plays-in-the-viewport",
+        "command": "particles.info",
+        "params": {
+            "system": "Particles/Settle.opaaxasset"
+        },
+        "expect": {
+            "systems": [
+                {
+                    "entity": "Settle",
+                    "count": 200
+                }
+            ]
+        }
+    }
+]

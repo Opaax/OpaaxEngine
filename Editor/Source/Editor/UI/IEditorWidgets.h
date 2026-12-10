@@ -4,6 +4,8 @@
 
 namespace Opaax
 {
+    struct ColorGradient;
+    struct FloatCurve;
     struct Guid;
     class World;
 }
@@ -132,6 +134,12 @@ namespace Opaax::Editor
          */
         virtual bool InputTextMultiline(const char* InLabel, char* InBuffer, Uint32 InSize,
                                         Uint32 InLineCount) = 0;
+
+        /** A curve drawn over 0 to 1: its keys are dragged, added and removed on it, the selected one's values below. */
+        virtual bool CurveField(const char* InLabel, FloatCurve& InOutCurve) = 0;
+
+        /** A strip of colours over 0 to 1, its keys edited the same way. */
+        virtual bool GradientField(const char* InLabel, ColorGradient& InOutGradient) = 0;
 
         // =============================================================================
         // Choice

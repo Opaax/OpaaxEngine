@@ -3,30 +3,24 @@
 #include <imgui.h>
 
 #include "Application/Services/IEngine.h"
-#include "Core/Maths/Maths.h"
 #include "Core/String/OpaaxPathString.h"
 #include "Editor/Assets/AssetDocument.hpp"
 #include "Editor/Assets/Editors/MaterialEditing.h"
 #include "Editor/Assets/PropertyAssetEditor.h"
 #include "Editor/EditorContext.h"
-#include "Editor/ImguiLibrary/ImguiWidgets.h"
 #include "Editor/Properties/ObjectPropertyDrawer.h"
 #include "Editor/Properties/PropertyDrawers.h"
-#include "Editor/UI/IEditorUIBackend.h"
 #include "Editor/UI/IEditorWidgets.h"
 #include "Engine/FrameClock.h"
+#include "Engine/Registries/EngineRegistries.h"
 #include "Renderer/CameraView.h"
 #include "Renderer/Components/EnvironmentComponent.h"
 #include "Renderer/Components/SpriteComponent.h"
 #include "Renderer/Materials/Material2D.h"
 #include "Renderer/RendererInfo.h"
-#include "Renderer/RenderResources.h"
-#include "Renderer/RenderTarget.hpp"        // OffscreenRenderTarget
 #include "Renderer/Textures/Texture2D.h"
-#include "RHI/Framebuffer.h"
 #include "World/Components/TransformComponent.h"
 #include "World/World.h"
-#include "World/WorldManager.h"
 
 namespace Opaax::Editor
 {
@@ -42,24 +36,19 @@ namespace Opaax::Editor
 
     MaterialEditor::MaterialEditor(EditorContext& InContext)
         : m_Context(InContext)
+        , m_Preview(InContext, OPAAX_ID("Material Preview"), PREVIEW_HEIGHT, [this](World& InWorld)
+          {
+              m_PreviewSquare = InWorld.CreateEntity("Square");
+              m_PreviewSquare.AddOrReplace<TransformComponent>();
+              m_PreviewSquare.Add<SpriteComponent>().Size = Vector2F{ k_SquareSize, k_SquareSize };
+              m_PreviewEnvironment = Entity();
+          })
     {
-        m_Context.Worlds.OnWorldDestroyed.AddMember(this, &MaterialEditor::HandleWorldDestroyed);
     }
 
     MaterialEditor::~MaterialEditor()
     {
         m_LiveEdit.Release(m_bUnsaved);
-
-        m_Context.Worlds.OnWorldDestroyed.RemoveAll(this);
-        if (m_PreviewWorld != nullptr)
-        {
-            World* const lWorld = m_PreviewWorld;
-            m_PreviewWorld = nullptr;
-            m_Context.Worlds.DestroyWorld(lWorld);
-        }
-
-        m_RenderTarget.reset();
-        m_Framebuffer.reset();
     }
 
     void MaterialEditor::DrawContents(AssetDocument& InDocument)
@@ -105,10 +94,9 @@ namespace Opaax::Editor
         DrawObjectProperties(m_Context.Widgets, *lMaterial, lPresentation);
 
         // What is drawn (the viewport, a game played here, the preview) shows the values as edited.
-        if (!m_bBound)
+        if (!m_LiveEdit.IsBound())
         {
-            m_LiveEdit.Bind(m_Context.Resources, InDocument.GetAbsPath());
-            m_bBound = true;
+            m_LiveEdit.Bind(m_Context.Resources, InDocument.GetAbsPath(), m_Context.Engine.GetRegistries().ObjectClasses());
         }
         m_LiveEdit.Push(*lMaterial);
         m_bUnsaved = InDocument.IsDirty();
@@ -156,27 +144,11 @@ namespace Opaax::Editor
     // =============================================================================
     void MaterialEditor::OnPreRender()
     {
-        // Known once the window has been drawn: the material's path and the room it has.
-        if (m_AssetPath.IsEmpty() || m_WantedWidth == 0 || !EnsurePreviewWorld())
+        // Known once the window has been drawn: the material's path.
+        World* const lWorld = m_AssetPath.IsEmpty() ? nullptr : m_Preview.Prepare();
+        if (lWorld == nullptr)
         {
             return;
-        }
-
-        const Uint32 lHeight = static_cast<Uint32>(PREVIEW_HEIGHT);
-        if (m_Framebuffer == nullptr)
-        {
-            m_Framebuffer = RenderResources::CreateFramebuffer(m_Context.Engine.GetRenderer(),
-                                                               FramebufferSpec{ m_WantedWidth, lHeight });
-            if (m_Framebuffer == nullptr) { return; }
-
-            m_RenderTarget  = MakeUnique<OffscreenRenderTarget>(m_Framebuffer.get());
-            m_PreviewWidth  = m_WantedWidth;
-            m_PreviewHeight = lHeight;
-        }
-        else if (m_WantedWidth != m_PreviewWidth)
-        {
-            m_PreviewWidth = m_WantedWidth;
-            m_Framebuffer->Resize(m_PreviewWidth, m_PreviewHeight);
         }
 
         // The square shows this material on the chosen texture.
@@ -189,13 +161,13 @@ namespace Opaax::Editor
         {
             if (m_bLit)
             {
-                m_PreviewEnvironment = m_PreviewWorld->CreateEntity("Environment");
+                m_PreviewEnvironment = lWorld->CreateEntity("Environment");
                 m_PreviewEnvironment.AddOrReplace<TransformComponent>();
                 m_PreviewEnvironment.Add<EnvironmentComponent>();
             }
             else
             {
-                m_PreviewWorld->DestroyEntity(m_PreviewEnvironment);
+                lWorld->DestroyEntity(m_PreviewEnvironment);
                 m_PreviewEnvironment = Entity();
             }
         }
@@ -203,53 +175,17 @@ namespace Opaax::Editor
         // The preview's own clock: u_Time.x moves while it runs, the app's time always does.
         if (m_bWorldTimeRuns)
         {
-            m_PreviewWorld->AddStep(m_Context.Engine.GetFrameClock().GetDelta());
+            lWorld->AddStep(m_Context.Engine.GetFrameClock().GetDelta());
         }
 
         CameraView lView;
         lView.OrthoSize = 0.5f * k_SquareSize / k_SquareFill;
-        m_Context.Engine.SubmitRenderView(*m_RenderTarget, lView, /*bInDrawOverlays*/ false, m_PreviewWorld);
-    }
-
-    bool MaterialEditor::EnsurePreviewWorld()
-    {
-        if (m_PreviewWorld != nullptr)
-        {
-            return true;
-        }
-
-        m_PreviewWorld = m_Context.Worlds.CreateWorld(OPAAX_ID("Material Preview"), EWorldMode::Edit);
-        if (m_PreviewWorld == nullptr)
-        {
-            return false;
-        }
-
-        m_PreviewSquare = m_PreviewWorld->CreateEntity("Square");
-        m_PreviewSquare.AddOrReplace<TransformComponent>();
-        SpriteComponent& lSprite = m_PreviewSquare.Add<SpriteComponent>();
-        lSprite.Size = Vector2F{ k_SquareSize, k_SquareSize };
-        return true;
-    }
-
-    void MaterialEditor::HandleWorldDestroyed(World* InWorld)
-    {
-        if (InWorld != nullptr && InWorld == m_PreviewWorld)
-        {
-            m_PreviewWorld       = nullptr;
-            m_PreviewSquare      = Entity();
-            m_PreviewEnvironment = Entity();
-        }
+        m_Preview.Submit(lView);
     }
 
     void MaterialEditor::DrawPreview()
     {
-        const float lWidth = Maths::Max(ImGui::GetContentRegionAvail().x, 1.f);
-        m_WantedWidth = static_cast<Uint32>(lWidth);
-
-        // Drawn at the framebuffer's size: it matches the room from the frame after a resize.
-        const EditorImage lImage = m_Framebuffer != nullptr ? m_Context.UIBackend.GetViewportImage(*m_Framebuffer)
-                                                            : EditorImage{};
-        ImguiWidgets::Image(lImage, ImVec2(static_cast<float>(Maths::Max(m_PreviewWidth, 1u)), PREVIEW_HEIGHT));
+        m_Preview.DrawImage();
 
         m_Context.Widgets.Checkbox("World time runs", m_bWorldTimeRuns);
         m_Context.Widgets.SameLine();
@@ -257,9 +193,9 @@ namespace Opaax::Editor
         m_Context.Widgets.SameLine();
         if (m_Context.Widgets.Button("Restart time", 0.f, "The preview's world time back to 0."))
         {
-            if (m_PreviewWorld != nullptr)
+            if (World* const lWorld = m_Preview.GetWorld())
             {
-                m_PreviewWorld->ResetSteps();
+                lWorld->ResetSteps();
             }
         }
 
