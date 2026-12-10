@@ -70,7 +70,7 @@ namespace Opaax
 
     const char* OwnedObject::GetTitle(const Object& InObject)
     {
-        return InObject.GetClass().GetName().CStr();
+        return InObject.GetEditorTitle();
     }
 
     void OwnedObject::Visit(Object& InObject, IPropertyVisitor& InVisitor)

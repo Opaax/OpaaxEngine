@@ -52,7 +52,7 @@ namespace Opaax
         /** A new InClass with its defaults; empty when it is abstract or not a InBase. */
         TStrongObjectPtr<Object> Make(const ObjectClass& InBase, const ObjectClass& InClass);
 
-        /** What an editor calls InObject: its class's name. */
+        /** InObject's GetEditorTitle. */
         const char* GetTitle(const Object& InObject);
 
         void Visit(Object& InObject, IPropertyVisitor& InVisitor);

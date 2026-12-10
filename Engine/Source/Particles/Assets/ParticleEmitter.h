@@ -95,5 +95,9 @@ namespace Opaax
                                            .SetTooltip("A particle's height for a width of 1."),
                          OPAAX_PROP(Layer),
                          OPAAX_PROP(OrderInLayer).SetTooltip("At the same order, particles are over sprites."))
+
+        //~Begin Object interface
+        const char* GetEditorTitle() const override { return Label.IsEmpty() ? Super::GetEditorTitle() : Label.CStr(); }
+        //~End Object interface
     };
 }

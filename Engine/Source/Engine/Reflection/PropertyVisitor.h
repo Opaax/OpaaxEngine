@@ -20,6 +20,8 @@ namespace Opaax
 {
     class IPropertyVisitor;
     class ObjectClass;
+    struct ColorGradient;
+    struct FloatCurve;
 
     // =============================================================================
     // IPropertyList — a list field (TDynArray) seen without its element type: its size, the edits a
@@ -147,6 +149,10 @@ namespace Opaax
             (void)InOutTags;
             VisitUnsupported(InName, "OpaaxTagContainer");
         }
+
+        /** A curve or a gradient. By default, a group holding the list of its keys. */
+        virtual void VisitCurve(const char* InName, FloatCurve& InOutCurve, const PropertyMeta& InMeta);
+        virtual void VisitGradient(const char* InName, ColorGradient& InOutGradient, const PropertyMeta& InMeta);
 
         /**
          * A nested reflected struct. Return false to skip its fields (e.g. a collapsed tree node);
@@ -304,7 +310,15 @@ namespace Opaax
     {
         using namespace PropertyVisitorDetail;
 
-        if constexpr (CReflected<TValue>)
+        if constexpr (TIsSame<TValue, FloatCurve>)
+        {
+            InVisitor.VisitCurve(InName, InValue, InMeta);
+        }
+        else if constexpr (TIsSame<TValue, ColorGradient>)
+        {
+            InVisitor.VisitGradient(InName, InValue, InMeta);
+        }
+        else if constexpr (CReflected<TValue>)
         {
             if (InVisitor.BeginGroup(InName, InMeta))
             {

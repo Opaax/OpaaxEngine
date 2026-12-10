@@ -2,7 +2,8 @@
 
 #include "Core/Maths/MathTypes.h"   // Vector2F
 #include "Core/String/OpaaxString.hpp"
-#include "Editor/Assets/Editors/MaterialEditing.h"
+#include "Editor/Assets/AssetLiveEdit.h"
+#include "Editor/Assets/AssetPreview.h"
 #include "Editor/Assets/IAssetEditor.h"
 #include "Renderer/Materials/SpriteShader.h"
 #include "Resources/Asset/AssetHandle.h"
@@ -10,10 +11,7 @@
 
 namespace Opaax
 {
-    class IFramebuffer;
     class Material2D;
-    class OffscreenRenderTarget;
-    class World;
 }
 
 namespace Opaax::Editor
@@ -24,7 +22,7 @@ namespace Opaax::Editor
     // MaterialEditor — a Material2D's window: a preview of the material on a square, then its
     //   properties, the shader's values shown under the names its `// @param` lines give them (the
     //   others hidden), the shader's refused lines, and the defaults a newly picked shader asks for
-    //   (MaterialEditing). The edited values reach what is drawn as they change (MaterialLiveEdit).
+    //   (MaterialEditing). The edited values reach what is drawn as they change (AssetLiveEdit).
     //   The preview is a world of its own (Edit mode), drawn into a framebuffer before the frame.
     // =============================================================================
     class MaterialEditor final : public IAssetEditor
@@ -38,7 +36,7 @@ namespace Opaax::Editor
         //~Begin IAssetEditor interface
         void DrawContents(AssetDocument& InDocument) override;
         void OnPreRender() override;
-        IFramebuffer* GetPreview() const override { return m_Framebuffer.get(); }
+        IFramebuffer* GetPreview() const override { return m_Preview.GetFramebuffer(); }
         nlohmann::json DescribeView() const override;
         Vector2F GetDefaultSize() const override { return { 480.f, 600.f }; }
         //~End IAssetEditor interface
@@ -48,7 +46,7 @@ namespace Opaax::Editor
         // =============================================================================
     public:
         /** The preview's height in pixels; it takes the window's width. */
-        static constexpr float PREVIEW_HEIGHT = 200.f;
+        static constexpr Uint32 PREVIEW_HEIGHT = 200;
 
         /** The texture the preview square shows, until another is dropped on it. */
         static constexpr const char* DEFAULT_PREVIEW_TEXTURE = "/Engine/Textures/T_Square_256_White.png";
@@ -63,15 +61,9 @@ namespace Opaax::Editor
         /** The preview image and its settings (texture, world time, lit). */
         void DrawPreview();
 
-        /** Makes the preview world (a square with this material, and an Environment when lit). */
-        bool EnsurePreviewWorld();
-
-        /** The preview world is going (the editor is closing, or it was destroyed elsewhere). */
-        void HandleWorldDestroyed(World* InWorld);
-
         EditorContext&                    m_Context;
-        MaterialEditing::MaterialLiveEdit m_LiveEdit;           // the edited values reach what is drawn
-        bool                              m_bBound   = false;
+        AssetPreview                      m_Preview;
+        AssetLiveEdit                     m_LiveEdit;           // the edited values reach what is drawn
         bool                              m_bUnsaved = false;   // as of the last frame drawn
 
         TAssetHandle<SpriteShader>        m_Shader;
@@ -83,14 +75,8 @@ namespace Opaax::Editor
         TDynArray<TPair<OpaaxString, OpaaxString>> m_Shown;
 
         OpaaxString                       m_AssetPath;        // the material, as a sprite names it
-        World*                            m_PreviewWorld = nullptr;
         Entity                            m_PreviewSquare;
         Entity                            m_PreviewEnvironment;
-        TUniquePtr<IFramebuffer>          m_Framebuffer;
-        TUniquePtr<OffscreenRenderTarget> m_RenderTarget;
-        Uint32                            m_PreviewWidth  = 0;   // the framebuffer's size
-        Uint32                            m_PreviewHeight = 0;
-        Uint32                            m_WantedWidth   = 0;   // measured while drawing, applied before the next frame
         OpaaxString                       m_PreviewTexture{ DEFAULT_PREVIEW_TEXTURE };
         bool                              m_bWorldTimeRuns = true;
         bool                              m_bLit           = false;

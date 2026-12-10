@@ -75,6 +75,16 @@ namespace Opaax::Editor
         TPropertyDrawer<OpaaxTagContainer>::Draw(m_Widgets, InName, InOutTags, InMeta);
     }
 
+    void WidgetPropertyVisitor::VisitCurve(const char* InName, FloatCurve& InOutCurve, const PropertyMeta&)
+    {
+        m_Widgets.CurveField(InName, InOutCurve);
+    }
+
+    void WidgetPropertyVisitor::VisitGradient(const char* InName, ColorGradient& InOutGradient, const PropertyMeta&)
+    {
+        m_Widgets.GradientField(InName, InOutGradient);
+    }
+
     bool WidgetPropertyVisitor::BeginGroup(const char* InName, const PropertyMeta& InMeta)
     {
         if (!m_Widgets.BeginTreeNode(InName))

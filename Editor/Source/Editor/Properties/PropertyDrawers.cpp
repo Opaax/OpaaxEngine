@@ -461,7 +461,11 @@ namespace Opaax::Editor
 
                 const PropertyListLabel lIndexLabel(lIndex);
                 const char* const       lTitle = InList.GetElementTitle(lIndex);
-                InList.VisitElement(lIndex, lTitle != nullptr ? lTitle : lIndexLabel.Text, lVisitor, lElementMeta);
+
+                // After ###, what identifies it: a title typed below would otherwise close its own node.
+                const OpaaxString lLabel = lTitle != nullptr ? OpaaxString::Format("{}###Element", lTitle)
+                                                             : OpaaxString(lIndexLabel.Text);
+                InList.VisitElement(lIndex, lLabel.CStr(), lVisitor, lElementMeta);
                 InWidgets.PopId();
             }
 
