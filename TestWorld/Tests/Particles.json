@@ -20,8 +20,11 @@
         }
     },
     {
-        "id": "settled-60",
+        "id": "settled-60-settle",
         "command": "particles.info",
+        "params": {
+            "system": "Particles/Settle.opaaxasset"
+        },
         "expect": {
             "systems": [
                 {
@@ -38,7 +41,18 @@
                             "$atMost": -57.034
                         }
                     }
-                },
+                }
+            ]
+        }
+    },
+    {
+        "id": "settled-60-torch",
+        "command": "particles.info",
+        "params": {
+            "system": "Particles/Torch.opaaxasset"
+        },
+        "expect": {
+            "systems": [
                 {
                     "entity": "Torch",
                     "system": "Particles/Torch.opaaxasset",
@@ -71,8 +85,11 @@
         }
     },
     {
-        "id": "settled-144",
+        "id": "settled-144-settle",
         "command": "particles.info",
+        "params": {
+            "system": "Particles/Settle.opaaxasset"
+        },
         "expect": {
             "systems": [
                 {
@@ -89,7 +106,18 @@
                             "$atMost": -57.034
                         }
                     }
-                },
+                }
+            ]
+        }
+    },
+    {
+        "id": "settled-144-torch",
+        "command": "particles.info",
+        "params": {
+            "system": "Particles/Torch.opaaxasset"
+        },
+        "expect": {
+            "systems": [
                 {
                     "entity": "Torch",
                     "system": "Particles/Torch.opaaxasset",
@@ -122,8 +150,11 @@
         }
     },
     {
-        "id": "settled-240",
+        "id": "settled-240-settle",
         "command": "particles.info",
+        "params": {
+            "system": "Particles/Settle.opaaxasset"
+        },
         "expect": {
             "systems": [
                 {
@@ -140,7 +171,18 @@
                             "$atMost": -57.034
                         }
                     }
-                },
+                }
+            ]
+        }
+    },
+    {
+        "id": "settled-240-torch",
+        "command": "particles.info",
+        "params": {
+            "system": "Particles/Torch.opaaxasset"
+        },
+        "expect": {
+            "systems": [
                 {
                     "entity": "Torch",
                     "system": "Particles/Torch.opaaxasset",
@@ -173,8 +215,11 @@
         }
     },
     {
-        "id": "settled-jitter",
+        "id": "settled-jitter-settle",
         "command": "particles.info",
+        "params": {
+            "system": "Particles/Settle.opaaxasset"
+        },
         "expect": {
             "systems": [
                 {
@@ -191,7 +236,18 @@
                             "$atMost": -57.034
                         }
                     }
-                },
+                }
+            ]
+        }
+    },
+    {
+        "id": "settled-jitter-torch",
+        "command": "particles.info",
+        "params": {
+            "system": "Particles/Torch.opaaxasset"
+        },
+        "expect": {
+            "systems": [
                 {
                     "entity": "Torch",
                     "system": "Particles/Torch.opaaxasset",
@@ -243,16 +299,13 @@
         }
     },
     {
-        "id": "burst",
+        "id": "burst-dust",
         "command": "particles.info",
+        "params": {
+            "system": "Particles/Dust.opaaxasset"
+        },
         "expect": {
             "systems": [
-                {
-                    "entity": "Settle"
-                },
-                {
-                    "entity": "Torch"
-                },
                 {
                     "system": "Particles/Dust.opaaxasset",
                     "count": 80
@@ -268,16 +321,13 @@
         }
     },
     {
-        "id": "paused",
+        "id": "paused-dust",
         "command": "particles.info",
+        "params": {
+            "system": "Particles/Dust.opaaxasset"
+        },
         "expect": {
             "systems": [
-                {
-                    "entity": "Settle"
-                },
-                {
-                    "entity": "Torch"
-                },
                 {
                     "system": "Particles/Dust.opaaxasset",
                     "count": 80
@@ -345,15 +395,10 @@
         "id": "dust-over",
         "command": "particles.info",
         "expect": {
-            "systems": [
-                {
-                    "entity": "Settle",
-                    "count": 200
-                },
-                {
-                    "entity": "Torch"
-                }
-            ]
+            "systems": []
+        },
+        "params": {
+            "system": "Particles/Dust.opaaxasset"
         }
     }
 ]

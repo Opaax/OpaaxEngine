@@ -1730,8 +1730,9 @@ namespace Opaax::EngineAutomation
             InCommands.Add(CommandSpec("particles.info",
                 "The active world's particles: how many are alive ({count}), the main thread's milliseconds for the last "
                 "step ({mainMs}), and each effect ({systems}): its {id}, {system}, {count}, the {entity} it is on, and the "
-                "{mean} position of its particles at the last step."),
-                [&InEngine](const nlohmann::json&)
+                "{mean} position of its particles at the last step. {system}: lists the effects of that asset only.")
+                    .Param("system", ECommandParamType::String, "a particle system asset").Optional(),
+                [&InEngine](const nlohmann::json& InParams)
                 {
                     OpaaxString              lError;
                     ParticleSubsystem* const lParticles = Particles(InEngine, lError);
@@ -1740,11 +1741,13 @@ namespace Opaax::EngineAutomation
                         return AutomationResult::Fail(lError);
                     }
 
+                    const OpaaxString lOnly = InParams.value("system", OpaaxString());
                     const Uint32   lCount   = lParticles->GetCount();
                     nlohmann::json lSystems = nlohmann::json::array();
                     for (const TUniquePtr<ParticlePlaying>& lPlaying : lParticles->GetPlaying())
                     {
-                        lSystems.push_back(EffectToJson(lParticles->GetWorld(), *lPlaying));
+                        nlohmann::json lEffect = EffectToJson(lParticles->GetWorld(), *lPlaying);
+                        if (lOnly.IsEmpty() || lEffect["system"] == nlohmann::json(lOnly)) { lSystems.push_back(Move(lEffect)); }
                     }
                     return AutomationResult::Ok(nlohmann::json{ { "count",   lCount },
                                                                 { "mainMs",  lParticles->GetMainThreadMs() },
