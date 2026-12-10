@@ -27,11 +27,6 @@ namespace Opaax
                 return JobHandle{};
             }
 
-            void ParallelFor(Uint32 InCount, const TFunction<void(Uint32)>& InBody, Uint32 /*InGrainSize*/) override
-            {
-                for (Uint32 i = 0; i < InCount; ++i) { if (InBody) { InBody(i); } }
-            }
-
             void   Wait(const JobHandle&) override {}
             void   DrainCompletions()     override {}
             Uint32 GetWorkerCount() const noexcept override { return 0; }
@@ -51,6 +46,50 @@ namespace Opaax
     {
         static NullJobSystem s_Null;
         return s_Null;
+    }
+
+    // =========================================================================
+    // Parallel loops — built on Submit, so every job system has them.
+    // =========================================================================
+    ParallelTask IJobSystem::StartParallelFor(const Uint32 InCount, TFunction<void(Uint32)> InBody, const Uint32 InGrainSize)
+    {
+        if (InCount == 0 || !InBody)
+        {
+            return ParallelTask{};
+        }
+
+        TSharedPtr<ParallelTask::State> lState = MakeShared<ParallelTask::State>();
+        lState->Body       = Move(InBody);
+        lState->Count      = InCount;
+        lState->GrainSize  = Maths::Max(InGrainSize, 1u);
+        lState->ChunkCount = (InCount - 1) / lState->GrainSize + 1;
+
+        // One job per worker that can have a chunk; each takes chunks until none is left.
+        const Uint32 lHelpers = Maths::Min(lState->ChunkCount, GetWorkerCount());
+        for (Uint32 lHelper = 0; lHelper < lHelpers; ++lHelper)
+        {
+            Submit([lState] { lState->RunChunks(); });
+        }
+
+        return ParallelTask{ Move(lState) };
+    }
+
+    void IJobSystem::ParallelFor(const Uint32 InCount, const TFunction<void(Uint32)>& InBody, const Uint32 InGrainSize)
+    {
+        if (!InBody)
+        {
+            return;
+        }
+
+        // A single chunk is not worth waking a worker.
+        if (InCount <= InGrainSize)
+        {
+            for (Uint32 lIndex = 0; lIndex < InCount; ++lIndex) { InBody(lIndex); }
+            return;
+        }
+
+        // InBody by reference: no chunk runs after Finish.
+        StartParallelFor(InCount, [&InBody](const Uint32 InIndex) { InBody(InIndex); }, InGrainSize).Finish();
     }
 
     // =========================================================================
@@ -130,49 +169,6 @@ namespace Opaax
         m_QueueCV.notify_one();
 
         return JobHandle{ Move(lState) };
-    }
-
-    void JobSystem::ParallelFor(Uint32 InCount, const TFunction<void(Uint32)>& InBody, Uint32 InGrainSize)
-    {
-        if (InCount == 0)
-        {
-            return;
-        }
-
-        if (InGrainSize == 0)
-        {
-            InGrainSize = 1;
-        }
-
-        TDynArray<JobHandle> lHandles;
-        lHandles.reserve(InCount / InGrainSize + 1);
-
-        // InBody is captured by reference: every chunk finishes before we return.
-        Uint32 lStart = 0;
-        while (lStart < InCount)
-        {
-            const Uint32 lEnd    = (lStart + InGrainSize < InCount) ? (lStart + InGrainSize) : InCount;
-            const bool   lIsLast = (lEnd == InCount);
-
-            if (lIsLast)
-            {
-                // Run the final chunk on the calling thread instead of idling.
-                for (Uint32 k = lStart; k < lEnd; ++k) { InBody(k); }
-            }
-            else
-            {
-                lHandles.emplace_back(Submit([&InBody, lStart, lEnd]
-                {
-                    for (Uint32 k = lStart; k < lEnd; ++k) { InBody(k); }
-                }));
-            }
-            lStart = lEnd;
-        }
-
-        for (const JobHandle& lHandle : lHandles)
-        {
-            Wait(lHandle);
-        }
     }
 
     void JobSystem::Wait(const JobHandle& InHandle)

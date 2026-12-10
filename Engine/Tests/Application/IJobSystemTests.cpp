@@ -62,6 +62,84 @@ TEST_CASE("JobSystem: ParallelFor covers every index in [0, count)")
     CHECK(lSum == static_cast<int>(lCount));
 }
 
+TEST_CASE("JobSystem: ParallelFor runs each index once, whatever the chunks")
+{
+    JobSystem lJobs;
+
+    for (const Uint32 lGrain : { 0u, 1u, 7u, 64u, 5000u })
+    {
+        TDynArray<TAtomic<Uint32>> lHits(1000);
+        lJobs.ParallelFor(1000, [&lHits](const Uint32 InIndex) { lHits[InIndex].fetch_add(1); }, lGrain);
+
+        Uint32 lWrong = 0;
+        for (const TAtomic<Uint32>& lHit : lHits) { lWrong += lHit.load() != 1 ? 1u : 0u; }
+        CHECK(lWrong == 0);
+    }
+
+    bool bRan = false;
+    lJobs.ParallelFor(0, [&bRan](Uint32) { bRan = true; });
+    CHECK_FALSE(bRan);
+}
+
+TEST_CASE("JobSystem: a ParallelFor inside another one finishes")
+{
+    JobSystem lJobs;
+
+    TAtomic<Uint32> lTotal{0};
+    lJobs.ParallelFor(64, [&lJobs, &lTotal](Uint32)
+    {
+        lJobs.ParallelFor(100, [&lTotal](Uint32) { lTotal.fetch_add(1); }, 10);
+    });
+    CHECK(lTotal.load() == 6400);
+}
+
+TEST_CASE("JobSystem: ParallelFor finishes while every worker is busy")
+{
+    JobSystem lJobs;
+
+    // Every worker is held until the loop is over: the calling thread has to run it all.
+    TAtomic<bool>   bRelease{false};
+    TAtomic<Uint32> lHeld{0};
+    for (Uint32 lWorker = 0; lWorker < lJobs.GetWorkerCount(); ++lWorker)
+    {
+        lJobs.Submit([&bRelease, &lHeld]
+        {
+            lHeld.fetch_add(1);
+            while (!bRelease.load()) { ThisThread::YieldNow(); }
+        });
+    }
+    while (lHeld.load() < lJobs.GetWorkerCount()) { ThisThread::YieldNow(); }
+
+    Uint32 lRan = 0;
+    lJobs.ParallelFor(100, [&lRan](Uint32) { ++lRan; }, 10);
+    CHECK(lRan == 100);
+
+    bRelease.store(true);
+}
+
+TEST_CASE("JobSystem: StartParallelFor is done once Finish returns")
+{
+    JobSystem lJobs;
+
+    TAtomic<Uint32> lRan{0};
+    ParallelTask lTask = lJobs.StartParallelFor(500, [&lRan](Uint32) { lRan.fetch_add(1); }, 16);
+    CHECK(lTask.IsPending());
+
+    lTask.Finish();
+    CHECK(lRan.load() == 500);
+    CHECK_FALSE(lTask.IsPending());
+
+    lTask.Finish();   // nothing left to do
+    CHECK(lRan.load() == 500);
+
+    // Without workers, Finish runs it.
+    Uint32 lInline = 0;
+    ParallelTask lAlone = IJobSystem::Null().StartParallelFor(20, [&lInline](Uint32) { ++lInline; });
+    CHECK(lInline == 0);
+    lAlone.Finish();
+    CHECK(lInline == 20);
+}
+
 TEST_CASE("IJobSystem: the null system runs jobs inline and is never null")
 {
     AppServiceLocator lLocator;
