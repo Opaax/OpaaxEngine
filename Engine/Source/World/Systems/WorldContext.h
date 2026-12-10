@@ -14,6 +14,7 @@ namespace Opaax
     class UISubsystem;
     class ComponentRegistry;
     class ICommandRegistry;
+    class IJobSystem;
     struct EngineConfigData;
 
     // =============================================================================
@@ -76,5 +77,8 @@ namespace Opaax
          * command is gone with the subsystem, so with the world. Null in a bare test world.
          */
         ICommandRegistry* Commands = nullptr;
+
+        /** The worker threads. Null in a bare test world. */
+        IJobSystem* Jobs = nullptr;
     };
 }

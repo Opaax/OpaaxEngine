@@ -1,0 +1,138 @@
+{
+    "Class": "ParticleSystem",
+    "Properties": {
+        "Emitters": [
+            {
+                "Class": "ParticleEmitter",
+                "Properties": {
+                    "Duration": 0.1,
+                    "EmitterModules": [
+                        {
+                            "Class": "SpawnBurstModule",
+                            "Properties": {
+                                "Amount": {
+                                    "Max": 40,
+                                    "Min": 40,
+                                    "Parameter": "Impact"
+                                }
+                            }
+                        }
+                    ],
+                    "Label": "Dust",
+                    "Layer": "Default",
+                    "MaxParticles": 500,
+                    "OrderInLayer": 2,
+                    "SpawnModules": [
+                        {
+                            "Class": "InitializeParticleModule",
+                            "Properties": {
+                                "ColorA": {
+                                    "w": 0.7,
+                                    "x": 1,
+                                    "y": 1,
+                                    "z": 1
+                                },
+                                "ColorB": {
+                                    "w": 0.5,
+                                    "x": 0.85,
+                                    "y": 0.85,
+                                    "z": 0.8
+                                },
+                                "Lifetime": {
+                                    "Max": 0.9,
+                                    "Min": 0.5,
+                                    "Parameter": ""
+                                },
+                                "Rotation": {
+                                    "Max": 360,
+                                    "Min": 0,
+                                    "Parameter": ""
+                                },
+                                "Size": {
+                                    "Max": 24,
+                                    "Min": 10,
+                                    "Parameter": ""
+                                },
+                                "Spin": {
+                                    "Max": 90,
+                                    "Min": -90,
+                                    "Parameter": ""
+                                }
+                            }
+                        },
+                        {
+                            "Class": "SpawnShapeModule",
+                            "Properties": {
+                                "Shape": "Box",
+                                "Size": {
+                                    "x": 60,
+                                    "y": 4
+                                }
+                            }
+                        },
+                        {
+                            "Class": "AddVelocityModule",
+                            "Properties": {
+                                "Direction": 90,
+                                "Speed": {
+                                    "Max": 220,
+                                    "Min": 40,
+                                    "Parameter": ""
+                                },
+                                "Spread": 170
+                            }
+                        }
+                    ],
+                    "UpdateModules": [
+                        {
+                            "Class": "GravityModule",
+                            "Properties": {
+                                "Acceleration": {
+                                    "x": 0,
+                                    "y": -120
+                                }
+                            }
+                        },
+                        {
+                            "Class": "DragModule",
+                            "Properties": {
+                                "Strength": 4
+                            }
+                        },
+                        {
+                            "Class": "SizeOverLifeModule",
+                            "Properties": {
+                                "Curve": {
+                                    "Keys": [
+                                        {
+                                            "Ease": "QuadOut",
+                                            "Time": 0,
+                                            "Value": 0.4
+                                        },
+                                        {
+                                            "Ease": "Linear",
+                                            "Time": 1,
+                                            "Value": 1.4
+                                        }
+                                    ]
+                                }
+                            }
+                        },
+                        {
+                            "Class": "ColorOverLifeModule",
+                            "Properties": {}
+                        }
+                    ],
+                    "bLoop": false
+                }
+            }
+        ],
+        "Parameters": [
+            {
+                "Default": 1.0,
+                "Name": "Impact"
+            }
+        ]
+    },
+    "Version": 1
+}

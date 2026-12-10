@@ -4,9 +4,15 @@
 #include "Particles/Modules/EmitterModules.h"
 #include "Particles/Modules/SpawnModules.h"
 #include "Particles/Modules/UpdateModules.h"
+#include "Particles/ParticleSubsystem.h"
+#include "Particles/ParticleSystemComponent.h"
 
 namespace Opaax
 {
+    // An effect on an entity, and the effects of a world (Edit worlds included).
+    OPAAX_REGISTER_NAMED_COMPONENT(ParticleSystemComponent, "ParticleSystem");
+    OPAAX_REGISTER_OBJECT(ParticleSubsystem);
+
     OPAAX_REGISTER_OBJECT(ParticleSystem);
     OPAAX_REGISTER_OBJECT(ParticleEmitter);
 

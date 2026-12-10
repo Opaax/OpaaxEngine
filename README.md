@@ -65,6 +65,8 @@ X11/Wayland/GL development packages listed in `.github/workflows/build.yml`.
 - [Docs/UIModifiers.md](Docs/UIModifiers.md): animating and decorating UI widgets: transitions,
   tweens (on show, hide or a state), sounds, shadows, aspect ratio and size limits, and writing a
   modifier.
+- [Docs/Particles.md](Docs/Particles.md): particle effects: systems, emitters and modules, from the editor
+  and from code.
 - [Docs/Splash.md](Docs/Splash.md): the logos shown when a game starts: the list in the project, a
   screen's own animation, the engine's logo, skipping, `-novid`.
 - [Docs/Automation.md](Docs/Automation.md): driving a game or the editor from scripts.

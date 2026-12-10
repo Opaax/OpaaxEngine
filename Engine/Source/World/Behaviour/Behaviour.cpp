@@ -4,6 +4,7 @@
 #include "Application/Services/IEngine.h"
 #include "Application/Services/IUserSettings.h"
 #include "Audio/AudioSubsystem.h"
+#include "Particles/ParticleSubsystem.h"
 #include "Engine/EngineEvents.h"
 #include "Engine/Subsystems/EngineEventBus.h"
 #include "Input/InputManager.h"
@@ -415,6 +416,13 @@ namespace Opaax
         lParams.Volume = InVolume;
         lParams.Pitch  = InPitch;
         return lAudio->PlaySound(InPath, lParams);
+    }
+
+    Uint32 Behaviour::SpawnParticles(const TAssetRef<ParticleSystem>& InSystem, const Vector2F& InPosition,
+                                     const float InRotation) const
+    {
+        ParticleSubsystem* lParticles = GetSubsystem<ParticleSubsystem>();
+        return lParticles != nullptr ? lParticles->Spawn(InSystem, InPosition, InRotation) : 0u;
     }
 
     SoundHandle Behaviour::PlaySoundAt(const OpaaxString& InPath, const Vector2F& InPosition, const float InVolume) const

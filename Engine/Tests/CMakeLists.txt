@@ -127,6 +127,7 @@ set(OPAAX_TEST_SOURCES
 
     # Particles
     Particles/ParticleSimulationTests.cpp
+    Particles/ParticleSubsystemTests.cpp
     Online/FakeOnlineBackendTests.cpp
     Online/OnlineAutomationTests.cpp
     Online/OnlineBackendChoiceTests.cpp

@@ -1,0 +1,167 @@
+{
+    "entities": [
+        {
+            "components": {
+                "Sprite": {
+                    "Border": {
+                        "Bottom": 0.0,
+                        "Left": 0.0,
+                        "Right": 0.0,
+                        "Top": 0.0
+                    },
+                    "BorderScale": 1.0,
+                    "Color": {
+                        "w": 1.0,
+                        "x": 0.2,
+                        "y": 0.5,
+                        "z": 0.25
+                    },
+                    "DrawMode": "Simple",
+                    "Frame": -1,
+                    "Layer": "Default",
+                    "Material": "",
+                    "OrderInLayer": 2,
+                    "Sheet": "",
+                    "Size": {
+                        "x": 60.0,
+                        "y": 160.0
+                    },
+                    "Texture": "/Engine/Textures/T_Square_64_White.png",
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 50.0,
+                        "y": -60.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "4ea1782df20a3543179b44b91a685e73",
+            "name": "Front",
+            "ownerMap": "Particles"
+        },
+        {
+            "components": {
+                "Camera": {
+                    "BlendCurve": "EaseInOut",
+                    "BlendIn": 0.0,
+                    "OrthoSize": 360.0,
+                    "Priority": 0,
+                    "bRotateView": false
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "6943443740aedc82fabc3aa834f6001d",
+            "name": "Camera",
+            "ownerMap": "Particles"
+        },
+        {
+            "components": {
+                "ParticleSystem": {
+                    "Seed": 5,
+                    "System": "Particles/Settle.opaaxasset",
+                    "bPlayOnStart": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": -400.0,
+                        "y": -100.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "bd8ad2eea3e7491b05433efff733593a",
+            "name": "Settle",
+            "ownerMap": "Particles"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Border": {
+                        "Bottom": 0.0,
+                        "Left": 0.0,
+                        "Right": 0.0,
+                        "Top": 0.0
+                    },
+                    "BorderScale": 1.0,
+                    "Color": {
+                        "w": 1.0,
+                        "x": 0.1,
+                        "y": 0.2,
+                        "z": 0.5
+                    },
+                    "DrawMode": "Simple",
+                    "Frame": -1,
+                    "Layer": "Default",
+                    "Material": "",
+                    "OrderInLayer": 0,
+                    "Sheet": "",
+                    "Size": {
+                        "x": 120.0,
+                        "y": 160.0
+                    },
+                    "Texture": "/Engine/Textures/T_Square_64_White.png",
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": -40.0,
+                        "y": -60.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "e8f944cbbf867f7d8618872869cd87ad",
+            "name": "Behind",
+            "ownerMap": "Particles"
+        },
+        {
+            "components": {
+                "ParticleSystem": {
+                    "Seed": 3,
+                    "System": "Particles/Torch.opaaxasset",
+                    "bPlayOnStart": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": -120.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "f0520e4cbfc52d96f4322de2738a8d4c",
+            "name": "Torch",
+            "ownerMap": "Particles"
+        }
+    ],
+    "mapId": "Particles",
+    "version": 4
+}

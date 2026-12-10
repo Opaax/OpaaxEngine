@@ -1,0 +1,123 @@
+{
+    "Class": "ParticleSystem",
+    "Properties": {
+        "Emitters": [
+            {
+                "Class": "ParticleEmitter",
+                "Properties": {
+                    "Blend": "Glow",
+                    "EmitterModules": [
+                        {
+                            "Class": "SpawnRateModule",
+                            "Properties": {
+                                "Rate": {
+                                    "Max": 160,
+                                    "Min": 160,
+                                    "Parameter": ""
+                                }
+                            }
+                        }
+                    ],
+                    "Label": "Fire",
+                    "MaxParticles": 400,
+                    "OrderInLayer": 1,
+                    "SpawnModules": [
+                        {
+                            "Class": "InitializeParticleModule",
+                            "Properties": {
+                                "Lifetime": {
+                                    "Max": 1.1,
+                                    "Min": 0.5,
+                                    "Parameter": ""
+                                },
+                                "Rotation": {
+                                    "Max": 360,
+                                    "Min": 0,
+                                    "Parameter": ""
+                                },
+                                "Size": {
+                                    "Max": 34,
+                                    "Min": 18,
+                                    "Parameter": ""
+                                },
+                                "Spin": {
+                                    "Max": 120,
+                                    "Min": -120,
+                                    "Parameter": ""
+                                }
+                            }
+                        },
+                        {
+                            "Class": "SpawnShapeModule",
+                            "Properties": {
+                                "Size": {
+                                    "x": 44,
+                                    "y": 12
+                                }
+                            }
+                        },
+                        {
+                            "Class": "AddVelocityModule",
+                            "Properties": {
+                                "Direction": 90,
+                                "Speed": {
+                                    "Max": 200,
+                                    "Min": 90,
+                                    "Parameter": ""
+                                },
+                                "Spread": 24
+                            }
+                        }
+                    ],
+                    "UpdateModules": [
+                        {
+                            "Class": "SizeOverLifeModule",
+                            "Properties": {}
+                        },
+                        {
+                            "Class": "ColorOverLifeModule",
+                            "Properties": {
+                                "Gradient": {
+                                    "Keys": [
+                                        {
+                                            "Ease": "Linear",
+                                            "Time": 0,
+                                            "Value": {
+                                                "w": 0.8,
+                                                "x": 1,
+                                                "y": 0.8,
+                                                "z": 0.3
+                                            }
+                                        },
+                                        {
+                                            "Ease": "Linear",
+                                            "Time": 0.4,
+                                            "Value": {
+                                                "w": 0.6,
+                                                "x": 1,
+                                                "y": 0.35,
+                                                "z": 0.05
+                                            }
+                                        },
+                                        {
+                                            "Ease": "Linear",
+                                            "Time": 1,
+                                            "Value": {
+                                                "w": 0,
+                                                "x": 0.6,
+                                                "y": 0.05,
+                                                "z": 0
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "Parameters": []
+    },
+    "Version": 1
+}

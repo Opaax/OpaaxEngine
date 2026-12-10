@@ -4,6 +4,7 @@
 #include "Application/Services/ICommandRegistry.h"
 #include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IEngine.h"
+#include "Application/Services/IJobSystem.h"
 #include "Application/Services/IPaths.h"
 #include "Core/Events/EventBus.h"
 #include "Core/Maths/Maths.h"
@@ -51,6 +52,7 @@ namespace Opaax
         m_Audio     = &lEngine.GetAudio();
         m_GameInstances = &lEngine.GetGameInstances();
         m_Commands  = &OpaaxApplication::GetAppService<ICommandRegistry>();
+        m_Jobs      = &OpaaxApplication::GetAppService<IJobSystem>();
 
         return true;
     }
@@ -329,7 +331,7 @@ namespace Opaax
 
         InWorld.SetContext(WorldContext{InWorld, *m_Resources, *m_Paths, *m_Events, *m_Input, *m_Config,
                                         lActions, lUI, *m_Debug, &m_Registries->Components(), m_Audio, lGame,
-                                        m_Commands});
+                                        m_Commands, m_Jobs});
 
         OPAAX_ASSERT(InWorld.GetContext() != nullptr);
 

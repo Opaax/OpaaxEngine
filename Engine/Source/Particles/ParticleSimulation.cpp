@@ -25,10 +25,26 @@ namespace Opaax
     // =============================================================================
     // ParticleEmitterInstance
     // =============================================================================
+    void ParticleEmitterInstance::Restart(const Uint64 InSeed)
+    {
+        m_Random.Seed(InSeed);
+        m_Emitter.Reset();
+        m_Instances.clear();
+        m_Count       = 0;
+        m_LoopTime    = 0.f;
+        m_SpawnCarry  = 0.f;
+        m_SpawnCount  = 0;
+        m_bSpawnedAll = false;
+    }
+
     void ParticleEmitterInstance::BeginStep(const TStrongObjectPtr<ParticleEmitter>& InEmitter, const ParticleStep& InStep,
                                             const bool bInSpawns)
     {
-        if (!(m_Emitter == InEmitter)) { m_Emitter = InEmitter; }
+        if (!(m_Emitter == InEmitter))
+        {
+            m_Emitter         = InEmitter;
+            m_bEmitterChanged = true;
+        }
         m_Step = InStep;
 
         // An emitter that does not loop ends with its LoopTime at its Duration.
@@ -230,6 +246,15 @@ namespace Opaax
     // =============================================================================
     // ParticleSystemInstance
     // =============================================================================
+    void ParticleSystemInstance::Restart(const Uint64 InSeed)
+    {
+        m_Seed     = InSeed;
+        m_bStarted = false;
+        m_bStopped = false;
+        m_Parameters.Clear();
+        for (Uint64 i = 0; i < m_Emitters.size(); ++i) { m_Emitters[i].Restart(EmitterSeed(i)); }
+    }
+
     void ParticleSystemInstance::BeginStep(const ParticleSystem& InSystem, const float InDelta, const Vector2F& InOrigin,
                                            const float InRotation)
     {
@@ -248,7 +273,7 @@ namespace Opaax
         while (m_Emitters.size() > InSystem.Emitters.size()) { m_Emitters.pop_back(); }
         while (m_Emitters.size() < InSystem.Emitters.size())
         {
-            m_Emitters.emplace_back(m_Seed * 1000003ull + m_Emitters.size() + 1);
+            m_Emitters.emplace_back(EmitterSeed(m_Emitters.size()));
         }
 
         for (Uint64 i = 0; i < m_Emitters.size(); ++i)

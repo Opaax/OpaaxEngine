@@ -20,6 +20,7 @@ how to extend each part.
 | `Save` | What a game keeps for a player: `SaveGame` classes saved by their properties, one file per slot in the player's own folder, written whole or not at all; each game's `SaveGameSubsystem` saves and loads them now or on a worker ([Saving.md](Saving.md)) |
 | `Online` | The player's store (Steam): the player, names, leaderboards, the overlay, the screenshot library, one set of calls over a backend per store, a fake store for tests, none when offline; each game's `OnlineSubsystem` ([Online.md](Online.md)) |
 | `Screenshots` | The player's screenshots: each game's `ScreenshotSubsystem` reads the frame at its content's point, sends it to the store's library tagged, or writes a PNG in the player's folder ([Screenshots.md](Screenshots.md)) |
+| `Particles` | Particle systems: assets of emitters and modules, a simulation without world or GPU, stepped by a world subsystem on the job system ([Particles.md](Particles.md)) |
 | `Input`, `Animation`, `Movement`, `UI` | Actions and mapping contexts, sprite animation, character movers, UI canvases |
 | `Engine`, `Application` | The application, its services, the registries, the frame loop and the configs (`Engine/Config`: one `Config` object class per `.config` file, with the player's settings over it: [Settings.md](Settings.md)) |
 | `Commands` | The app's command registry (`ICommandRegistry`, always there): each command's spec (parameters, cheat, dev only), scoped handles, and the typed line read into a request (`CommandText`) |

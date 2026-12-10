@@ -1,0 +1,81 @@
+{
+    "Class": "ParticleSystem",
+    "Properties": {
+        "Emitters": [
+            {
+                "Class": "ParticleEmitter",
+                "Properties": {
+                    "EmitterModules": [
+                        {
+                            "Class": "SpawnRateModule",
+                            "Properties": {
+                                "Rate": {
+                                    "Max": 1000,
+                                    "Min": 1000,
+                                    "Parameter": "Amount"
+                                }
+                            }
+                        }
+                    ],
+                    "Label": "Many",
+                    "Layer": "Default",
+                    "MaxParticles": 100000,
+                    "OrderInLayer": 0,
+                    "SpawnModules": [
+                        {
+                            "Class": "InitializeParticleModule",
+                            "Properties": {
+                                "Lifetime": {
+                                    "Max": 1,
+                                    "Min": 1,
+                                    "Parameter": ""
+                                },
+                                "Size": {
+                                    "Max": 6,
+                                    "Min": 3,
+                                    "Parameter": ""
+                                }
+                            }
+                        },
+                        {
+                            "Class": "AddVelocityModule",
+                            "Properties": {
+                                "Speed": {
+                                    "Max": 400,
+                                    "Min": 50,
+                                    "Parameter": ""
+                                },
+                                "Spread": 360
+                            }
+                        }
+                    ],
+                    "UpdateModules": [
+                        {
+                            "Class": "GravityModule",
+                            "Properties": {}
+                        },
+                        {
+                            "Class": "DragModule",
+                            "Properties": {}
+                        },
+                        {
+                            "Class": "SizeOverLifeModule",
+                            "Properties": {}
+                        },
+                        {
+                            "Class": "ColorOverLifeModule",
+                            "Properties": {}
+                        }
+                    ]
+                }
+            }
+        ],
+        "Parameters": [
+            {
+                "Default": 1.0,
+                "Name": "Amount"
+            }
+        ]
+    },
+    "Version": 1
+}

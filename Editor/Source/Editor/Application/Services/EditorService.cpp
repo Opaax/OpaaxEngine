@@ -80,6 +80,7 @@
 #include "Movement/Assets/MoveMode.h"
 #include "Movement/Assets/Mover.h"
 #include "Renderer/Materials/Material2D.h"
+#include "Particles/Assets/ParticleSystem.h"
 #include "Renderer/Camera/CameraShake.h"
 #include "Renderer/Text/FontFace.h"
 #include "Renderer/Text/FontFamily.h"
@@ -607,6 +608,11 @@ namespace Opaax::Editor
             .SetLabel(OpaaxString("Camera Shake"))
             .SetCategory(OpaaxString("Rendering"))
             .SetGlyph(OpaaxString("[CS]"));
+        lTypes.Register<ParticleSystem>()
+            .SetLabel(OpaaxString("Particle System"))
+            .SetCategory(OpaaxString("Rendering"))
+            .SetGlyph(OpaaxString("[PS]"));
+
         // A transition's feel, shared by the buttons that name it (UITransitionModifier's Preset).
         lTypes.Register<UITransition>()
             .SetLabel(OpaaxString("UI Transition"))
