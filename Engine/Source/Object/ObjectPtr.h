@@ -44,6 +44,11 @@ namespace Opaax
     class TStrongObjectPtr
     {
     public:
+        using ObjectType = T;
+
+        /** Lets a property list save and edit the object with its owner (Object/OwnedObject.h). */
+        static constexpr bool k_IsOwnedObject = true;
+
         TStrongObjectPtr() noexcept = default;
         TStrongObjectPtr(decltype(nullptr)) noexcept {}
 

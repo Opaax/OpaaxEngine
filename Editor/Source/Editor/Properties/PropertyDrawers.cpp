@@ -1,11 +1,15 @@
 #include "Editor/Properties/PropertyDrawers.h"
 
+#include "Application/OpaaxApplication.h"
+#include "Application/Services/IEngine.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Properties/TagPicker.h"
 #include "Editor/Properties/WidgetPropertyVisitor.h"
 #include "Engine/Tags/TagRegistry.h"
+#include "Engine/Registries/EngineRegistries.h"
 #include "Object/ObjectClass.h"
+#include "Object/ObjectClassRegistry.h"
 #include "Resources/Asset/AssetResource.h"
 
 #include <glm/gtc/type_ptr.hpp>   // value_ptr
@@ -26,6 +30,29 @@ namespace Opaax::Editor
                 return;
             }
             InWidgets.DragFloat(InLabel, InValues, InCount, InMeta.DragStep, InMeta.RangeMin, InMeta.RangeMax);
+        }
+
+        // The Add of a list that owns objects: a menu of the registered classes it takes (a game's
+        // too), or a plain button when there is one.
+        void DrawAddObject(IEditorWidgets& InWidgets, IPropertyList& InList, const ObjectClass& InBase)
+        {
+            const TDynArray<const ObjectClass*> lClasses =
+                OpaaxApplication::GetAppService<IEngine>().GetRegistries().ObjectClasses().GetClassesOf(InBase, true);
+
+            if (lClasses.size() == 1)
+            {
+                if (InWidgets.SmallButton("+ Add")) { InList.AddObject(*lClasses.front()); }
+                return;
+            }
+
+            if (InWidgets.BeginCombo("##Add", "+ Add"))
+            {
+                for (const ObjectClass* lClass : lClasses)
+                {
+                    if (InWidgets.Selectable(lClass->GetName().CStr(), false)) { InList.AddObject(*lClass); }
+                }
+                InWidgets.EndCombo();
+            }
         }
     }
 
@@ -432,11 +459,17 @@ namespace Opaax::Editor
                 InWidgets.EndDisabled();
                 InWidgets.SameLine();
 
-                InList.VisitElement(lIndex, PropertyListLabel(lIndex).Text, lVisitor, lElementMeta);
+                const PropertyListLabel lIndexLabel(lIndex);
+                const char* const       lTitle = InList.GetElementTitle(lIndex);
+                InList.VisitElement(lIndex, lTitle != nullptr ? lTitle : lIndexLabel.Text, lVisitor, lElementMeta);
                 InWidgets.PopId();
             }
 
-            if (InWidgets.SmallButton("+ Add"))
+            if (const ObjectClass* lObjectClass = InList.GetObjectClass())
+            {
+                DrawAddObject(InWidgets, InList, *lObjectClass);
+            }
+            else if (InWidgets.SmallButton("+ Add"))
             {
                 InList.Add();
             }

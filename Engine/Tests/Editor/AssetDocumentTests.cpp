@@ -185,7 +185,7 @@ TEST_CASE("AssetDocument: a new asset has its class's defaults and stays dirty u
     Fixture lFixture;
     const OpaaxString lPath = lFixture.Dir.Sub("NewDocTuning.opaaxasset");
 
-    TUniquePtr<AssetDocument> lDocument = AssetDocument::Create(lPath, DocTuning::StaticClass());
+    TUniquePtr<AssetDocument> lDocument = AssetDocument::Create(lPath, DocTuning::StaticClass(), lFixture.Classes);
     REQUIRE(lDocument != nullptr);
     CHECK(lDocument->IsDirty());
     CHECK(lDocument->GetAsset()->GetName() == OPAAX_ID("NewDocTuning"));
@@ -195,8 +195,8 @@ TEST_CASE("AssetDocument: a new asset has its class's defaults and stays dirty u
     CHECK_FALSE(lDocument->IsDirty());
 
     // Only a concrete Asset class can be made.
-    CHECK(AssetDocument::Create(lPath, DocAbstract::StaticClass()) == nullptr);
-    CHECK(AssetDocument::Create(lPath, Object::StaticClass()) == nullptr);
+    CHECK(AssetDocument::Create(lPath, DocAbstract::StaticClass(), lFixture.Classes) == nullptr);
+    CHECK(AssetDocument::Create(lPath, Object::StaticClass(), lFixture.Classes) == nullptr);
 }
 
 TEST_CASE("AssetDocument: a file of its class's own format opens read-only: never dirty, written or edited")
@@ -241,5 +241,5 @@ TEST_CASE("AssetDocument: a file no class reads, or that its class cannot read, 
 TEST_CASE("AssetDocument: a class read from files of its own is never made as a new asset")
 {
     Fixture lFixture;
-    CHECK(AssetDocument::Create(lFixture.Dir.Sub("New.opaaxasset"), DocNote::StaticClass()) == nullptr);
+    CHECK(AssetDocument::Create(lFixture.Dir.Sub("New.opaaxasset"), DocNote::StaticClass(), lFixture.Classes) == nullptr);
 }

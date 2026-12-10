@@ -4,6 +4,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "Core/Algo/Algo.h"
 #include "Core/Color/LinearColorJson.h"
 #include "Core/GUID/GuidJson.h"
 #include "Core/Maths/MathsJson.hpp"
@@ -15,6 +16,7 @@
 #include "Core/String/OpaaxStringJson.h"
 #include "Core/Tag/OpaaxTagJson.h"
 #include "Object/ObjectHandle.h"
+#include "Object/OwnedObject.h"
 
 namespace Opaax
 {
@@ -22,7 +24,8 @@ namespace Opaax
     // PropertyJson — a reflected type's JSON, read and written from its property list
     //   (OPAAX_PROPERTIES), so its fields are listed once. Only listed fields are saved.
     //   A nested reflected type is an object written the same way. An object reference (TObjectPtr,
-    //   or a list of them) links live objects and is neither written nor read.
+    //   or a list of them) links live objects and is neither written nor read. An owned object
+    //   (TStrongObjectPtr) is written with its class, and read as a new object (Object/OwnedObject.h).
     // =============================================================================
 
     /**
@@ -35,10 +38,12 @@ namespace Opaax
      * Reads InJson into InOutValue's listed fields.
      * A missing key keeps the field's current value. A value of the wrong type keeps it too, and the
      * field's name ("Inner.Amount" for a nested one) is added to OutBadFields.
+     * @param InClasses The classes of owned objects; without it, a field that holds some is refused
      * @return False if InJson is not an object (nothing is read)
      */
     template<CReflected T>
-    bool PropertiesFromJson(const nlohmann::json& InJson, T& InOutValue, TDynArray<OpaaxString>* OutBadFields = nullptr);
+    bool PropertiesFromJson(const nlohmann::json& InJson, T& InOutValue, TDynArray<OpaaxString>* OutBadFields = nullptr,
+                            const ObjectClassRegistry* InClasses = nullptr);
 
     namespace PropertyJsonDetail
     {
@@ -86,6 +91,10 @@ namespace Opaax
             {
                 return PropertiesToJson(InValue);
             }
+            else if constexpr (COwnedObjectField<TValue>)
+            {
+                return OwnedObject::Write(InValue.Get());
+            }
             else if constexpr (k_IsList<TValue> && !TIsSame<TValue, TDynArray<bool>>)
             {
                 nlohmann::json lArray = nlohmann::json::array();
@@ -113,18 +122,26 @@ namespace Opaax
 
         template<CReflected T>
         bool ReadObject(const nlohmann::json& InJson, T& InOutValue, const OpaaxString& InPrefix,
-                        TDynArray<OpaaxString>* OutBadFields);
+                        TDynArray<OpaaxString>* OutBadFields, const ObjectClassRegistry* InClasses);
 
         template<typename TValue>
         void ReadValue(const nlohmann::json& InJson, TValue& InOutValue, const OpaaxString& InPath,
-                       TDynArray<OpaaxString>* OutBadFields)
+                       TDynArray<OpaaxString>* OutBadFields, const ObjectClassRegistry* InClasses)
         {
             if constexpr (CReflected<TValue>)
             {
-                if (!ReadObject(InJson, InOutValue, InPath, OutBadFields) && OutBadFields != nullptr)
+                if (!ReadObject(InJson, InOutValue, InPath, OutBadFields, InClasses) && OutBadFields != nullptr)
                 {
                     OutBadFields->push_back(InPath);
                 }
+            }
+            else if constexpr (COwnedObjectField<TValue>)
+            {
+                using ObjectType = typename TValue::ObjectType;
+
+                // Read checked that it is an ObjectType.
+                const auto lObject = OwnedObject::Read(InJson, ObjectType::StaticClass(), InClasses, InPath, OutBadFields);
+                InOutValue = TValue(static_cast<ObjectType*>(lObject.Get()));
             }
             else if constexpr (k_IsList<TValue> && !TIsSame<TValue, TDynArray<bool>>)
             {
@@ -142,7 +159,13 @@ namespace Opaax
                     lElementPath += "[";
                     lElementPath += OpaaxString::FromUInt(lIndex);
                     lElementPath += "]";
-                    ReadValue(InJson[lIndex], lList[lIndex], lElementPath, OutBadFields);
+                    ReadValue(InJson[lIndex], lList[lIndex], lElementPath, OutBadFields, InClasses);
+                }
+
+                // An object that could not be made leaves no hole: every one in the list is valid.
+                if constexpr (COwnedObjectField<typename TValue::value_type>)
+                {
+                    Algo::RemoveIf(lList, [](const auto& InObject) { return !InObject.IsValid(); });
                 }
                 InOutValue = Move(lList);
             }
@@ -166,7 +189,7 @@ namespace Opaax
 
         template<CReflected T>
         bool ReadObject(const nlohmann::json& InJson, T& InOutValue, const OpaaxString& InPrefix,
-                        TDynArray<OpaaxString>* OutBadFields)
+                        TDynArray<OpaaxString>* OutBadFields, const ObjectClassRegistry* InClasses)
         {
             if (!InJson.is_object())
             {
@@ -183,7 +206,7 @@ namespace Opaax
                                     if (lIt != InJson.end())
                                     {
                                         ReadValue(*lIt, InOutValue.*(InProperty.Member),
-                                                  JoinPath(InPrefix, InProperty.Name), OutBadFields);
+                                                  JoinPath(InPrefix, InProperty.Name), OutBadFields, InClasses);
                                     }
                                 }
                             }(lProperties), ...);
@@ -213,8 +236,9 @@ namespace Opaax
     }
 
     template<CReflected T>
-    bool PropertiesFromJson(const nlohmann::json& InJson, T& InOutValue, TDynArray<OpaaxString>* OutBadFields)
+    bool PropertiesFromJson(const nlohmann::json& InJson, T& InOutValue, TDynArray<OpaaxString>* OutBadFields,
+                            const ObjectClassRegistry* InClasses)
     {
-        return PropertyJsonDetail::ReadObject(InJson, InOutValue, OpaaxString(), OutBadFields);
+        return PropertyJsonDetail::ReadObject(InJson, InOutValue, OpaaxString(), OutBadFields, InClasses);
     }
 }
