@@ -12,7 +12,10 @@
 #include "UI/Widgets/UIPanel.h"
 #include "UI/Widgets/UIText.h"
 
+#include "Editor/UI/UIAuthoredTree.hpp"
+
 using namespace Opaax;
+using namespace Opaax::Editor;
 
 namespace
 {
@@ -52,30 +55,33 @@ namespace
         return UICanvasFile::Serialize(*lRow, 1080.f);
     }
 
-    /** What the editor did when it opened a file: the root's children moved under the canvas's root. */
-    void MountAsOpened(UICanvas& InCanvas, TStrongObjectPtr<UIWidget> InFileRoot)
+    OpaaxString WrittenBack(const UIWidget& InEnvironment, const float InHeight)
     {
-        while (!InFileRoot->GetChildren().empty())
-        {
-            UIWidget& lChild = *InFileRoot->GetChildren().front();
-            InCanvas.Root().AddChild(InFileRoot->RemoveChild(lChild));
-        }
+        return UICanvasFile::Serialize(*UIAuthoredTree::FileRoot(InEnvironment), InHeight);
     }
 
-    OpaaxString WrittenBack(const UICanvas& InCanvas)
-    {
-        return UICanvasFile::Serialize(InCanvas.Root(), InCanvas.GetReferenceHeight());
-    }
-
-    OpaaxString OpenThenSave(const OpaaxString& InText)
+    /** Opens InText as the editor does: its root mounted under InCanvas's own root. */
+    void Open(UICanvas& InCanvas, const OpaaxString& InText)
     {
         const TreeClasses lClasses;
         UICanvasFile::UICanvasDoc lDoc;
         REQUIRE(UICanvasFile::Deserialize(InText, lClasses, lDoc));
 
-        UICanvas lCanvas(lDoc.ReferenceHeight);
-        MountAsOpened(lCanvas, Move(lDoc.Root));
-        return WrittenBack(lCanvas);
+        InCanvas.SetReferenceHeight(lDoc.ReferenceHeight);
+        UIAuthoredTree::Mount(InCanvas.Root(), Move(lDoc.Root));
+    }
+
+    OpaaxString OpenThenSave(const OpaaxString& InText)
+    {
+        UICanvas lCanvas;
+        Open(lCanvas, InText);
+        return WrittenBack(lCanvas.Root(), lCanvas.GetReferenceHeight());
+    }
+
+    void CheckVec(const Vector2F& InA, const Vector2F& InB)
+    {
+        CHECK(InA.x == doctest::Approx(InB.x));
+        CHECK(InA.y == doctest::Approx(InB.y));
     }
 }
 
@@ -83,4 +89,103 @@ TEST_CASE("UIAuthoredTree: a row prefab opened then saved with no edit is the sa
 {
     const OpaaxString lFile = RowFileText();
     CHECK(OpenThenSave(lFile) == lFile);
+}
+
+TEST_CASE("UIAuthoredTree: a new canvas's stretched Root panel round-trips too")
+{
+    const OpaaxString lFile = UICanvasFile::Serialize(UICanvasFile::MakeEmpty(1080.f));
+    CHECK(OpenThenSave(lFile) == lFile);
+}
+
+TEST_CASE("UIAuthoredTree: the root is mounted as the screen's only child, and a restore replaces it")
+{
+    const OpaaxString lFile = RowFileText();
+
+    UICanvas lCanvas;
+    Open(lCanvas, lFile);
+    Open(lCanvas, lFile);   // undo and redo mount the whole tree again
+
+    REQUIRE(lCanvas.Root().GetChildren().size() == 1u);
+    const UIWidget* const lRoot = UIAuthoredTree::FileRoot(lCanvas.Root());
+    REQUIRE(lRoot != nullptr);
+    CHECK(lRoot->IsA<UIButton>());
+    CHECK(lRoot->Name == "Row");
+    CHECK(lRoot->GetModifiers().size() == 2u);
+    CHECK(WrittenBack(lCanvas.Root(), lCanvas.GetReferenceHeight()) == lFile);
+
+    UIAuthoredTree::Clear(lCanvas.Root());
+    CHECK(UIAuthoredTree::FileRoot(lCanvas.Root()) == nullptr);
+}
+
+TEST_CASE("UIAuthoredTree: an edit to a child keeps the root as loaded")
+{
+    UICanvas lCanvas;
+    Open(lCanvas, RowFileText());
+
+    UIWidget& lRoot = *UIAuthoredTree::FileRoot(lCanvas.Root());
+    UIWidget* const lIcon = UIAuthoredTree::Resolve(lRoot, UIWidgetPath{ 1 });
+    REQUIRE(lIcon != nullptr);
+    lIcon->Rect.SizeDelta = { 40.f, 40.f };
+
+    const TreeClasses lClasses;
+    UICanvasFile::UICanvasDoc lBack;
+    REQUIRE(UICanvasFile::Deserialize(WrittenBack(lCanvas.Root(), 1080.f), lClasses, lBack));
+
+    const UIButton* const lRow = Cast<UIButton>(lBack.Root.Get());
+    REQUIRE(lRow != nullptr);
+    CHECK(lRow->Name == "Row");
+    CheckVec(lRow->Rect.SizeDelta, { 920.f, 54.f });
+    CheckVec(lRow->Rect.AnchorMin, { 0.f, 1.f });
+    CHECK_FALSE(lRow->bHitTestable);
+    CHECK(lRow->Brushes.Normal.Tint.y == doctest::Approx(0.6f));
+    CHECK(lRow->GetModifiers().size() == 2u);
+    REQUIRE(lRow->GetChildren().size() == 2u);
+    CheckVec(lRow->GetChildren()[1]->Rect.SizeDelta, { 40.f, 40.f });
+}
+
+TEST_CASE("UIAuthoredTree: paths start at the file root; the screen around it has none")
+{
+    UICanvas lCanvas;
+    Open(lCanvas, RowFileText());
+
+    UIWidget& lRoot = *UIAuthoredTree::FileRoot(lCanvas.Root());
+    CHECK(UIAuthoredTree::Resolve(lRoot, UIWidgetPath{}) == &lRoot);
+    CHECK(UIAuthoredTree::Resolve(lRoot, UIWidgetPath{ 0 })->Name == "Label");
+    CHECK(UIAuthoredTree::Resolve(lRoot, UIWidgetPath{ 5 }) == nullptr);
+
+    REQUIRE(UIAuthoredTree::PathOf(lRoot, lRoot).has_value());
+    CHECK(UIAuthoredTree::PathOf(lRoot, lRoot)->empty());
+    CHECK(*UIAuthoredTree::PathOf(lRoot, *lRoot.GetChildren()[1]) == UIWidgetPath{ 1 });
+    CHECK_FALSE(UIAuthoredTree::PathOf(lRoot, lCanvas.Root()).has_value());
+}
+
+TEST_CASE("UIAuthoredTree: a click picks inside the root, the root itself included, and nothing outside it")
+{
+    UICanvas lCanvas;
+    lCanvas.SetTargetSize(1920, 1080);
+    Open(lCanvas, RowFileText());
+
+    UIWidget& lRoot = *UIAuthoredTree::FileRoot(lCanvas.Root());
+    UIAuthoredTree::Resolve(lRoot, UIWidgetPath{ 0 })->bVisible = false;   // the label
+    UIAuthoredTree::Resolve(lRoot, UIWidgetPath{ 1 })->bVisible = false;   // the icon
+    lCanvas.Update();
+
+    // The row is 920x54 at the top-left corner of a 1920x1080 screen centred on the origin.
+    const TOptional<UIWidgetPath> lOnRow = UIAuthoredTree::PickAt(lRoot, { -960.f + 10.f, 540.f - 10.f });
+    REQUIRE(lOnRow.has_value());
+    CHECK(UIAuthoredTree::IsRoot(*lOnRow));
+
+    CHECK_FALSE(UIAuthoredTree::PickAt(lRoot, { 0.f, 0.f }).has_value());
+}
+
+TEST_CASE("UIAuthoredTree: the root stays the root")
+{
+    CHECK(UIAuthoredTree::IsRoot(UIWidgetPath{}));
+    CHECK_FALSE(UIAuthoredTree::CanRestructure(UIWidgetPath{}));
+    CHECK(UIAuthoredTree::CanRestructure(UIWidgetPath{ 0 }));
+
+    CHECK_FALSE(UIAuthoredTree::CanReparent(UIWidgetPath{}, UIWidgetPath{ 0 }));
+    CHECK(UIAuthoredTree::CanReparent(UIWidgetPath{ 1 }, UIWidgetPath{}));       // back under the root
+    CHECK(UIAuthoredTree::CanReparent(UIWidgetPath{ 1 }, UIWidgetPath{ 0 }));
+    CHECK_FALSE(UIAuthoredTree::CanReparent(UIWidgetPath{ 1 }, UIWidgetPath{ 1, 0 }));   // into itself
 }
