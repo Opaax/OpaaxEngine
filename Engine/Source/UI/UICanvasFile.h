@@ -31,11 +31,11 @@ namespace Opaax
          */
         inline constexpr Uint32 UI_FORMAT_VERSION = 2;
 
-        /** A canvas file: reference height and the root's children. */
+        /** A canvas file: reference height and its root. */
         struct UICanvasDoc
         {
             float                      ReferenceHeight = 1080.f;
-            TStrongObjectPtr<UIWidget> Root;   // a UIPanel; its children are the authored tree
+            TStrongObjectPtr<UIWidget> Root;   // any widget; it and its subtree are the authored tree (what the game mounts)
         };
 
         /**

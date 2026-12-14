@@ -59,6 +59,25 @@ Automation does the same without the questions: `file.rename`, `file.move`, `fil
 
 The row's right-click menu has the same entries. Automation renames with `entity.rename`.
 
+## UI panel
+
+The tree's top node is the canvas file's root, as the game mounts it: a new canvas's stretched `Root`
+panel, a row prefab's button, a screen's named panel. It is selected, renamed, resized in the preview,
+given modifiers and undone like any widget, and the file is written from it as it was loaded. It stays
+the root: Delete, cut, duplicate, the move arrows and dragging it do nothing (the log says why), and
+nothing goes beside it. What goes to the top level goes under it: **Add** with nothing selected, a
+drop on it, a paste with nothing or the root selected.
+
+A click on bare space in the tree, or outside the root in the preview, selects nothing: the inspector
+then shows the canvas's own field, its reference height.
+
+| Key | Does |
+|---|---|
+| Ctrl+C / Ctrl+X / Ctrl+V / Ctrl+D | Copy, cut, paste (under the selection), duplicate the selected widget |
+| Delete | Deletes the selected widget and its subtree |
+| Ctrl+Up / Ctrl+Down | Moves the selected widget among its siblings (its draw order) |
+| Arrows over the preview | Nudge the selected widget 1 unit, Shift for 10 |
+
 ## Log
 
 | Key | Does |
