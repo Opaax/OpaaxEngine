@@ -121,3 +121,26 @@ TEST_CASE("AssetTypeRegistry: registering a class twice keeps one entry")
     CHECK(lRegistry.GlyphOf(UIHealthBarStyle::StaticClass()) == "[HB]");
     CHECK(lRegistry.CategoryOf(UIHealthBarStyle::StaticClass()) == "UI");
 }
+
+TEST_CASE("AssetTypeRegistry: a Create is the class's own, with its extension, and a subclass does not inherit it")
+{
+    AssetTypeRegistry lRegistry;
+    CHECK(lRegistry.CreateOf(Material2DLike::StaticClass()) == nullptr);
+
+    Uint32 lCalls = 0;
+    lRegistry.Register<Material2DLike>().SetCreate(OpaaxString(".mat"), [&lCalls](EditorContext&, const OpaaxString&)
+    {
+        ++lCalls;
+        return true;
+    });
+
+    const AssetTypeDesc* const lCreate = lRegistry.CreateOf(Material2DLike::StaticClass());
+    REQUIRE(lCreate != nullptr);
+    CHECK(lCreate->CreateExtension == OpaaxString(".mat"));
+    CHECK(lRegistry.CreateOf(ToonMaterial::StaticClass()) == nullptr);
+
+    // A Create without an extension could not name its file: it is not offered.
+    lRegistry.Register<AudioClipDefLike>().SetCreate(OpaaxString(), [](EditorContext&, const OpaaxString&) { return true; });
+    CHECK(lRegistry.CreateOf(AudioClipDefLike::StaticClass()) == nullptr);
+    CHECK(lCalls == 0);
+}

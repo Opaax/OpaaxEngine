@@ -1,0 +1,144 @@
+[
+    {
+        "id": "new-canvas",
+        "command": "ui.new",
+        "params": { "path": "Scratch/UIEmptyRoot.opaaxui" }
+    },
+    {
+        "command": "ui.widget.select",
+        "params": { "name": "Root" }
+    },
+    {
+        "id": "delete-root",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.DeleteUIWidget" }
+    },
+    {
+        "id": "canvas-empty",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [], "selected": null }
+    },
+    {
+        "id": "add-makes-root",
+        "command": "ui.widget.add",
+        "params": { "type": "UIButton" },
+        "expect": { "name": "UIButton" }
+    },
+    {
+        "id": "button-is-root",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [ { "name": "UIButton", "type": "UIButton", "parent": "" } ] }
+    },
+    {
+        "id": "add-child",
+        "command": "ui.widget.add",
+        "params": { "type": "UIText" }
+    },
+    {
+        "id": "child-under-new-root",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [ { "name": "UIButton", "parent": "" }, { "name": "UIText", "parent": "UIButton" } ] }
+    },
+    {
+        "command": "editor.undo"
+    },
+    {
+        "command": "editor.undo"
+    },
+    {
+        "id": "undo-to-empty",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [] }
+    },
+    {
+        "command": "editor.undo"
+    },
+    {
+        "id": "undo-to-root-panel",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [ { "name": "Root", "type": "UIPanel", "parent": "" } ] }
+    },
+    {
+        "command": "editor.redo"
+    },
+    {
+        "command": "editor.redo"
+    },
+    {
+        "command": "editor.redo"
+    },
+    {
+        "id": "redo-to-button-root",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [ { "name": "UIButton", "parent": "" }, { "name": "UIText", "parent": "UIButton" } ] }
+    },
+    {
+        "id": "close-unsaved-refused",
+        "command": "ui.close",
+        "expectFailure": true
+    },
+    {
+        "id": "save",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.SaveUI" }
+    },
+    {
+        "id": "close",
+        "command": "ui.close",
+        "expect": { "closed": true }
+    },
+    {
+        "id": "nothing-open",
+        "command": "ui.widget.list",
+        "expectFailure": true
+    },
+    {
+        "id": "reopen",
+        "command": "asset.open",
+        "params": { "path": "Scratch/UIEmptyRoot.opaaxui" },
+        "expect": { "class": "UICanvasAsset", "document": true }
+    },
+    {
+        "id": "saved-button-root",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [ { "name": "UIButton", "type": "UIButton", "parent": "" }, { "name": "UIText", "parent": "UIButton" } ] }
+    },
+    {
+        "command": "ui.widget.select",
+        "params": { "name": "UIButton" }
+    },
+    {
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.DeleteUIWidget" }
+    },
+    {
+        "id": "save-empty",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.SaveUI" }
+    },
+    {
+        "command": "ui.close"
+    },
+    {
+        "id": "reopen-empty",
+        "command": "asset.open",
+        "params": { "path": "Scratch/UIEmptyRoot.opaaxui" },
+        "expect": { "document": true }
+    },
+    {
+        "id": "empty-file-opens-empty",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [] }
+    },
+    {
+        "id": "discard-close",
+        "command": "ui.widget.add",
+        "params": { "type": "UIPanel" }
+    },
+    {
+        "id": "close-discarding",
+        "command": "ui.close",
+        "params": { "discard": true },
+        "expect": { "closed": true }
+    }
+]

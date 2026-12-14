@@ -2,6 +2,7 @@
 
 #include "Editor/Assets/AssetEditors.h"
 #include "Editor/EditorContext.h"
+#include "Editor/Extensions/EditorExtensionRegistrar.h"   // AssetTypes: a class's Create
 #include "Editor/EditorLevelDocument.h"
 #include "Editor/EditorMapDocument.h"
 #include "Core/String/OpaaxPathString.h"
@@ -22,7 +23,10 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IProjectManager.h"   // new UI uses the project's reference height
 #include "Engine/Registries/EngineRegistries.h"
+#include "UI/UICanvasAsset.h"
 #include "UI/UICanvasFile.h"
+#include "Editor/Operation/ResourceOperations.h"   // SavedToDisk: a new canvas is announced
+#include "Resources/Asset/AssetResource.h"
 #include "Object/ObjectClassRegistry.h"
 #include "Editor/Operation/MapOperations.h"
 #include "Editor/Operation/NewLevelPlan.hpp"
@@ -848,6 +852,9 @@ namespace Opaax::Editor
             return;   // UICanvasFile logged why
         }
 
+        // Announced as any new asset is (AssetEditors::Create): the Resource Browser lists it at once.
+        ResourceOps::SavedToDisk<AssetResource>(InContext, InParams.AbsPath, UICanvasAsset::StaticClass().GetName());
+
         const ObjectClassRegistry& lClasses = OpaaxApplication::GetAppService<IEngine>().GetRegistries().ObjectClasses();
 
         if (InContext.UICanvasDocument.Open(InParams.AbsPath, lClasses))
@@ -867,12 +874,20 @@ namespace Opaax::Editor
         UICanvasOps::Save(InContext);
     }
 
+    void CloseUICommand::Execute(EditorContext& InContext, const Params&)
+    {
+        if (UICanvasOps::Close(InContext))
+        {
+            InContext.Panels.SetVisible(UICanvasPanel::PanelID(), false);
+        }
+    }
+
     void DeleteUIWidgetCommand::Execute(EditorContext& InContext, const Params&)
     {
-        const UIWidgetPath& lSelected = InContext.UICanvasDocument.SelectedPath();
-        if (lSelected.empty()) { return; }   // nothing selected (normal)
+        const TOptional<UIWidgetPath> lSelected = InContext.UICanvasDocument.Selection();
+        if (!lSelected.has_value()) { return; }   // nothing selected (normal)
 
-        UICanvasOps::RemoveWidget(InContext, lSelected);
+        UICanvasOps::RemoveWidget(InContext, *lSelected);   // the root: the canvas is left empty
     }
 
     void CopyUIWidgetCommand::Execute(EditorContext& InContext, const Params&)
@@ -986,14 +1001,32 @@ namespace Opaax::Editor
             return;
         }
 
-        // New<Class>, then New<Class>1, New<Class>2...: a new asset never replaces a file.
-        const OpaaxString lStem = OpaaxString("New") + lClass->GetName().ToString();
-        OpaaxString       lPath = PathString::Join(InParams.FolderAbsPath, lStem + AssetFile::ASSET_EXTENSION);
+        // A class read from files of its own is made by its Create (a UI canvas), named after its label.
+        const AssetTypeDesc* const lCreate = InContext.Extensions.AssetTypes().CreateOf(*lClass);
+        if (lClass->IsReadFromSourceFiles() && lCreate == nullptr)
+        {
+            OPAAX_LOG(LogEditorCommands, Warn, "New Asset ignored — '{}' is read from files of its own, and its "
+                      "type registers no Create", InParams.ClassName);
+            return;
+        }
 
+        const OpaaxString lStem = lCreate != nullptr
+                                      ? OpaaxString("New") + InContext.Extensions.AssetTypes().LabelOf(*lClass).Replace(" ", "")
+                                      : OpaaxString("New") + lClass->GetName().ToString();
+        const OpaaxString lExtension = lCreate != nullptr ? lCreate->CreateExtension
+                                                          : OpaaxString(AssetFile::ASSET_EXTENSION);
+
+        // New<Name>, then New<Name>1, New<Name>2...: a new asset never replaces a file.
+        OpaaxString lPath = PathString::Join(InParams.FolderAbsPath, lStem + lExtension);
         for (Uint32 lNumber = 1; InContext.FileSystem.IsPathExist(lPath) && lNumber < 1000; ++lNumber)
         {
-            lPath = PathString::Join(InParams.FolderAbsPath,
-                                     lStem + OpaaxString::FromUInt(lNumber) + AssetFile::ASSET_EXTENSION);
+            lPath = PathString::Join(InParams.FolderAbsPath, lStem + OpaaxString::FromUInt(lNumber) + lExtension);
+        }
+
+        if (lCreate != nullptr)
+        {
+            lCreate->Create(InContext, lPath);
+            return;
         }
 
         InContext.Assets.Create(lPath, *lClass);

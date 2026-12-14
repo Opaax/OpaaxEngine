@@ -60,6 +60,7 @@
                 {},
                 {},
                 {},
+                {},
                 {
                     "name": "BigButton",
                     "interaction": "Pressed",
@@ -175,6 +176,7 @@
         "command": "ui.widget.list",
         "expect": {
             "widgets": [
+                {},
                 {},
                 {},
                 {},

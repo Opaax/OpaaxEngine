@@ -111,6 +111,7 @@ namespace Opaax::Editor::Tags
     inline const OpaaxTag EDITOR_COMMAND_NEW_UI           = OpaaxTag("Editor.Command.NewUI");
     inline const OpaaxTag EDITOR_COMMAND_NEW_UI_AT        = OpaaxTag("Editor.Command.NewUIAt");
     inline const OpaaxTag EDITOR_COMMAND_SAVE_UI          = OpaaxTag("Editor.Command.SaveUI");
+    inline const OpaaxTag EDITOR_COMMAND_CLOSE_UI         = OpaaxTag("Editor.Command.CloseUI");
     inline const OpaaxTag EDITOR_COMMAND_DELETE_UI_WIDGET    = OpaaxTag("Editor.Command.DeleteUIWidget");
     inline const OpaaxTag EDITOR_COMMAND_COPY_UI_WIDGET      = OpaaxTag("Editor.Command.CopyUIWidget");
     inline const OpaaxTag EDITOR_COMMAND_CUT_UI_WIDGET       = OpaaxTag("Editor.Command.CutUIWidget");

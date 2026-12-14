@@ -25,6 +25,13 @@ lUI.GetCanvas().Root().RemoveChild(*lPause);   // closed: the tree is gone
 when null) and returns the tree's root, which the canvas owns. Under the root, the tree draws in
 `layer`, Hud when none is given.
 
+A canvas file is one widget and its subtree, and its root is a widget like the others: `MountAsset`
+adds that root itself, with its type, name, rect, brushes and modifiers. A screen's root is often a
+panel stretched over the screen (what `ui.new` makes); a row prefab's root is the row, say a 920x54
+button anchored top-left, mounted many times in a scroll box; code finds a screen by its root's name
+(`FindByName("Hud")`). The UI panel edits the root as the top of its tree ([Editor.md](Editor.md#ui-panel)).
+A canvas whose root was deleted is empty: `MountAsset` mounts nothing, returns null and warns.
+
 ## Layers
 
 The trees under the root draw by layer, a higher layer on top, whatever the order they were mounted in:

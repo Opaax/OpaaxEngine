@@ -75,6 +75,16 @@ namespace Opaax::Editor
     {
         if (!m_Context.UICanvasDocument.IsOpen()) { return; }
 
+        // The panel's close button closes the canvas too, so its file is free; kept open if the user says no.
+        if (!m_Context.Panels.IsVisible(PanelID()))
+        {
+            if (!UICanvasOps::Close(m_Context))
+            {
+                m_Context.Panels.SetVisible(PanelID(), true);
+            }
+            return;
+        }
+
         if (m_Framebuffer == nullptr)
         {
             m_Framebuffer = RenderResources::CreateFramebuffer(m_Context.Engine.GetRenderer(),
@@ -167,12 +177,14 @@ namespace Opaax::Editor
 
         ImGui::Text("%s%s", lName.CStr(), bDirty ? " *" : "");
 
+        const UIWidget* const lRoot = m_Context.UICanvasDocument.FileRoot();
         ImGui::SameLine();
         ImGui::TextDisabled("(%llu widgets)",
-                            static_cast<unsigned long long>(
-                                UICanvasFile::CountWidgets(m_Context.UICanvasDocument.GetCanvas().Root())));
+                            static_cast<unsigned long long>(lRoot != nullptr ? UICanvasFile::CountWidgets(*lRoot) : 0));
 
-        ImGui::SameLine(ImGui::GetContentRegionAvail().x - 46.f);
+        const float lButtons = ImGui::CalcTextSize("Save").x + ImGui::CalcTextSize("Close").x
+                             + ImGui::GetStyle().FramePadding.x * 4.f + ImGui::GetStyle().ItemSpacing.x;
+        ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - lButtons);
 
         ImGui::BeginDisabled(!bDirty);
         if (ImGui::SmallButton("Save"))
@@ -180,6 +192,13 @@ namespace Opaax::Editor
             m_Context.Extensions.Commands().Execute(Tags::EDITOR_COMMAND_SAVE_UI, m_Context);
         }
         ImGui::EndDisabled();
+
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Close"))
+        {
+            m_Context.Extensions.Commands().Execute(Tags::EDITOR_COMMAND_CLOSE_UI, m_Context);
+        }
+        ImGui::SetItemTooltip("Closes the canvas (asks first when it has unsaved changes): its file is free again.");
     }
 
     void UICanvasPanel::HandleShortcuts()
@@ -188,10 +207,11 @@ namespace Opaax::Editor
         if (m_Context.Gui.IsKeyboardOwnedByUI()) { return; }
 
         // Ctrl+C / X / V / D are the editor's chords, routed here by this panel's PanelDesc.
-        const UIWidgetPath lSelected = m_Context.UICanvasDocument.SelectedPath();
+        const TOptional<UIWidgetPath> lSelected = m_Context.UICanvasDocument.Selection();
+        if (!lSelected.has_value()) { return; }
 
-        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_UpArrow))   { UICanvasOps::MoveWidget(m_Context, lSelected, -1); }
-        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_DownArrow)) { UICanvasOps::MoveWidget(m_Context, lSelected, +1); }
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_UpArrow))   { UICanvasOps::MoveWidget(m_Context, *lSelected, -1); }
+        if (ImGui::Shortcut(ImGuiMod_Ctrl | ImGuiKey_DownArrow)) { UICanvasOps::MoveWidget(m_Context, *lSelected, +1); }
     }
 
     // =============================================================================
@@ -204,18 +224,23 @@ namespace Opaax::Editor
 
         ImGui::SameLine();
 
-        const UIWidgetPath lSelected = m_Context.UICanvasDocument.SelectedPath();
+        // Delete takes any widget (the root empties the canvas); the others never the root, which has no siblings.
+        const TOptional<UIWidgetPath> lSelected = m_Context.UICanvasDocument.Selection();
+        const UIWidgetPath            lTarget   = lSelected.value_or(UIWidgetPath{});
+        const bool                    bCanMove  = lSelected.has_value() && UIAuthoredTree::CanMove(lTarget);
 
-        ImGui::BeginDisabled(lSelected.empty());
+        ImGui::BeginDisabled(!lSelected.has_value() || m_Context.UICanvasDocument.SelectedWidget() == nullptr);
         if (ImGui::Button("Delete"))
         {
-            UICanvasOps::RemoveWidget(m_Context, lSelected);
+            UICanvasOps::RemoveWidget(m_Context, lTarget);
         }
+        ImGui::EndDisabled();
 
+        ImGui::BeginDisabled(!bCanMove);
         ImGui::SameLine();
         if (ImGui::Button("Duplicate"))
         {
-            if (const UIWidgetPath lPath = UICanvasOps::DuplicateWidget(m_Context, lSelected); !lPath.empty())
+            if (const TOptional<UIWidgetPath> lPath = UICanvasOps::DuplicateWidget(m_Context, lTarget); lPath.has_value())
             {
                 m_Context.UICanvasDocument.Select(lPath);
             }
@@ -223,34 +248,30 @@ namespace Opaax::Editor
 
         // Sibling order is draw order, and screen order under a layout container.
         ImGui::SameLine();
-        if (ImGui::ArrowButton("MoveUp", ImGuiDir_Up))     { UICanvasOps::MoveWidget(m_Context, lSelected, -1); }
+        if (ImGui::ArrowButton("MoveUp", ImGuiDir_Up))     { UICanvasOps::MoveWidget(m_Context, lTarget, -1); }
         ImGui::SameLine();
-        if (ImGui::ArrowButton("MoveDown", ImGuiDir_Down)) { UICanvasOps::MoveWidget(m_Context, lSelected, +1); }
+        if (ImGui::ArrowButton("MoveDown", ImGuiDir_Down)) { UICanvasOps::MoveWidget(m_Context, lTarget, +1); }
         ImGui::EndDisabled();
 
         ImGui::Separator();
 
         if (ImGui::BeginChild("UITreeNodes", ImVec2(0.f, ImGui::GetContentRegionAvail().y * 0.5f)))
         {
-            UIWidget& lRoot = m_Context.UICanvasDocument.GetCanvas().Root();
-
-            // The root is a drop target too ("move back to the top level").
-            ImGui::TextDisabled("Canvas");
-            if (ImGui::BeginDragDropTarget())
+            // The file's root is the top node, a widget like the others (a drop on it moves under it).
+            if (UIWidget* const lRoot = m_Context.UICanvasDocument.FileRoot())
             {
-                if (ImGui::AcceptDragDropPayload(DRAG_PAYLOAD) != nullptr)
-                {
-                    UICanvasOps::ReparentWidget(m_Context, m_DragPath, UIWidgetPath{});
-                }
-                ImGui::EndDragDropTarget();
+                DrawNode(*lRoot, UIWidgetPath{});
+            }
+            else
+            {
+                ImGui::TextDisabled("Empty canvas: Add makes its root.");
             }
 
-            ImGui::Indent();
-            for (Uint32 lIndex = 0; lIndex < lRoot.GetChildren().size(); ++lIndex)
+            // A click on bare space selects nothing: the inspector shows the canvas's own field.
+            if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsAnyItemHovered())
             {
-                DrawNode(*lRoot.GetChildren()[lIndex], UIWidgetPath{ lIndex });
+                m_Context.UICanvasDocument.ClearSelection();
             }
-            ImGui::Unindent();
         }
         ImGui::EndChild();
     }
@@ -260,7 +281,7 @@ namespace Opaax::Editor
         ImGui::PushID(static_cast<int>(reinterpret_cast<UintPtr>(&InWidget)));
 
         const bool lLeaf     = InWidget.GetChildren().empty();
-        const bool lSelected = m_Context.UICanvasDocument.SelectedPath() == InPath;
+        const bool lSelected = m_Context.UICanvasDocument.IsSelected(InPath);
 
         ImGuiTreeNodeFlags lFlags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_DefaultOpen
                                   | ImGuiTreeNodeFlags_SpanAvailWidth;
@@ -277,8 +298,8 @@ namespace Opaax::Editor
             m_Context.UICanvasDocument.Select(InPath);
         }
 
-        // Drag to reparent. The path is stored at the source; the payload carries nothing.
-        if (ImGui::BeginDragDropSource())
+        // Drag to reparent (not the root). The path is stored at the source; the payload carries nothing.
+        if (UIAuthoredTree::CanMove(InPath) && ImGui::BeginDragDropSource())
         {
             m_DragPath = InPath;
             ImGui::SetDragDropPayload(DRAG_PAYLOAD, nullptr, 0);
@@ -325,10 +346,10 @@ namespace Opaax::Editor
                 const OpaaxStringID lName = lClass->GetName();
                 if (ImGui::Selectable(lName.CStr()))
                 {
-                    // Under the selection if any, else at the top level.
-                    const UIWidgetPath lPath = UICanvasOps::AddWidget(m_Context, lName,
-                                                                      m_Context.UICanvasDocument.SelectedPath());
-                    if (!lPath.empty())
+                    // Under the selection if any, else under the root.
+                    const TOptional<UIWidgetPath> lPath = UICanvasOps::AddWidget(
+                        m_Context, lName, m_Context.UICanvasDocument.Selection().value_or(UIWidgetPath{}));
+                    if (lPath.has_value())
                     {
                         m_Context.UICanvasDocument.Select(lPath);
                     }
@@ -346,9 +367,7 @@ namespace Opaax::Editor
     void UICanvasPanel::DrawInspector()
     {
         UICanvas&       lCanvas = m_Context.UICanvasDocument.GetCanvas();
-        UIWidget* const lWidget = m_Context.UICanvasDocument.SelectedPath().empty()
-                                      ? nullptr
-                                      : m_Context.UICanvasDocument.SelectedWidget();
+        UIWidget* const lWidget = m_Context.UICanvasDocument.SelectedWidget();
 
         // The undo gesture covers the fields below only. IsAnyItemActive is frame-global, so it is
         // sampled before the fields (a verb button pressed this frame must not open a phantom edit).
@@ -525,7 +544,9 @@ namespace Opaax::Editor
         const PendingModifierVerb lVerb = m_PendingModifierVerb;
         m_PendingModifierVerb = {};
 
-        const UIWidgetPath lPath = m_Context.UICanvasDocument.SelectedPath();
+        if (lVerb.Kind == EKind::None || !m_Context.UICanvasDocument.HasSelection()) { return; }
+
+        const UIWidgetPath lPath = *m_Context.UICanvasDocument.Selection();
         switch (lVerb.Kind)
         {
         case EKind::Add:      UICanvasOps::AddModifier(m_Context, lPath, lVerb.Type);           break;
@@ -725,7 +746,7 @@ namespace Opaax::Editor
 
         // The selected widget shown in a state of its own, without the pointer. Runtime only: Stop clears it.
         ImGui::SameLine();
-        UIWidget* const lSelected = lDoc.Resolve(lDoc.SelectedPath());
+        UIWidget* const lSelected = lDoc.SelectedWidget();
         ImGui::BeginDisabled(lSelected == nullptr);
         {
             const TOptional<EUIInteractionState> lForced = lSelected != nullptr ? lSelected->GetPreviewState()
@@ -780,12 +801,12 @@ namespace Opaax::Editor
 
         const Vector2F lLocalPx{ lIO.MousePos.x - InOrigin.x, lIO.MousePos.y - InOrigin.y };
 
-        m_HoverPath = bInHovered ? lDoc.PickAt(PreviewToCanvas(lLocalPx)) : UIWidgetPath{};
+        m_HoverPath = bInHovered ? lDoc.PickAt(PreviewToCanvas(lLocalPx)) : TOptional<UIWidgetPath>{};
 
         // A grip on the selection wins over whatever is under the pointer. The eight regions come from
         // EditorRectGeometry.
         ERectEdge lEdge = ERectEdge::None;
-        if (bInHovered && !m_bPreviewDrag && !lDoc.SelectedPath().empty() && lDoc.SelectedWidget() != nullptr)
+        if (bInHovered && !m_bPreviewDrag && lDoc.SelectedWidget() != nullptr)
         {
             lEdge = HitTestRect(SelectionRectPx(), lLocalPx.x, lLocalPx.y, GRIP_PX);
         }
@@ -803,7 +824,7 @@ namespace Opaax::Editor
             }
             else
             {
-                lDoc.Select(m_HoverPath);   // empty = bare canvas: clears
+                lDoc.Select(m_HoverPath);   // outside the file's root: clears
             }
 
             m_PreviewEdge      = lEdge;
@@ -816,7 +837,7 @@ namespace Opaax::Editor
         if (!m_bPreviewDrag)
         {
             // Arrow keys over the preview: 1 unit, Shift for 10.
-            if (bInHovered && !lDoc.SelectedPath().empty())
+            if (bInHovered && lDoc.HasSelection())
             {
                 const float lStep = lIO.KeyShift ? 10.f : 1.f;
                 Vector2F    lDelta{ 0.f, 0.f };
@@ -838,7 +859,7 @@ namespace Opaax::Editor
         {
             // The total since the press (ImGui's drag threshold keeps a click from nudging).
             UIWidget* const lWidget = lDoc.SelectedWidget();
-            if (!ImGui::IsMouseDragging(ImGuiMouseButton_Left) || lWidget == nullptr || lDoc.SelectedPath().empty())
+            if (!ImGui::IsMouseDragging(ImGuiMouseButton_Left) || lWidget == nullptr)
             {
                 return;
             }
@@ -890,7 +911,7 @@ namespace Opaax::Editor
     void UICanvasPanel::NudgeSelected(const Vector2F& InDelta, const char* InLabel)
     {
         UIWidget* const lWidget = m_Context.UICanvasDocument.SelectedWidget();
-        if (lWidget == nullptr || m_Context.UICanvasDocument.SelectedPath().empty()
+        if (lWidget == nullptr
             || (lWidget->GetParent() != nullptr && lWidget->GetParent()->ArrangesChildren()))
         {
             return;   // nothing, or placed by its container
@@ -928,24 +949,24 @@ namespace Opaax::Editor
                            InColor, 0.f, 0, InThickness);
         };
 
-        const auto lOutline = [&](const UIWidgetPath& InPath, const ImU32 InColor, const float InThickness)
+        const auto lOutline = [&](const TOptional<UIWidgetPath>& InPath, const ImU32 InColor, const float InThickness)
         {
-            UIWidget* const lWidget = InPath.empty() ? nullptr : lDoc.Resolve(InPath);
+            UIWidget* const lWidget = InPath.has_value() ? lDoc.Resolve(*InPath) : nullptr;
             if (lWidget != nullptr) { lRect(lWidget->GetBounds(), InColor, InThickness); }
         };
 
         // The screen edge (layout target) under everything: shows where the game's window ends.
         lRect(lCanvas.GetVisibleBounds(), IM_COL32(200, 200, 200, 110), 1.f);
 
-        if (m_HoverPath != lDoc.SelectedPath())
+        if (m_HoverPath != lDoc.Selection())
         {
             lOutline(m_HoverPath, IM_COL32(255, 255, 255, 90), 1.f);
         }
-        lOutline(lDoc.SelectedPath(), IM_COL32(255, 170, 40, 255), 2.f);
+        lOutline(lDoc.Selection(), IM_COL32(255, 170, 40, 255), 2.f);
 
         // Where clicks reach the selection when a pose moves its hit area (bMovesHitArea): its layout
         // rect through that pose, turned if the pose turns it. The orange rect and grips stay the layout.
-        if (const UIWidget* const lSelected = lDoc.SelectedPath().empty() ? nullptr : lDoc.SelectedWidget())
+        if (const UIWidget* const lSelected = lDoc.SelectedWidget())
         {
             const Affine2D lHit = lSelected->GetHitTransform();
             if (!lHit.IsIdentity())
@@ -964,7 +985,7 @@ namespace Opaax::Editor
         }
 
         // The eight grips, on the rect the hit-test uses.
-        if (!lDoc.SelectedPath().empty() && lDoc.SelectedWidget() != nullptr)
+        if (lDoc.SelectedWidget() != nullptr)
         {
             const TEditorRect<float> lRect = SelectionRectPx();
             const float lXs[3] = { lRect.X, lRect.X + lRect.Width * 0.5f, lRect.X + lRect.Width };

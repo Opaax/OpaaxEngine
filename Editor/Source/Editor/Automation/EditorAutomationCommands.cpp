@@ -22,6 +22,7 @@
 #include "Editor/EditorLevelDocument.h"
 #include "Editor/EditorMapDocument.h"
 #include "Editor/EditorUICanvasDocument.h"
+#include "Editor/Panels/UICanvasPanel.h"   // ui.close hides it
 #include "Editor/Operation/UICanvasOperations.h"
 #include "UI/UIWidget.h"
 #include "Editor/Extensions/EditorExtensionRegistrar.h"
@@ -1205,6 +1206,13 @@ namespace Opaax::Editor::EditorAutomation
         // =========================================================================
         void RegisterUIModifiers(Commands& InCommands, EditorContext& InContext);
 
+        /** The widget named InName in the open canvas, the file's root included; null if none (or empty). */
+        UIWidget* FindUIWidget(EditorUICanvasDocument& InDocument, const OpaaxString& InName)
+        {
+            UIWidget* const lRoot = InDocument.FileRoot();
+            return lRoot != nullptr ? lRoot->FindByName(InName) : nullptr;
+        }
+
         void RegisterUI(Commands& InCommands, EditorContext& InContext)
         {
             InCommands.Register("ui.new",
@@ -1232,7 +1240,8 @@ namespace Opaax::Editor::EditorAutomation
 
             InCommands.Register("ui.widget.add",
                 "Adds a widget of {type} (UIPanel, UIText, UIButton...) to the canvas open in the UI panel, under the "
-                "widget named {parent} (default: the top level), as the panel's Add does. Undoable. Answers its {name}.",
+                "widget named {parent} (default: the file's root; on an empty canvas the widget becomes the root), as "
+                "the panel's Add does. Undoable. Answers its {name}.",
                 [&InContext](const nlohmann::json& InParams)
                 {
                     EditorUICanvasDocument& lDocument = InContext.UICanvasDocument;
@@ -1245,28 +1254,49 @@ namespace Opaax::Editor::EditorAutomation
                     const OpaaxString lParentName = InParams.value("parent", OpaaxString());
                     if (!lParentName.IsEmpty())
                     {
-                        const UIWidget* lFound = lDocument.GetCanvas().Root().FindByName(lParentName);
+                        const UIWidget* lFound = FindUIWidget(lDocument, lParentName);
                         if (lFound == nullptr)
                         {
                             return AutomationResult::Fail("no widget named '" + lParentName + "' (ui.widget.list)");
                         }
-                        lParent = lDocument.PathOf(*lFound);
+                        lParent = *lDocument.PathOf(*lFound);   // found under the root: it has a path
                     }
 
-                    const UIWidgetPath lPath = UICanvasOps::AddWidget(InContext,
-                                                                      OpaaxStringID(InParams.value("type", OpaaxString())),
-                                                                      lParent);
-                    if (lPath.empty())
+                    const TOptional<UIWidgetPath> lPath = UICanvasOps::AddWidget(
+                        InContext, OpaaxStringID(InParams.value("type", OpaaxString())), lParent);
+                    if (!lPath.has_value())
                     {
                         return AutomationResult::Fail("not added: \"type\" names a registered widget class (UIPanel, "
                                                       "UIText...)");
                     }
-                    return AutomationResult::Ok(nlohmann::json{ { "name", lDocument.Resolve(lPath)->Name } });
+                    return AutomationResult::Ok(nlohmann::json{ { "name", lDocument.Resolve(*lPath)->Name } });
+                });
+
+            InCommands.Register("ui.close",
+                "Closes the canvas open in the UI panel and hides the panel, so its file is free (to delete, to move). "
+                "Unsaved changes are refused unless {discard}: true. Answers {closed}.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    EditorUICanvasDocument& lDocument = InContext.UICanvasDocument;
+                    if (!lDocument.IsOpen())
+                    {
+                        return AutomationResult::Fail("no canvas is open in the UI panel");
+                    }
+                    const bool bDiscard = InParams.value("discard", false);
+                    if (lDocument.IsDirty() && !bDiscard)
+                    {
+                        return AutomationResult::Fail("the canvas has unsaved changes: save it (Editor.Command.SaveUI) "
+                                                      "or pass \"discard\": true");
+                    }
+
+                    UICanvasOps::Close(InContext, /*bInDiscard*/ true);
+                    InContext.Panels.SetVisible(UICanvasPanel::PanelID(), false);
+                    return AutomationResult::Ok(nlohmann::json{ { "closed", true } });
                 });
 
             InCommands.Register("ui.widget.select",
-                "Selects the widget named {name} in the UI panel's canvas (what its copy, paste and delete act on); "
-                "an empty name clears the selection.",
+                "Selects the widget named {name} in the UI panel's canvas, the file's root included (what its copy, "
+                "paste and delete act on); an empty name clears the selection.",
                 [&InContext](const nlohmann::json& InParams)
                 {
                     EditorUICanvasDocument& lDocument = InContext.UICanvasDocument;
@@ -1282,7 +1312,7 @@ namespace Opaax::Editor::EditorAutomation
                         return AutomationResult::Ok();
                     }
 
-                    const UIWidget* lFound = lDocument.GetCanvas().Root().FindByName(lName);
+                    const UIWidget* lFound = FindUIWidget(lDocument, lName);
                     if (lFound == nullptr)
                     {
                         return AutomationResult::Fail("no widget named '" + lName + "' (ui.widget.list)");
@@ -1292,9 +1322,9 @@ namespace Opaax::Editor::EditorAutomation
                 });
 
             InCommands.Register("ui.widget.list",
-                "The widgets of the UI panel's canvas, in tree order: {widgets: [{name, type, parent, interaction, "
-                "brush, text}]} (brush: what an image or a button draws now; text: what a text shows now), and the "
-                "{selected} one's name.",
+                "The widgets of the UI panel's canvas, in tree order from the file's root (first, its parent \"\"): "
+                "{widgets: [{name, type, parent, interaction, brush, text}]} (brush: what an image or a button draws "
+                "now; text: what a text shows now), and the {selected} one's name.",
                 [&InContext](const nlohmann::json&)
                 {
                     EditorUICanvasDocument& lDocument = InContext.UICanvasDocument;
@@ -1304,27 +1334,32 @@ namespace Opaax::Editor::EditorAutomation
                     }
 
                     nlohmann::json lWidgets = nlohmann::json::array();
-                    const TFunction<void(const UIWidget&)> lWalk = [&lWidgets, &lWalk](const UIWidget& InWidget)
+                    const TFunction<void(const UIWidget&, const OpaaxString&)> lWalk =
+                        [&lWidgets, &lWalk](const UIWidget& InWidget, const OpaaxString& InParent)
                     {
+                        nlohmann::json lRow{ { "name", InWidget.Name },
+                                             { "type", InWidget.GetClass().GetName().CStr() },
+                                             { "parent", InParent },
+                                             { "interaction", ToString(InWidget.GetInteractionState()) } };
+                        if (const OpaaxString lBrush = InWidget.DescribeBrush(); !lBrush.IsEmpty())
+                        {
+                            lRow["brush"] = lBrush;
+                        }
+                        if (const UIText* lText = Cast<UIText>(&InWidget))
+                        {
+                            lRow["text"] = lText->GetDisplayText();
+                        }
+                        lWidgets.push_back(Move(lRow));
+
                         for (const TStrongObjectPtr<UIWidget>& lChild : InWidget.GetChildren())
                         {
-                            nlohmann::json lRow{ { "name", lChild->Name },
-                                                 { "type", lChild->GetClass().GetName().CStr() },
-                                                 { "parent", InWidget.Name },
-                                                 { "interaction", ToString(lChild->GetInteractionState()) } };
-                            if (const OpaaxString lBrush = lChild->DescribeBrush(); !lBrush.IsEmpty())
-                            {
-                                lRow["brush"] = lBrush;
-                            }
-                            if (const UIText* lText = Cast<UIText>(lChild.Get()))
-                            {
-                                lRow["text"] = lText->GetDisplayText();
-                            }
-                            lWidgets.push_back(Move(lRow));
-                            lWalk(*lChild);
+                            lWalk(*lChild, InWidget.Name);
                         }
                     };
-                    lWalk(lDocument.GetCanvas().Root());
+                    if (const UIWidget* const lRoot = lDocument.FileRoot())   // none: an empty canvas
+                    {
+                        lWalk(*lRoot, OpaaxString());
+                    }
 
                     const UIWidget* lSelected = lDocument.SelectedWidget();
                     return AutomationResult::Ok(nlohmann::json{
@@ -1344,7 +1379,7 @@ namespace Opaax::Editor::EditorAutomation
                 OutError = "no canvas is open in the UI panel: ui.new makes one";
                 return nullptr;
             }
-            if (lDocument.SelectedPath().empty() || lDocument.SelectedWidget() == nullptr)
+            if (lDocument.SelectedWidget() == nullptr)
             {
                 OutError = "no widget is selected: ui.widget.select names one";
                 return nullptr;
@@ -1376,7 +1411,7 @@ namespace Opaax::Editor::EditorAutomation
                     OpaaxString lError;
                     if (SelectedUIWidget(InContext, lError) == nullptr) { return AutomationResult::Fail(lError); }
 
-                    const Int32 lIndex = UICanvasOps::AddModifier(InContext, InContext.UICanvasDocument.SelectedPath(),
+                    const Int32 lIndex = UICanvasOps::AddModifier(InContext, *InContext.UICanvasDocument.Selection(),
                                                                   OpaaxStringID(InParams.value("type", OpaaxString())));
                     if (lIndex < 0)
                     {
@@ -1413,7 +1448,7 @@ namespace Opaax::Editor::EditorAutomation
                         return AutomationResult::Fail("\"values\" is an object of the fields to change");
                     }
 
-                    if (!UICanvasOps::SetWidget(InContext, InContext.UICanvasDocument.SelectedPath(), *lValues, &lError))
+                    if (!UICanvasOps::SetWidget(InContext, *InContext.UICanvasDocument.Selection(), *lValues, &lError))
                     {
                         return AutomationResult::Fail(lError);
                     }
@@ -1435,7 +1470,7 @@ namespace Opaax::Editor::EditorAutomation
                         return AutomationResult::Fail("\"values\" is an object of the fields to change");
                     }
 
-                    if (!UICanvasOps::SetModifier(InContext, InContext.UICanvasDocument.SelectedPath(),
+                    if (!UICanvasOps::SetModifier(InContext, *InContext.UICanvasDocument.Selection(),
                                                   InParams.value("index", 0u), *lValues, &lError))
                     {
                         return AutomationResult::Fail(lError + " (ui.modifier.list)");
@@ -1450,7 +1485,7 @@ namespace Opaax::Editor::EditorAutomation
                     OpaaxString lError;
                     if (SelectedUIWidget(InContext, lError) == nullptr) { return AutomationResult::Fail(lError); }
 
-                    if (!UICanvasOps::RemoveModifier(InContext, InContext.UICanvasDocument.SelectedPath(),
+                    if (!UICanvasOps::RemoveModifier(InContext, *InContext.UICanvasDocument.Selection(),
                                                      InParams.value("index", 0u)))
                     {
                         return AutomationResult::Fail("the selected widget has no modifier at that index (ui.modifier.list)");
@@ -1489,7 +1524,7 @@ namespace Opaax::Editor::EditorAutomation
                     }
 
                     const OpaaxString lName   = InParams.value("widget", OpaaxString());
-                    UIWidget* const   lWidget = lName.IsEmpty() ? nullptr : lDocument.GetCanvas().Root().FindByName(lName);
+                    UIWidget* const   lWidget = lName.IsEmpty() ? nullptr : FindUIWidget(lDocument, lName);
                     if (lWidget == nullptr)
                     {
                         return AutomationResult::Fail("no widget named '" + lName + "' (ui.widget.list)");
@@ -1518,7 +1553,7 @@ namespace Opaax::Editor::EditorAutomation
                     }
 
                     const OpaaxString lName   = InParams.value("widget", OpaaxString());
-                    UIWidget* const   lWidget = lName.IsEmpty() ? nullptr : lDocument.GetCanvas().Root().FindByName(lName);
+                    UIWidget* const   lWidget = lName.IsEmpty() ? nullptr : FindUIWidget(lDocument, lName);
                     if (lWidget == nullptr)
                     {
                         return AutomationResult::Fail("no widget named '" + lName + "' (ui.widget.list)");
@@ -1555,7 +1590,7 @@ namespace Opaax::Editor::EditorAutomation
                     OpaaxString lError;
                     if (SelectedUIWidget(InContext, lError) == nullptr) { return AutomationResult::Fail(lError); }
 
-                    if (!UICanvasOps::MoveModifier(InContext, InContext.UICanvasDocument.SelectedPath(),
+                    if (!UICanvasOps::MoveModifier(InContext, *InContext.UICanvasDocument.Selection(),
                                                    InParams.value("index", 0u), InParams.value("delta", 0)))
                     {
                         return AutomationResult::Fail("nothing moved: no modifier at that index, or already at that end");
@@ -1654,17 +1689,11 @@ namespace Opaax::Editor::EditorAutomation
 
             InCommands.Register("asset.new",
                 "Creates an asset of {class} at {path} (.opaaxasset), every field at its default, then sets "
-                "{properties} if given, saves and opens it. Refuses a file that exists.",
+                "{properties} if given, saves and opens it. A class read from files of its own is made as the "
+                "Resource Browser's New Asset makes it ({path} in its extension: a UI Canvas's .opaaxui) and answers "
+                "{path, class, document: true}. Refuses a file that exists.",
                 [&InContext](const nlohmann::json& InParams)
                 {
-                    OpaaxString lPath;
-                    OpaaxString lError;
-                    if (!AssetPath(InContext, InParams, lPath, lError)
-                        || !NewFilePath(InContext, lPath, "path", AssetFile::ASSET_EXTENSION, lError))
-                    {
-                        return AutomationResult::Fail(lError);
-                    }
-
                     const OpaaxString  lClassName = InParams.value("class", OpaaxString());
                     const ObjectClass* lClass =
                         InContext.Engine.GetRegistries().ObjectClasses().FindByName(OpaaxStringID::Find(lClassName));
@@ -1672,6 +1701,36 @@ namespace Opaax::Editor::EditorAutomation
                     {
                         return AutomationResult::Fail("\"class\" names a registered asset class (asset.classes lists them): '"
                                                       + lClassName + "'");
+                    }
+
+                    // A class read from files of its own: made by its type's Create, in its extension.
+                    const AssetTypeDesc* const lCreate = InContext.Extensions.AssetTypes().CreateOf(*lClass);
+                    const OpaaxString lExtension = lCreate != nullptr ? lCreate->CreateExtension
+                                                                      : OpaaxString(AssetFile::ASSET_EXTENSION);
+
+                    OpaaxString lPath;
+                    OpaaxString lError;
+                    if (!AssetPath(InContext, InParams, lPath, lError)
+                        || !NewFilePath(InContext, lPath, "path", lExtension.CStr(), lError))
+                    {
+                        return AutomationResult::Fail(lError);
+                    }
+
+                    if (lCreate != nullptr)
+                    {
+                        if (!lCreate->Create(InContext, lPath))
+                        {
+                            return AutomationResult::Fail("the file was not written (see the log)");
+                        }
+                        return AutomationResult::Ok(nlohmann::json{
+                            { "path",     InContext.Paths.AbsoluteToAsset(lPath).CStr() },
+                            { "class",    lClass->GetName().CStr() },
+                            { "document", true } });
+                    }
+                    if (lClass->IsReadFromSourceFiles())
+                    {
+                        return AutomationResult::Fail("'" + lClassName + "' is read from files of its own, and its type "
+                                                      "registers no Create");
                     }
 
                     if (!InContext.Assets.Create(lPath, *lClass, &lError))

@@ -31,11 +31,12 @@ namespace Opaax
          */
         inline constexpr Uint32 UI_FORMAT_VERSION = 2;
 
-        /** A canvas file: reference height and the root's children. */
+        /** A canvas file: reference height and its root. */
         struct UICanvasDoc
         {
             float                      ReferenceHeight = 1080.f;
-            TStrongObjectPtr<UIWidget> Root;   // a UIPanel; its children are the authored tree
+            TStrongObjectPtr<UIWidget> Root;   // any widget; it and its subtree are the authored tree (what the game
+                                               // mounts). Null: an empty canvas, written without a "Root" key
         };
 
         /**
@@ -56,7 +57,7 @@ namespace Opaax
 
         /**
          * Parses InText into OutDoc, making widgets of the classes InClasses holds. OutDoc is untouched on
-         * failure.
+         * failure. A text without a "Root" key is an empty canvas (OutDoc.Root null).
          * @return False on malformed JSON, an unsupported version or a value of the wrong type
          */
         bool Deserialize(const OpaaxString& InText, const ObjectClassRegistry& InClasses, UICanvasDoc& OutDoc);
