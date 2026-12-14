@@ -700,10 +700,16 @@ namespace Opaax::Editor
                 return !lWanted.IsEmpty() && InContext.Paths.AbsoluteToAsset(InContext.LevelDocument.AbsPath()) == lWanted;
             });
 
-        // A canvas opens in the UI panel (it is a document).
+        // A canvas opens in the UI panel (it is a document). New Asset makes an empty one and opens it.
         lTypes.Register<UICanvasAsset>()
             .SetLabel(OpaaxString("UI Canvas"))
             .SetGlyph(OpaaxString("[UI]"))
+            .SetCreate(OpaaxString(UICanvasFile::UI_EXTENSION), [](EditorContext& InContext, const OpaaxString& InAbsPath)
+            {
+                InContext.Extensions.Commands().Execute(Tags::EDITOR_COMMAND_NEW_UI_AT, InContext,
+                                                        UICanvasPathParams{InAbsPath});
+                return InContext.FileSystem.IsPathExist(InAbsPath);
+            })
             .SetActivate([](EditorContext& InContext, const OpaaxString& InAbsPath)
             {
                 if (!InContext.UICanvasDocument.Open(InAbsPath, InContext.Engine.GetRegistries().ObjectClasses()))

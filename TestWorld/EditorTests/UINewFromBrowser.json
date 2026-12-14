@@ -1,0 +1,31 @@
+[
+    {
+        "id": "new-canvas",
+        "command": "asset.new",
+        "params": { "class": "UICanvasAsset", "path": "Scratch/Menus/NewUICanvas.opaaxui" },
+        "expect": { "path": "Scratch/Menus/NewUICanvas.opaaxui", "class": "UICanvasAsset", "document": true }
+    },
+    {
+        "id": "opened-in-ui-panel",
+        "command": "ui.widget.list",
+        "expect": { "widgets": [ { "name": "Root", "type": "UIPanel", "parent": "" } ] }
+    },
+    {
+        "id": "existing-refused",
+        "command": "asset.new",
+        "params": { "class": "UICanvasAsset", "path": "Scratch/Menus/NewUICanvas.opaaxui" },
+        "expectFailure": true
+    },
+    {
+        "id": "wrong-extension-refused",
+        "command": "asset.new",
+        "params": { "class": "UICanvasAsset", "path": "Scratch/Menus/Other.opaaxasset" },
+        "expectFailure": true
+    },
+    {
+        "id": "listed-as-canvas",
+        "command": "asset.open",
+        "params": { "path": "Scratch/Menus/NewUICanvas.opaaxui" },
+        "expect": { "class": "UICanvasAsset", "document": true }
+    }
+]

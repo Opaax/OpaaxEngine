@@ -2,6 +2,7 @@
 
 #include "Editor/Assets/AssetEditors.h"
 #include "Editor/EditorContext.h"
+#include "Editor/Extensions/EditorExtensionRegistrar.h"   // AssetTypes: a class's Create
 #include "Editor/EditorLevelDocument.h"
 #include "Editor/EditorMapDocument.h"
 #include "Core/String/OpaaxPathString.h"
@@ -986,14 +987,32 @@ namespace Opaax::Editor
             return;
         }
 
-        // New<Class>, then New<Class>1, New<Class>2...: a new asset never replaces a file.
-        const OpaaxString lStem = OpaaxString("New") + lClass->GetName().ToString();
-        OpaaxString       lPath = PathString::Join(InParams.FolderAbsPath, lStem + AssetFile::ASSET_EXTENSION);
+        // A class read from files of its own is made by its Create (a UI canvas), named after its label.
+        const AssetTypeDesc* const lCreate = InContext.Extensions.AssetTypes().CreateOf(*lClass);
+        if (lClass->IsReadFromSourceFiles() && lCreate == nullptr)
+        {
+            OPAAX_LOG(LogEditorCommands, Warn, "New Asset ignored — '{}' is read from files of its own, and its "
+                      "type registers no Create", InParams.ClassName);
+            return;
+        }
 
+        const OpaaxString lStem = lCreate != nullptr
+                                      ? OpaaxString("New") + InContext.Extensions.AssetTypes().LabelOf(*lClass).Replace(" ", "")
+                                      : OpaaxString("New") + lClass->GetName().ToString();
+        const OpaaxString lExtension = lCreate != nullptr ? lCreate->CreateExtension
+                                                          : OpaaxString(AssetFile::ASSET_EXTENSION);
+
+        // New<Name>, then New<Name>1, New<Name>2...: a new asset never replaces a file.
+        OpaaxString lPath = PathString::Join(InParams.FolderAbsPath, lStem + lExtension);
         for (Uint32 lNumber = 1; InContext.FileSystem.IsPathExist(lPath) && lNumber < 1000; ++lNumber)
         {
-            lPath = PathString::Join(InParams.FolderAbsPath,
-                                     lStem + OpaaxString::FromUInt(lNumber) + AssetFile::ASSET_EXTENSION);
+            lPath = PathString::Join(InParams.FolderAbsPath, lStem + OpaaxString::FromUInt(lNumber) + lExtension);
+        }
+
+        if (lCreate != nullptr)
+        {
+            lCreate->Create(InContext, lPath);
+            return;
         }
 
         InContext.Assets.Create(lPath, *lClass);

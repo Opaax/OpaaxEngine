@@ -16,6 +16,9 @@ namespace Opaax::Editor
     /** What a double-click on a file of the class does, given its absolute path: false when it did not open. */
     using FAssetActivate = TFunction<bool(EditorContext&, const OpaaxString&)>;
 
+    /** Writes a new file of the class at the absolute path given (free, in its own extension): false when it did not. */
+    using FAssetCreate = TFunction<bool(EditorContext&, const OpaaxString&)>;
+
     /** What SetEditor<T> accepts: an asset editor built from the context only. */
     template<typename T>
     concept CAssetEditor = CDerivedFrom<T, IAssetEditor> && CConstructibleFrom<T, EditorContext&>;
@@ -33,6 +36,8 @@ namespace Opaax::Editor
         OpaaxString         Category;   // the New Asset submenu ("Movement")
         FAssetEditorFactory Editor;     // empty: the property editor
         FAssetActivate      Activate;   // empty: a double-click opens the asset's window
+        OpaaxString         CreateExtension;   // the file a Create writes (".opaaxui")
+        FAssetCreate        Create;     // a class read from files of its own: how New Asset makes one
     };
 
     class AssetTypeRegistry;
@@ -70,6 +75,13 @@ namespace Opaax::Editor
          * asset.open automation command does it too.
          */
         AssetTypeBuilder& SetActivate(FAssetActivate InActivate);
+
+        /**
+         * How New Asset makes a file of a class read from files of its own (a UI canvas, a level): it
+         * writes a new InExtension file at the path it is given. A class with a file of its own and no
+         * Create is not offered in New Asset. Not inherited: a subclass's file may differ.
+         */
+        AssetTypeBuilder& SetCreate(OpaaxString InExtension, FAssetCreate InCreate);
 
     private:
         AssetTypeRegistry& m_Registry;
@@ -162,6 +174,13 @@ namespace Opaax::Editor
                 if (lEntry != nullptr && lEntry->Activate) { return &lEntry->Activate; }
             }
             return nullptr;
+        }
+
+        /** Its own Create entry (a Create and its extension), or null. */
+        const AssetTypeDesc* CreateOf(const ObjectClass& InClass) const noexcept
+        {
+            const AssetTypeDesc* lEntry = FindExact(InClass);
+            return (lEntry != nullptr && lEntry->Create && !lEntry->CreateExtension.IsEmpty()) ? lEntry : nullptr;
         }
 
         const TDynArray<AssetTypeDesc>& Entries() const noexcept { return m_Entries; }
@@ -270,6 +289,13 @@ namespace Opaax::Editor
     inline AssetTypeBuilder& AssetTypeBuilder::SetActivate(FAssetActivate InActivate)
     {
         m_Registry.m_Entries[m_Index].Activate = Move(InActivate);
+        return *this;
+    }
+
+    inline AssetTypeBuilder& AssetTypeBuilder::SetCreate(OpaaxString InExtension, FAssetCreate InCreate)
+    {
+        m_Registry.m_Entries[m_Index].CreateExtension = Move(InExtension);
+        m_Registry.m_Entries[m_Index].Create          = Move(InCreate);
         return *this;
     }
 }

@@ -21,7 +21,9 @@ A file or folder dragged onto a folder (a tile, a tree row or a segment of the p
 moves there; one from the read-only roots is copied instead. **Panels > Resource Browser 2** opens a
 second browser with its own view, folder and selection, to drag files from one folder to another. The
 right-click menu has the same entries, greyed where they do not apply, and **New Folder**: a folder
-named `New Folder` (or the next free name), selected with its name ready to type. While the editor
+named `New Folder` (or the next free name), selected with its name ready to type. **New Asset** makes
+an asset of a class in the folder; **New Asset > UI Canvas** writes `NewUICanvas.opaaxui` (or the next
+free name) and opens it in the UI panel. While the editor
 plays, files do not change: the keys and menus only log a warning.
 
 ### Folder colours

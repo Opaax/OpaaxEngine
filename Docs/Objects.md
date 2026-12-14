@@ -207,7 +207,9 @@ read (a texture hands its pixels to the GPU there), and `GetResourceSize()` says
 the resource statistics. One extension belongs to one class: registering a second class for `.wave`
 is refused. In the editor the file shows as an asset of its class and opens in a window on
 double-click, read-only (its file is the source, never rewritten); New Asset does not offer the
-class, since the file comes from elsewhere.
+class, since the file comes from elsewhere, unless its type says how to write a new one:
+`AssetTypes().Register<T>().SetCreate(".wave", ...)` gets the free path (`NewEnemyWave.wave`, numbered
+when taken) and writes the file there. A UI canvas is made that way (New Asset > UI Canvas).
 
 ## In the editor
 

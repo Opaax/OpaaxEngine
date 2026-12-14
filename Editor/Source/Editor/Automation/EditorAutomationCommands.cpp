@@ -1655,17 +1655,11 @@ namespace Opaax::Editor::EditorAutomation
 
             InCommands.Register("asset.new",
                 "Creates an asset of {class} at {path} (.opaaxasset), every field at its default, then sets "
-                "{properties} if given, saves and opens it. Refuses a file that exists.",
+                "{properties} if given, saves and opens it. A class read from files of its own is made as the "
+                "Resource Browser's New Asset makes it ({path} in its extension: a UI Canvas's .opaaxui) and answers "
+                "{path, class, document: true}. Refuses a file that exists.",
                 [&InContext](const nlohmann::json& InParams)
                 {
-                    OpaaxString lPath;
-                    OpaaxString lError;
-                    if (!AssetPath(InContext, InParams, lPath, lError)
-                        || !NewFilePath(InContext, lPath, "path", AssetFile::ASSET_EXTENSION, lError))
-                    {
-                        return AutomationResult::Fail(lError);
-                    }
-
                     const OpaaxString  lClassName = InParams.value("class", OpaaxString());
                     const ObjectClass* lClass =
                         InContext.Engine.GetRegistries().ObjectClasses().FindByName(OpaaxStringID::Find(lClassName));
@@ -1673,6 +1667,36 @@ namespace Opaax::Editor::EditorAutomation
                     {
                         return AutomationResult::Fail("\"class\" names a registered asset class (asset.classes lists them): '"
                                                       + lClassName + "'");
+                    }
+
+                    // A class read from files of its own: made by its type's Create, in its extension.
+                    const AssetTypeDesc* const lCreate = InContext.Extensions.AssetTypes().CreateOf(*lClass);
+                    const OpaaxString lExtension = lCreate != nullptr ? lCreate->CreateExtension
+                                                                      : OpaaxString(AssetFile::ASSET_EXTENSION);
+
+                    OpaaxString lPath;
+                    OpaaxString lError;
+                    if (!AssetPath(InContext, InParams, lPath, lError)
+                        || !NewFilePath(InContext, lPath, "path", lExtension.CStr(), lError))
+                    {
+                        return AutomationResult::Fail(lError);
+                    }
+
+                    if (lCreate != nullptr)
+                    {
+                        if (!lCreate->Create(InContext, lPath))
+                        {
+                            return AutomationResult::Fail("the file was not written (see the log)");
+                        }
+                        return AutomationResult::Ok(nlohmann::json{
+                            { "path",     InContext.Paths.AbsoluteToAsset(lPath).CStr() },
+                            { "class",    lClass->GetName().CStr() },
+                            { "document", true } });
+                    }
+                    if (lClass->IsReadFromSourceFiles())
+                    {
+                        return AutomationResult::Fail("'" + lClassName + "' is read from files of its own, and its type "
+                                                      "registers no Create");
                     }
 
                     if (!InContext.Assets.Create(lPath, *lClass, &lError))

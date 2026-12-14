@@ -1206,10 +1206,13 @@ namespace Opaax::Editor
 
         const AssetTypeRegistry& lAssetTypes = m_Context.Extensions.AssetTypes();
 
-        // A class read from files of its own comes with its file: nothing to make here.
+        // A class read from files of its own is offered only when its type says how to make one (a UI canvas).
         TDynArray<const ObjectClass*> lClasses =
             m_Context.Engine.GetRegistries().ObjectClasses().GetClassesOf(Asset::StaticClass(), /*bInConcreteOnly*/ true);
-        Algo::RemoveIf(lClasses, [](const ObjectClass* InClass) { return InClass->IsReadFromSourceFiles(); });
+        Algo::RemoveIf(lClasses, [&lAssetTypes](const ObjectClass* InClass)
+        {
+            return InClass->IsReadFromSourceFiles() && lAssetTypes.CreateOf(*InClass) == nullptr;
+        });
 
         // Categories in the order their first class registered; a class without one sits at the top level.
         TDynArray<OpaaxString> lCategories;
