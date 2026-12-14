@@ -41,16 +41,12 @@ namespace Opaax::Editor
             InContext.Undo.Record(Move(lStep));
         }
 
-        /** Whether InMaybeAncestor is a prefix of InPath (the node is inside that subtree). */
-        bool IsInside(const UIWidgetPath& InPath, const UIWidgetPath& InMaybeAncestor)
+        /** True, with a warning, when InPath is the file's root, which InVerb ("Delete"...) refuses. */
+        bool RefuseRoot(const UIWidgetPath& InPath, const char* InVerb)
         {
-            if (InMaybeAncestor.size() > InPath.size()) { return false; }
+            if (UIAuthoredTree::CanRestructure(InPath)) { return false; }
 
-            for (Uint64 lIndex = 0; lIndex < InMaybeAncestor.size(); ++lIndex)
-            {
-                if (InPath[lIndex] != InMaybeAncestor[lIndex]) { return false; }
-            }
-
+            OPAAX_LOG(LogEditorUICanvasDocument, Warn, "{} — the root is the file itself and stays the root", InVerb);
             return true;
         }
     }
@@ -60,8 +56,8 @@ namespace Opaax::Editor
         return InContext.UICanvasDocument.Serialize();
     }
 
-    UIWidgetPath UICanvasOps::AddWidget(EditorContext& InContext, const OpaaxStringID InType,
-                                        const UIWidgetPath& InParent)
+    TOptional<UIWidgetPath> UICanvasOps::AddWidget(EditorContext& InContext, const OpaaxStringID InType,
+                                                   const UIWidgetPath& InParent)
     {
         if (!InContext.UICanvasDocument.IsOpen()) { return {}; }
 
@@ -83,7 +79,7 @@ namespace Opaax::Editor
 
         // A new widget is named after its type, numbered when the canvas has one already.
         lWidget->Name = InType.ToString();
-        UIWidgetNames::NameUniquely(InContext.UICanvasDocument.GetCanvas().Root(), *lWidget);
+        UIWidgetNames::NameUniquely(*InContext.UICanvasDocument.FileRoot(), *lWidget);
 
         UIWidget* const lAdded = lParent->AddChild(Move(lWidget));
         Record(InContext, Move(lBefore), "Add Widget");
@@ -95,11 +91,7 @@ namespace Opaax::Editor
     {
         if (!InContext.UICanvasDocument.IsOpen()) { return false; }
 
-        if (InPath.empty())
-        {
-            OPAAX_LOG(LogEditorUICanvasDocument, Warn, "Delete — the root is the canvas itself and stays");
-            return false;
-        }
+        if (RefuseRoot(InPath, "Delete")) { return false; }
 
         UIWidget* const lWidget = InContext.UICanvasDocument.Resolve(InPath);
         if (lWidget == nullptr || lWidget->GetParent() == nullptr) { return false; }
@@ -116,10 +108,10 @@ namespace Opaax::Editor
     bool UICanvasOps::ReparentWidget(EditorContext& InContext, const UIWidgetPath& InPath,
                                      const UIWidgetPath& InNewParent)
     {
-        if (!InContext.UICanvasDocument.IsOpen() || InPath.empty()) { return false; }
+        if (!InContext.UICanvasDocument.IsOpen() || RefuseRoot(InPath, "Reparent")) { return false; }
 
         // Moving a node into its own subtree would create a cycle: refused.
-        if (IsInside(InNewParent, InPath))
+        if (!UIAuthoredTree::CanReparent(InPath, InNewParent))
         {
             OPAAX_LOG(LogEditorUICanvasDocument, Warn, "Reparent — a widget cannot move inside itself");
             return false;
@@ -144,7 +136,7 @@ namespace Opaax::Editor
 
     bool UICanvasOps::MoveWidget(EditorContext& InContext, const UIWidgetPath& InPath, const Int32 InDelta)
     {
-        if (!InContext.UICanvasDocument.IsOpen() || InPath.empty() || InDelta == 0) { return false; }
+        if (!InContext.UICanvasDocument.IsOpen() || InDelta == 0 || RefuseRoot(InPath, "Move")) { return false; }
 
         UIWidget* const lWidget = InContext.UICanvasDocument.Resolve(InPath);
         if (lWidget == nullptr || lWidget->GetParent() == nullptr) { return false; }
@@ -167,9 +159,9 @@ namespace Opaax::Editor
         return true;
     }
 
-    UIWidgetPath UICanvasOps::DuplicateWidget(EditorContext& InContext, const UIWidgetPath& InPath)
+    TOptional<UIWidgetPath> UICanvasOps::DuplicateWidget(EditorContext& InContext, const UIWidgetPath& InPath)
     {
-        if (!InContext.UICanvasDocument.IsOpen() || InPath.empty()) { return {}; }
+        if (!InContext.UICanvasDocument.IsOpen() || RefuseRoot(InPath, "Duplicate")) { return {}; }
 
         UIWidget* const lWidget = InContext.UICanvasDocument.Resolve(InPath);
         if (lWidget == nullptr || lWidget->GetParent() == nullptr) { return {}; }
@@ -180,7 +172,7 @@ namespace Opaax::Editor
         OpaaxString lBefore = Snapshot(InContext);
 
         // The whole copy: a name its original keeps would make FindByName ambiguous.
-        UIWidgetNames::NameUniquely(InContext.UICanvasDocument.GetCanvas().Root(), *lClone);
+        UIWidgetNames::NameUniquely(*InContext.UICanvasDocument.FileRoot(), *lClone);
 
         UIWidget* const lAdded = lWidget->GetParent()->AddChild(Move(lClone), InPath.back() + 1);
         Record(InContext, Move(lBefore), "Duplicate Widget");
@@ -190,14 +182,14 @@ namespace Opaax::Editor
 
     OpaaxString UICanvasOps::CopyWidget(EditorContext& InContext, const UIWidgetPath& InPath)
     {
-        if (!InContext.UICanvasDocument.IsOpen() || InPath.empty()) { return {}; }
+        if (!InContext.UICanvasDocument.IsOpen()) { return {}; }
 
         const UIWidget* const lWidget = InContext.UICanvasDocument.Resolve(InPath);
         return lWidget != nullptr ? UICanvasFile::SerializeNode(*lWidget) : OpaaxString();
     }
 
-    UIWidgetPath UICanvasOps::PasteWidget(EditorContext& InContext, const OpaaxString& InText,
-                                          const UIWidgetPath& InParent)
+    TOptional<UIWidgetPath> UICanvasOps::PasteWidget(EditorContext& InContext, const OpaaxString& InText,
+                                                     const UIWidgetPath& InParent)
     {
         if (!InContext.UICanvasDocument.IsOpen() || InText.IsEmpty()) { return {}; }
 
@@ -209,7 +201,7 @@ namespace Opaax::Editor
 
         OpaaxString lBefore = Snapshot(InContext);
 
-        UIWidgetNames::NameUniquely(InContext.UICanvasDocument.GetCanvas().Root(), *lWidget);
+        UIWidgetNames::NameUniquely(*InContext.UICanvasDocument.FileRoot(), *lWidget);
 
         UIWidget* const lAdded = lParent->AddChild(Move(lWidget));
         Record(InContext, Move(lBefore), "Paste Widget");
@@ -362,8 +354,11 @@ namespace Opaax::Editor
 
     bool UICanvasOps::CopySelected(EditorContext& InContext)
     {
-        const OpaaxString lText = CopyWidget(InContext, InContext.UICanvasDocument.SelectedPath());
-        if (lText.IsEmpty()) { return false; }   // nothing selected, or the root
+        const TOptional<UIWidgetPath>& lSelected = InContext.UICanvasDocument.Selection();
+        if (!lSelected.has_value()) { return false; }
+
+        const OpaaxString lText = CopyWidget(InContext, *lSelected);
+        if (lText.IsEmpty()) { return false; }
 
         const nlohmann::json lNode = nlohmann::json::parse(ToJsonString(lText), nullptr, false);
         if (lNode.is_discarded()) { return false; }
@@ -374,11 +369,12 @@ namespace Opaax::Editor
 
     bool UICanvasOps::CutSelected(EditorContext& InContext)
     {
-        const UIWidgetPath lSelected = InContext.UICanvasDocument.SelectedPath();
-        return !lSelected.empty() && CopySelected(InContext) && RemoveWidget(InContext, lSelected);
+        const TOptional<UIWidgetPath> lSelected = InContext.UICanvasDocument.Selection();
+        return lSelected.has_value() && !RefuseRoot(*lSelected, "Cut") && CopySelected(InContext)
+            && RemoveWidget(InContext, *lSelected);
     }
 
-    UIWidgetPath UICanvasOps::PasteFromClipboard(EditorContext& InContext, OpaaxString* OutError)
+    TOptional<UIWidgetPath> UICanvasOps::PasteFromClipboard(EditorContext& InContext, OpaaxString* OutError)
     {
         nlohmann::json lNode;
         OpaaxString    lError;
@@ -401,8 +397,10 @@ namespace Opaax::Editor
             }
         }
 
-        const UIWidgetPath lPath = PasteWidget(InContext, lText, InContext.UICanvasDocument.SelectedPath());
-        if (lPath.empty())
+        // Under the selection, the root included; under the root when nothing is selected.
+        const TOptional<UIWidgetPath>& lSelected = InContext.UICanvasDocument.Selection();
+        const TOptional<UIWidgetPath>  lPath     = PasteWidget(InContext, lText, lSelected.value_or(UIWidgetPath{}));
+        if (!lPath.has_value())
         {
             if (OutError != nullptr) { *OutError = lError.IsEmpty() ? OpaaxString("the clipboard holds no widget") : lError; }
             return lPath;
@@ -412,10 +410,13 @@ namespace Opaax::Editor
         return lPath;
     }
 
-    UIWidgetPath UICanvasOps::DuplicateSelected(EditorContext& InContext)
+    TOptional<UIWidgetPath> UICanvasOps::DuplicateSelected(EditorContext& InContext)
     {
-        const UIWidgetPath lPath = DuplicateWidget(InContext, InContext.UICanvasDocument.SelectedPath());
-        if (!lPath.empty()) { InContext.UICanvasDocument.Select(lPath); }
+        const TOptional<UIWidgetPath>& lSelected = InContext.UICanvasDocument.Selection();
+        if (!lSelected.has_value()) { return {}; }
+
+        const TOptional<UIWidgetPath> lPath = DuplicateWidget(InContext, *lSelected);
+        if (lPath.has_value()) { InContext.UICanvasDocument.Select(lPath); }
         return lPath;
     }
 
@@ -424,8 +425,8 @@ namespace Opaax::Editor
         if (!InContext.UICanvasDocument.IsOpen()) { return false; }
 
         // A rename onto another widget's name gets the next free one.
-        const UIWidget& lRoot = InContext.UICanvasDocument.GetCanvas().Root();
-        if (UIWidget* const lEdited = InContext.UICanvasDocument.Resolve(InContext.UICanvasDocument.SelectedPath());
+        const UIWidget& lRoot = *InContext.UICanvasDocument.FileRoot();
+        if (UIWidget* const lEdited = InContext.UICanvasDocument.SelectedWidget();
             lEdited != nullptr && !lEdited->Name.IsEmpty() && UIWidgetNames::IsTaken(lRoot, lEdited->Name, lEdited))
         {
             const OpaaxString lTaken = lEdited->Name;

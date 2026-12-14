@@ -5,6 +5,7 @@
 #include "Core/String/OpaaxString.hpp"
 #include "UI/UIAudioPlayer.h"
 #include "UI/UICanvas.h"
+#include "Editor/UI/UIAuthoredTree.hpp"   // UIWidgetPath
 
 namespace Opaax
 {
@@ -16,16 +17,11 @@ namespace Opaax::Editor
 {
     inline constexpr LogCategory LogEditorUICanvasDocument{"EditorUICanvasDocument"};
 
-    /**
-     * A widget's position as child indices from the root: {0, 2} is the root's first child's third
-     * child; the root is the empty path. Used instead of pointers because an undo replaces the whole
-     * tree.
-     */
-    using UIWidgetPath = TDynArray<Uint32>;
-
     // =============================================================================
     // EditorUICanvasDocument — the open .opaaxui, its canvas, the selection, and whether it changed
-    //   since the last save. Owns a real UICanvas: the panel previews it by rendering it.
+    //   since the last save. Owns a real UICanvas: the panel previews it by rendering it. The file's
+    //   root is mounted under the canvas's own root, as the game mounts it (UIAuthoredTree); paths
+    //   start at the file's root, and the canvas's own root is not in the file.
     // =============================================================================
     class EditorUICanvasDocument
     {
@@ -84,6 +80,10 @@ namespace Opaax::Editor
         UICanvas&       GetCanvas()       noexcept { return m_Canvas; }
         const UICanvas& GetCanvas() const noexcept { return m_Canvas; }
 
+        /** The file's root, the top of the edited tree. Null when nothing is open. */
+        UIWidget*       FileRoot()       { return UIAuthoredTree::FileRoot(m_Canvas.Root()); }
+        const UIWidget* FileRoot() const { return UIAuthoredTree::FileRoot(m_Canvas.Root()); }
+
         /** The tree as it would be written (compared by IsDirty, carried by undo steps). */
         OpaaxString Serialize() const;
 
@@ -91,29 +91,34 @@ namespace Opaax::Editor
         bool IsDirty() const;
 
         // =============================================================================
-        // Selection — a path, so a rebuilt tree cannot leave it dangling
+        // Selection — a path, so a rebuilt tree cannot leave it dangling. The empty path is the file's
+        // root; nothing selected has no path.
         // =============================================================================
     public:
-        const UIWidgetPath& SelectedPath() const noexcept { return m_Selected; }
-        void                Select(UIWidgetPath InPath) { m_Selected = Move(InPath); }
-        void                ClearSelection() { m_Selected.clear(); }
+        const TOptional<UIWidgetPath>& Selection() const noexcept { return m_Selected; }
+        bool HasSelection() const noexcept { return m_Selected.has_value(); }
+        bool IsSelected(const UIWidgetPath& InPath) const { return m_Selected.has_value() && *m_Selected == InPath; }
+        /** Selects InPath; none clears the selection. */
+        void Select(TOptional<UIWidgetPath> InPath) { m_Selected = Move(InPath); }
+        void ClearSelection() { m_Selected.reset(); }
 
-        /** The selected widget, or null if the path names nothing. */
+        /** The selected widget, or null when nothing is selected or the path names nothing. */
         UIWidget*       SelectedWidget();
-        const UIWidget* SelectedWidget() const { return Resolve(m_Selected); }
+        const UIWidget* SelectedWidget() const;
 
-        /** The widget at InPath, or null. An empty path is the root. */
+        /** The widget at InPath from the file's root, or null. The empty path is the root. */
         UIWidget*       Resolve(const UIWidgetPath& InPath);
         const UIWidget* Resolve(const UIWidgetPath& InPath) const;
 
-        /** InWidget's path from the root. Empty for the root or a widget not in this tree. */
-        UIWidgetPath PathOf(const UIWidget& InWidget) const;
+        /** InWidget's path from the file's root; none for a widget outside the file (the canvas's root). */
+        TOptional<UIWidgetPath> PathOf(const UIWidget& InWidget) const;
 
         /**
-         * The widget a click at InCanvasPoint selects: the deepest visible one, last drawn first.
-         * Unlike HitTest, ignores bHitTestable (panels and masks must be selectable). Empty = the root.
+         * The widget a click at InCanvasPoint selects: the deepest visible one, last drawn first, the
+         * file's root included. Unlike HitTest, ignores bHitTestable (panels and masks must be
+         * selectable). None outside the file's root.
          */
-        UIWidgetPath PickAt(const Vector2F& InCanvasPoint) const;
+        TOptional<UIWidgetPath> PickAt(const Vector2F& InCanvasPoint) const;
 
         // =============================================================================
         // Members
@@ -123,7 +128,7 @@ namespace Opaax::Editor
         UICanvas     m_Canvas;
         /** The preview's sounds (UI bus), made while it plays; silent without an audio device. */
         TUniquePtr<UIAudioPlayer> m_Audio;
-        UIWidgetPath m_Selected;
+        TOptional<UIWidgetPath> m_Selected;
 
         /** The serialized text at the last Open/Save (what IsDirty compares against). */
         OpaaxString m_Baseline;

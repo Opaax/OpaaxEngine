@@ -1,0 +1,227 @@
+[
+    {
+        "id": "copy-row",
+        "command": "file.copy",
+        "params": { "path": "UI/RowPrefab.opaaxui", "to": "Scratch" },
+        "expect": { "path": "Scratch/RowPrefab.opaaxui" }
+    },
+    {
+        "id": "open",
+        "command": "asset.open",
+        "params": { "path": "Scratch/RowPrefab.opaaxui" }
+    },
+    {
+        "command": "frames.wait",
+        "params": { "count": 3 }
+    },
+    {
+        "id": "root-listed-first",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                { "name": "Row", "type": "UIButton", "parent": "" },
+                { "name": "Label", "type": "UIText", "parent": "Row" },
+                { "name": "Icon", "type": "UIImage", "parent": "Row" }
+            ],
+            "selected": null
+        }
+    },
+    {
+        "id": "opened-not-dirty",
+        "command": "ui.preview.play",
+        "params": { "on": true },
+        "expect": { "playing": true, "dirty": false }
+    },
+    {
+        "command": "ui.preview.play",
+        "params": { "on": false }
+    },
+    {
+        "id": "select-root",
+        "command": "ui.widget.select",
+        "params": { "name": "Row" }
+    },
+    {
+        "id": "root-selected",
+        "command": "ui.widget.list",
+        "expect": { "selected": "Row" }
+    },
+    {
+        "id": "root-modifiers",
+        "command": "ui.modifier.list",
+        "expect": {
+            "modifiers": [ { "class": "UIShadowModifier" }, { "class": "UIOutlineModifier" } ]
+        }
+    },
+    {
+        "id": "root-resized",
+        "command": "ui.widget.set",
+        "params": { "values": { "Rect": { "SizeDelta": { "x": 900.0, "y": 60.0 } } } }
+    },
+    {
+        "id": "root-modifier-added",
+        "command": "ui.modifier.add",
+        "params": { "type": "UITransformModifier" },
+        "expect": { "index": 2 }
+    },
+    {
+        "id": "undo-modifier",
+        "command": "editor.undo"
+    },
+    {
+        "id": "root-modifier-undone",
+        "command": "ui.modifier.list",
+        "expect": {
+            "modifiers": [ { "class": "UIShadowModifier" }, { "class": "UIOutlineModifier" } ]
+        }
+    },
+    {
+        "id": "redo-modifier",
+        "command": "editor.redo"
+    },
+    {
+        "command": "ui.widget.select",
+        "params": { "name": "Row" }
+    },
+    {
+        "id": "root-modifier-redone",
+        "command": "ui.modifier.list",
+        "expect": {
+            "modifiers": [ { "class": "UIShadowModifier" }, { "class": "UIOutlineModifier" }, { "class": "UITransformModifier" } ]
+        }
+    },
+    {
+        "id": "delete-root-refused",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.DeleteUIWidget" }
+    },
+    {
+        "id": "duplicate-root-refused",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.DuplicateUIWidget" }
+    },
+    {
+        "id": "cut-root-refused",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.CutUIWidget" }
+    },
+    {
+        "id": "root-still-there",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                { "name": "Row", "parent": "" },
+                { "name": "Label", "parent": "Row" },
+                { "name": "Icon", "parent": "Row" }
+            ],
+            "selected": "Row"
+        }
+    },
+    {
+        "id": "copy-root",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.CopyUIWidget" }
+    },
+    {
+        "id": "paste-on-root",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.PasteUIWidget" }
+    },
+    {
+        "id": "pasted-as-child",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                { "name": "Row", "parent": "" },
+                { "name": "Label", "parent": "Row" },
+                { "name": "Icon", "parent": "Row" },
+                { "name": "Row 1", "type": "UIButton", "parent": "Row" },
+                { "name": "Label 1", "parent": "Row 1" },
+                { "name": "Icon 1", "parent": "Row 1" }
+            ],
+            "selected": "Row 1"
+        }
+    },
+    {
+        "command": "editor.undo"
+    },
+    {
+        "command": "ui.widget.select",
+        "params": { "name": "" }
+    },
+    {
+        "id": "add-with-no-parent",
+        "command": "ui.widget.add",
+        "params": { "type": "UIPanel" },
+        "expect": { "name": "UIPanel" }
+    },
+    {
+        "id": "added-under-root",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                { "name": "Row", "parent": "" },
+                { "name": "Label", "parent": "Row" },
+                { "name": "Icon", "parent": "Row" },
+                { "name": "UIPanel", "parent": "Row" }
+            ]
+        }
+    },
+    {
+        "id": "save",
+        "command": "editor.command",
+        "params": { "tag": "Editor.Command.SaveUI" }
+    },
+    {
+        "id": "open-another",
+        "command": "ui.new",
+        "params": { "path": "Scratch/UIFileRootNew.opaaxui" }
+    },
+    {
+        "id": "new-canvas-root",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [ { "name": "Root", "type": "UIPanel", "parent": "" } ]
+        }
+    },
+    {
+        "id": "new-canvas-add",
+        "command": "ui.widget.add",
+        "params": { "type": "UIText" }
+    },
+    {
+        "id": "new-canvas-added-under-root",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [ { "name": "Root", "parent": "" }, { "name": "UIText", "parent": "Root" } ]
+        }
+    },
+    {
+        "id": "reopen",
+        "command": "asset.open",
+        "params": { "path": "Scratch/RowPrefab.opaaxui" }
+    },
+    {
+        "id": "saved-root-kept",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                { "name": "Row", "type": "UIButton", "parent": "" },
+                { "name": "Label", "parent": "Row" },
+                { "name": "Icon", "parent": "Row" },
+                { "name": "UIPanel", "parent": "Row" }
+            ]
+        }
+    },
+    {
+        "command": "ui.widget.select",
+        "params": { "name": "Row" }
+    },
+    {
+        "id": "saved-root-modifiers-kept",
+        "command": "ui.modifier.list",
+        "expect": {
+            "modifiers": [ { "class": "UIShadowModifier" }, { "class": "UIOutlineModifier" }, { "class": "UITransformModifier" } ]
+        }
+    }
+]

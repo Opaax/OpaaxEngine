@@ -1,0 +1,83 @@
+{
+    "ReferenceHeight": 1080.0,
+    "Root": {
+        "Brushes": {
+            "Normal": {
+                "Tint": {
+                    "w": 1.0,
+                    "x": 0.1,
+                    "y": 0.6,
+                    "z": 0.2
+                }
+            }
+        },
+        "Children": [
+            {
+                "Name": "Label",
+                "Text": "A row",
+                "Type": "UIText"
+            },
+            {
+                "Name": "Icon",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.0,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.0,
+                        "y": 0.5
+                    },
+                    "Pivot": {
+                        "x": 0.0,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 40.0,
+                        "y": 40.0
+                    }
+                },
+                "Type": "UIImage"
+            }
+        ],
+        "Modifiers": [
+            {
+                "Offset": {
+                    "x": 3.0,
+                    "y": -3.0
+                },
+                "Type": "UIShadowModifier"
+            },
+            {
+                "Distance": 2.0,
+                "Type": "UIOutlineModifier"
+            }
+        ],
+        "Name": "Row",
+        "Rect": {
+            "AnchorMax": {
+                "x": 0.0,
+                "y": 1.0
+            },
+            "AnchorMin": {
+                "x": 0.0,
+                "y": 1.0
+            },
+            "AnchoredPosition": {
+                "x": 40.0,
+                "y": -40.0
+            },
+            "Pivot": {
+                "x": 0.0,
+                "y": 1.0
+            },
+            "SizeDelta": {
+                "x": 920.0,
+                "y": 54.0
+            }
+        },
+        "Type": "UIButton",
+        "bHitTestable": false
+    },
+    "Version": 2
+}

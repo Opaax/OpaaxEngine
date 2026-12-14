@@ -188,7 +188,7 @@ namespace Opaax::Editor
         // =============================================================================
         // The preview gesture: a press over the image, applied on release
         // =============================================================================
-        UIWidgetPath m_HoverPath;                    // what a click would select
+        TOptional<UIWidgetPath> m_HoverPath;                  // what a click would select
         OpaaxString  m_PreviewBefore;                // the tree when the press landed
         Vector2F     m_PreviewAppliedPx = { 0.f, 0.f };   // part of the drag already applied
         bool         m_bPreviewDrag     = false;

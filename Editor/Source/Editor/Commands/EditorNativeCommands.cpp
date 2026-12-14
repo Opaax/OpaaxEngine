@@ -869,10 +869,10 @@ namespace Opaax::Editor
 
     void DeleteUIWidgetCommand::Execute(EditorContext& InContext, const Params&)
     {
-        const UIWidgetPath& lSelected = InContext.UICanvasDocument.SelectedPath();
-        if (lSelected.empty()) { return; }   // nothing selected (normal)
+        const TOptional<UIWidgetPath> lSelected = InContext.UICanvasDocument.Selection();
+        if (!lSelected.has_value()) { return; }   // nothing selected (normal)
 
-        UICanvasOps::RemoveWidget(InContext, lSelected);
+        UICanvasOps::RemoveWidget(InContext, *lSelected);   // refuses the root
     }
 
     void CopyUIWidgetCommand::Execute(EditorContext& InContext, const Params&)

@@ -1,7 +1,5 @@
 #include "Editor/EditorUICanvasDocument.h"
 
-#include "Core/Algo/Algo.h"
-
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IEngine.h"
 #include "Application/Services/IDates.h"
@@ -14,19 +12,6 @@
 
 namespace Opaax::Editor
 {
-    namespace
-    {
-        /** Moves InSource's children onto InTarget. */
-        void AdoptChildren(UIWidget& InTarget, UIWidget& InSource)
-        {
-            while (!InSource.GetChildren().empty())
-            {
-                UIWidget& lChild = *InSource.GetChildren().front();
-                InTarget.AddChild(InSource.RemoveChild(lChild));
-            }
-        }
-    }
-
     bool EditorUICanvasDocument::Open(const OpaaxString& InAbsPath, const ObjectClassRegistry& InClasses)
     {
         UICanvasFile::UICanvasDoc lDoc;
@@ -38,25 +23,21 @@ namespace Opaax::Editor
 
         SetPreviewPlaying(false);   // the next document opens still
 
-        // Clear first, then adopt: no widgets left from the previous canvas.
-        while (!m_Canvas.Root().GetChildren().empty())
-        {
-            m_Canvas.Root().RemoveChild(*m_Canvas.Root().GetChildren().front());
-        }
-
         // The app's dates: a date a test pinned shows in the preview too.
         m_Canvas.SetDates(&OpaaxApplication::GetAppService<IDates>().GetSource());
         m_Canvas.SetReferenceHeight(lDoc.ReferenceHeight);
-        AdoptChildren(m_Canvas.Root(), *lDoc.Root);
+
+        // The file's root itself, as the game mounts it: its type, rect and modifiers are the file's.
+        UIWidget& lRoot = UIAuthoredTree::Mount(m_Canvas.Root(), Move(lDoc.Root));
 
         m_AbsPath = InAbsPath;
-        m_Selected.clear();
+        m_Selected.reset();
         m_Baseline = Serialize();
 
         OPAAX_LOG(LogEditorUICanvasDocument, Info, "Opened '{}'", InAbsPath.CStr());
 
         // UIWidget::FindByName takes the first match: a shared name hides a widget from game code.
-        for (const OpaaxString& lName : UIWidgetNames::FindDuplicates(m_Canvas.Root()))
+        for (const OpaaxString& lName : UIWidgetNames::FindDuplicates(lRoot))
         {
             OPAAX_LOG(LogEditorUICanvasDocument, Warn,
                       "'{}' has several widgets named '{}': FindByName finds only the first. Rename them apart.",
@@ -96,14 +77,11 @@ namespace Opaax::Editor
     {
         SetPreviewPlaying(false);
 
-        while (!m_Canvas.Root().GetChildren().empty())
-        {
-            m_Canvas.Root().RemoveChild(*m_Canvas.Root().GetChildren().front());
-        }
+        UIAuthoredTree::Clear(m_Canvas.Root());
 
         m_AbsPath.Clear();
         m_Baseline.Clear();
-        m_Selected.clear();
+        m_Selected.reset();
     }
 
     void EditorUICanvasDocument::MarkSaved()
@@ -120,13 +98,8 @@ namespace Opaax::Editor
             return false;
         }
 
-        while (!m_Canvas.Root().GetChildren().empty())
-        {
-            m_Canvas.Root().RemoveChild(*m_Canvas.Root().GetChildren().front());
-        }
-
         m_Canvas.SetReferenceHeight(lDoc.ReferenceHeight);
-        AdoptChildren(m_Canvas.Root(), *lDoc.Root);
+        UIAuthoredTree::Mount(m_Canvas.Root(), Move(lDoc.Root));
 
         // The tree was replaced; the path may still be valid (Resolve returns null if not).
         return true;
@@ -139,8 +112,9 @@ namespace Opaax::Editor
 
     OpaaxString EditorUICanvasDocument::Serialize() const
     {
-        // The root overload: the canvas keeps its tree.
-        return UICanvasFile::Serialize(m_Canvas.Root(), m_Canvas.GetReferenceHeight());
+        // The file's root, as loaded and edited; the canvas's own root is not in the file.
+        const UIWidget* const lRoot = FileRoot();
+        return lRoot != nullptr ? UICanvasFile::Serialize(*lRoot, m_Canvas.GetReferenceHeight()) : OpaaxString();
     }
 
     bool EditorUICanvasDocument::IsDirty() const
@@ -150,82 +124,35 @@ namespace Opaax::Editor
 
     UIWidget* EditorUICanvasDocument::SelectedWidget()
     {
-        return Resolve(m_Selected);
+        return m_Selected.has_value() ? Resolve(*m_Selected) : nullptr;
+    }
+
+    const UIWidget* EditorUICanvasDocument::SelectedWidget() const
+    {
+        return m_Selected.has_value() ? Resolve(*m_Selected) : nullptr;
     }
 
     UIWidget* EditorUICanvasDocument::Resolve(const UIWidgetPath& InPath)
     {
-        return const_cast<UIWidget*>(static_cast<const EditorUICanvasDocument&>(*this).Resolve(InPath));
+        UIWidget* const lRoot = FileRoot();
+        return lRoot != nullptr ? UIAuthoredTree::Resolve(*lRoot, InPath) : nullptr;
     }
 
     const UIWidget* EditorUICanvasDocument::Resolve(const UIWidgetPath& InPath) const
     {
-        const UIWidget* lNode = &m_Canvas.Root();
-
-        for (const Uint32 lIndex : InPath)
-        {
-            if (lIndex >= lNode->GetChildren().size())
-            {
-                return nullptr;   // no longer there
-            }
-
-            lNode = lNode->GetChildren()[lIndex].Get();
-        }
-
-        return lNode;
+        const UIWidget* const lRoot = FileRoot();
+        return lRoot != nullptr ? UIAuthoredTree::Resolve(*lRoot, InPath) : nullptr;
     }
 
-    UIWidgetPath EditorUICanvasDocument::PathOf(const UIWidget& InWidget) const
+    TOptional<UIWidgetPath> EditorUICanvasDocument::PathOf(const UIWidget& InWidget) const
     {
-        UIWidgetPath lPath;
-
-        for (const UIWidget* lNode = &InWidget; lNode->GetParent() != nullptr; lNode = lNode->GetParent())
-        {
-            const TDynArray<TStrongObjectPtr<UIWidget>>& lSiblings = lNode->GetParent()->GetChildren();
-
-            for (Uint32 lIndex = 0; lIndex < lSiblings.size(); ++lIndex)
-            {
-                if (lSiblings[lIndex].Get() == lNode)
-                {
-                    lPath.emplace_back(lIndex);
-                    break;
-                }
-            }
-        }
-
-        // Built leaf to root; a path reads root to leaf.
-        Algo::Reverse(lPath);
-        return lPath;
+        const UIWidget* const lRoot = FileRoot();
+        return lRoot != nullptr ? UIAuthoredTree::PathOf(*lRoot, InWidget) : TOptional<UIWidgetPath>{};
     }
 
-    namespace
+    TOptional<UIWidgetPath> EditorUICanvasDocument::PickAt(const Vector2F& InCanvasPoint) const
     {
-        /** Deepest visible descendant of InNode containing InPoint, last child first; null if none. */
-        const UIWidget* DeepestAt(const UIWidget& InNode, const Vector2F& InPoint)
-        {
-            if (!InNode.bVisible)
-            {
-                return nullptr;
-            }
-
-            const TDynArray<TStrongObjectPtr<UIWidget>>& lChildren = InNode.GetChildren();
-            for (auto lIt = lChildren.rbegin(); lIt != lChildren.rend(); ++lIt)
-            {
-                if (const UIWidget* lHit = DeepestAt(**lIt, InPoint))
-                {
-                    return lHit;
-                }
-            }
-
-            return InNode.GetBounds().Contains(InPoint) ? &InNode : nullptr;
-        }
-    }
-
-    UIWidgetPath EditorUICanvasDocument::PickAt(const Vector2F& InCanvasPoint) const
-    {
-        const UIWidget* lHit = DeepestAt(m_Canvas.Root(), InCanvasPoint);
-
-        // The root covers the whole canvas, so hitting the root means nothing was hit.
-        return (lHit == nullptr || lHit == &m_Canvas.Root()) ? UIWidgetPath{} : PathOf(*lHit);
+        const UIWidget* const lRoot = FileRoot();
+        return lRoot != nullptr ? UIAuthoredTree::PickAt(*lRoot, InCanvasPoint) : TOptional<UIWidgetPath>{};
     }
 }

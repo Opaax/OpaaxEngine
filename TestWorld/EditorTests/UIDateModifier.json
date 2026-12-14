@@ -45,7 +45,7 @@
     {
         "id": "shows-default-format",
         "command": "ui.widget.list",
-        "expect": { "widgets": [ { "name": "UIText", "text": "Today: 24 November 2026" } ] }
+        "expect": { "widgets": [ { "name": "Root", "parent": "" }, { "name": "UIText", "text": "Today: 24 November 2026" } ] }
     },
     {
         "id": "set-format",
@@ -64,7 +64,7 @@
     {
         "id": "preview-follows-format",
         "command": "ui.widget.list",
-        "expect": { "widgets": [ { "name": "UIText", "text": "Today: 2026 24 November" } ] }
+        "expect": { "widgets": [ { "name": "Root", "parent": "" }, { "name": "UIText", "text": "Today: 2026 24 November" } ] }
     },
     {
         "id": "screenshot",
@@ -82,7 +82,7 @@
     {
         "id": "undo-restores-format",
         "command": "ui.widget.list",
-        "expect": { "widgets": [ { "name": "UIText", "text": "Today: 24 November 2026" } ] }
+        "expect": { "widgets": [ { "name": "Root", "parent": "" }, { "name": "UIText", "text": "Today: 24 November 2026" } ] }
     },
     {
         "id": "unpin",

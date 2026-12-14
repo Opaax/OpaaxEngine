@@ -14,7 +14,9 @@ namespace Opaax::Editor
     // =============================================================================
     // UICanvasOps — the UI canvas editor's actions. Each changes the open document and records an
     //   undo step holding the whole tree before and after. A gesture takes the text before, changes
-    //   the tree, then records with the text after.
+    //   the tree, then records with the text after. Paths start at the file's root (the empty path);
+    //   the root is edited like any widget but stays the root: it is not removed, cut, moved,
+    //   duplicated or reparented, and what goes to the top level goes under it.
     // =============================================================================
     namespace UICanvasOps
     {
@@ -22,30 +24,36 @@ namespace Opaax::Editor
         OpaaxString Snapshot(EditorContext& InContext);
 
         /**
-         * Adds a widget of type InType under InParent.
-         * @return The new widget's path. Empty when nothing is open or the type is not registered
+         * Adds a widget of type InType under InParent (the empty path: under the root).
+         * @return The new widget's path. None when nothing is open or the type is not registered
          */
-        UIWidgetPath AddWidget(EditorContext& InContext, OpaaxStringID InType, const UIWidgetPath& InParent);
+        TOptional<UIWidgetPath> AddWidget(EditorContext& InContext, OpaaxStringID InType, const UIWidgetPath& InParent);
 
         /** Removes the widget at InPath and its subtree. The root is refused. */
         bool RemoveWidget(EditorContext& InContext, const UIWidgetPath& InPath);
 
         /**
-         * Moves the widget at InPath under InNewParent. A move into its own subtree is refused.
+         * Moves the widget at InPath under InNewParent. The root, and a move into its own subtree, are refused.
          */
         bool ReparentWidget(EditorContext& InContext, const UIWidgetPath& InPath, const UIWidgetPath& InNewParent);
 
-        /** Moves the widget at InPath by InDelta places among its siblings (clamped). Sibling order is draw order. */
+        /**
+         * Moves the widget at InPath by InDelta places among its siblings (clamped). Sibling order is draw
+         * order. The root is refused.
+         */
         bool MoveWidget(EditorContext& InContext, const UIWidgetPath& InPath, Int32 InDelta);
 
-        /** Copies the widget at InPath, placed right after it, named "<Name> (1)". @return Its path, empty on failure */
-        UIWidgetPath DuplicateWidget(EditorContext& InContext, const UIWidgetPath& InPath);
+        /**
+         * Copies the widget at InPath, placed right after it, named "<Name> (1)". The root is refused.
+         * @return Its path, none on failure
+         */
+        TOptional<UIWidgetPath> DuplicateWidget(EditorContext& InContext, const UIWidgetPath& InPath);
 
-        /** The widget at InPath as text (for the clipboard). Empty when there is none. */
+        /** The widget at InPath as text (for the clipboard), the root included. Empty when there is none. */
         OpaaxString CopyWidget(EditorContext& InContext, const UIWidgetPath& InPath);
 
-        /** Pastes a subtree from text under InParent. @return Its path, empty when the text is not a widget */
-        UIWidgetPath PasteWidget(EditorContext& InContext, const OpaaxString& InText, const UIWidgetPath& InParent);
+        /** Pastes a subtree from text under InParent. @return Its path, none when the text is not a widget */
+        TOptional<UIWidgetPath> PasteWidget(EditorContext& InContext, const OpaaxString& InText, const UIWidgetPath& InParent);
 
         // A widget's modifiers, by index in its list (UIModifier.h). One undo step each.
 
@@ -84,14 +92,14 @@ namespace Opaax::Editor
         bool CutSelected(EditorContext& InContext);
 
         /**
-         * Pastes the clipboard's widget under the selection (the top level when none) and selects it. Takes
+         * Pastes the clipboard's widget under the selection (the root when none) and selects it. Takes
          * the editor's copy, or a bare widget node (a copy made before the clipboard had kinds).
          * @param OutError Why nothing was pasted
          */
-        UIWidgetPath PasteFromClipboard(EditorContext& InContext, OpaaxString* OutError = nullptr);
+        TOptional<UIWidgetPath> PasteFromClipboard(EditorContext& InContext, OpaaxString* OutError = nullptr);
 
-        /** Duplicates the selected widget beside it and selects the copy. */
-        UIWidgetPath DuplicateSelected(EditorContext& InContext);
+        /** Duplicates the selected widget beside it and selects the copy. The root is refused. */
+        TOptional<UIWidgetPath> DuplicateSelected(EditorContext& InContext);
 
         /**
          * Closes an in-place property edit (the panel's DrawProperties).
