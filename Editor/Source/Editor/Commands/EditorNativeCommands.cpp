@@ -23,7 +23,10 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IProjectManager.h"   // new UI uses the project's reference height
 #include "Engine/Registries/EngineRegistries.h"
+#include "UI/UICanvasAsset.h"
 #include "UI/UICanvasFile.h"
+#include "Editor/Operation/ResourceOperations.h"   // SavedToDisk: a new canvas is announced
+#include "Resources/Asset/AssetResource.h"
 #include "Object/ObjectClassRegistry.h"
 #include "Editor/Operation/MapOperations.h"
 #include "Editor/Operation/NewLevelPlan.hpp"
@@ -848,6 +851,9 @@ namespace Opaax::Editor
         {
             return;   // UICanvasFile logged why
         }
+
+        // Announced as any new asset is (AssetEditors::Create): the Resource Browser lists it at once.
+        ResourceOps::SavedToDisk<AssetResource>(InContext, InParams.AbsPath, UICanvasAsset::StaticClass().GetName());
 
         const ObjectClassRegistry& lClasses = OpaaxApplication::GetAppService<IEngine>().GetRegistries().ObjectClasses();
 

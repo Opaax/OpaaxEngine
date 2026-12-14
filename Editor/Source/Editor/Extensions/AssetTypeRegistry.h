@@ -78,7 +78,8 @@ namespace Opaax::Editor
 
         /**
          * How New Asset makes a file of a class read from files of its own (a UI canvas, a level): it
-         * writes a new InExtension file at the path it is given. A class with a file of its own and no
+         * writes a new InExtension file at the path it is given and announces it as any new asset is
+         * (ResourceOps::SavedToDisk), so the Resource Browser lists it at once. A class with a file of its own and no
          * Create is not offered in New Asset. Not inherited: a subclass's file may differ.
          */
         AssetTypeBuilder& SetCreate(OpaaxString InExtension, FAssetCreate InCreate);
