@@ -307,6 +307,7 @@ set(OPAAX_TEST_SOURCES
     Editor/NewLevelPlanTests.cpp
     Editor/ResourceDragPayloadTests.cpp
     Editor/SpriteSheetEditingTests.cpp
+    Editor/UIAuthoredTreeTests.cpp
     Editor/UIPreviewAspectTests.cpp
 
     # Micro-benchmarks: doctest suite "perf", skipped by default. Run them in Release with
