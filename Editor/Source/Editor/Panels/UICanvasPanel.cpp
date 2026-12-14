@@ -75,6 +75,16 @@ namespace Opaax::Editor
     {
         if (!m_Context.UICanvasDocument.IsOpen()) { return; }
 
+        // The panel's close button closes the canvas too, so its file is free; kept open if the user says no.
+        if (!m_Context.Panels.IsVisible(PanelID()))
+        {
+            if (!UICanvasOps::Close(m_Context))
+            {
+                m_Context.Panels.SetVisible(PanelID(), true);
+            }
+            return;
+        }
+
         if (m_Framebuffer == nullptr)
         {
             m_Framebuffer = RenderResources::CreateFramebuffer(m_Context.Engine.GetRenderer(),
@@ -167,12 +177,14 @@ namespace Opaax::Editor
 
         ImGui::Text("%s%s", lName.CStr(), bDirty ? " *" : "");
 
+        const UIWidget* const lRoot = m_Context.UICanvasDocument.FileRoot();
         ImGui::SameLine();
         ImGui::TextDisabled("(%llu widgets)",
-                            static_cast<unsigned long long>(
-                                UICanvasFile::CountWidgets(*m_Context.UICanvasDocument.FileRoot())));
+                            static_cast<unsigned long long>(lRoot != nullptr ? UICanvasFile::CountWidgets(*lRoot) : 0));
 
-        ImGui::SameLine(ImGui::GetContentRegionAvail().x - 46.f);
+        const float lButtons = ImGui::CalcTextSize("Save").x + ImGui::CalcTextSize("Close").x
+                             + ImGui::GetStyle().FramePadding.x * 4.f + ImGui::GetStyle().ItemSpacing.x;
+        ImGui::SameLine(ImGui::GetWindowContentRegionMax().x - lButtons);
 
         ImGui::BeginDisabled(!bDirty);
         if (ImGui::SmallButton("Save"))
@@ -180,6 +192,13 @@ namespace Opaax::Editor
             m_Context.Extensions.Commands().Execute(Tags::EDITOR_COMMAND_SAVE_UI, m_Context);
         }
         ImGui::EndDisabled();
+
+        ImGui::SameLine();
+        if (ImGui::SmallButton("Close"))
+        {
+            m_Context.Extensions.Commands().Execute(Tags::EDITOR_COMMAND_CLOSE_UI, m_Context);
+        }
+        ImGui::SetItemTooltip("Closes the canvas (asks first when it has unsaved changes): its file is free again.");
     }
 
     void UICanvasPanel::HandleShortcuts()
@@ -205,17 +224,19 @@ namespace Opaax::Editor
 
         ImGui::SameLine();
 
-        // The root stays the root: these act on the widgets under it only.
-        const TOptional<UIWidgetPath> lSelected  = m_Context.UICanvasDocument.Selection();
-        const UIWidgetPath            lTarget    = lSelected.value_or(UIWidgetPath{});
-        const bool                    bCanChange = lSelected.has_value() && UIAuthoredTree::CanRestructure(lTarget);
+        // Delete takes any widget (the root empties the canvas); the others never the root, which has no siblings.
+        const TOptional<UIWidgetPath> lSelected = m_Context.UICanvasDocument.Selection();
+        const UIWidgetPath            lTarget   = lSelected.value_or(UIWidgetPath{});
+        const bool                    bCanMove  = lSelected.has_value() && UIAuthoredTree::CanMove(lTarget);
 
-        ImGui::BeginDisabled(!bCanChange);
+        ImGui::BeginDisabled(!lSelected.has_value() || m_Context.UICanvasDocument.SelectedWidget() == nullptr);
         if (ImGui::Button("Delete"))
         {
             UICanvasOps::RemoveWidget(m_Context, lTarget);
         }
+        ImGui::EndDisabled();
 
+        ImGui::BeginDisabled(!bCanMove);
         ImGui::SameLine();
         if (ImGui::Button("Duplicate"))
         {
@@ -240,6 +261,10 @@ namespace Opaax::Editor
             if (UIWidget* const lRoot = m_Context.UICanvasDocument.FileRoot())
             {
                 DrawNode(*lRoot, UIWidgetPath{});
+            }
+            else
+            {
+                ImGui::TextDisabled("Empty canvas: Add makes its root.");
             }
 
             // A click on bare space selects nothing: the inspector shows the canvas's own field.
@@ -274,7 +299,7 @@ namespace Opaax::Editor
         }
 
         // Drag to reparent (not the root). The path is stored at the source; the payload carries nothing.
-        if (UIAuthoredTree::CanRestructure(InPath) && ImGui::BeginDragDropSource())
+        if (UIAuthoredTree::CanMove(InPath) && ImGui::BeginDragDropSource())
         {
             m_DragPath = InPath;
             ImGui::SetDragDropPayload(DRAG_PAYLOAD, nullptr, 0);

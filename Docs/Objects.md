@@ -209,7 +209,7 @@ is refused. In the editor the file shows as an asset of its class and opens in a
 double-click, read-only (its file is the source, never rewritten); New Asset does not offer the
 class, since the file comes from elsewhere, unless its type says how to write a new one:
 `AssetTypes().Register<T>().SetCreate(".wave", ...)` gets the free path (`NewEnemyWave.wave`, numbered
-when taken) and writes the file there. A UI canvas is made that way (New Asset > UI Canvas).
+when taken) and writes the file there. A UI canvas is made that way (New Asset > UI > UI Canvas).
 
 ## In the editor
 

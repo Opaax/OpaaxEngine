@@ -47,9 +47,11 @@ namespace Opaax
         /**
          * Parses a new tree from the text.
          * @param OutReferenceHeight The canvas height the file was designed for
-         * @return The root, or null if the text does not parse (logged)
+         * @param OutEmpty  Set true when the file parses but has no root (an empty canvas); may be null
+         * @return The root, or null if the text does not parse (logged) or the canvas is empty
          */
-        TStrongObjectPtr<UIWidget> BuildTree(const ObjectClassRegistry& InClasses, float& OutReferenceHeight) const;
+        TStrongObjectPtr<UIWidget> BuildTree(const ObjectClassRegistry& InClasses, float& OutReferenceHeight,
+                                             bool* OutEmpty = nullptr) const;
 
         /** The file's text, as read. */
         const OpaaxString& GetText() const noexcept { return m_Text; }

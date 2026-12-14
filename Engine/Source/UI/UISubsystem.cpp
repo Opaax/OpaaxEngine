@@ -122,10 +122,16 @@ namespace Opaax
             return nullptr;
         }
 
+        bool bEmpty = false;
         TStrongObjectPtr<UIWidget> lTree =
-            lCanvas->BuildTree(OpaaxApplication::GetAppService<IEngine>().GetRegistries().ObjectClasses(), OutAuthoredHeight);
+            lCanvas->BuildTree(OpaaxApplication::GetAppService<IEngine>().GetRegistries().ObjectClasses(), OutAuthoredHeight,
+                               &bEmpty);
 
-        if (!lTree)
+        if (bEmpty)
+        {
+            OPAAX_LOG(LogUISubsystem, Warn, "UI asset '{}' is empty (no root): nothing to mount", InAssetPath.CStr());
+        }
+        else if (!lTree)
         {
             OPAAX_LOG(LogUISubsystem, Error, "UI asset '{}' did not parse", InAssetPath.CStr());
         }

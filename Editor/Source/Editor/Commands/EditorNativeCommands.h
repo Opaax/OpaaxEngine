@@ -703,6 +703,14 @@ namespace Opaax::Editor
         void Execute(EditorContext& InContext, const Params&);
     };
 
+    /** Closes the open .opaaxui (asking first when it has unsaved changes) and hides the UI panel. */
+    struct CloseUICommand
+    {
+        using Params = NoParams;
+
+        void Execute(EditorContext& InContext, const Params&);
+    };
+
     /** Deletes the UI panel's selected widget (Delete while that panel is focused). */
     struct DeleteUIWidgetCommand
     {

@@ -30,6 +30,7 @@ adds that root itself, with its type, name, rect, brushes and modifiers. A scree
 panel stretched over the screen (what `ui.new` makes); a row prefab's root is the row, say a 920x54
 button anchored top-left, mounted many times in a scroll box; code finds a screen by its root's name
 (`FindByName("Hud")`). The UI panel edits the root as the top of its tree ([Editor.md](Editor.md#ui-panel)).
+A canvas whose root was deleted is empty: `MountAsset` mounts nothing, returns null and warns.
 
 ## Layers
 

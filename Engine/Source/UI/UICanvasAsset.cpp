@@ -29,9 +29,12 @@ namespace Opaax
         return sizeof(UICanvasAsset) + m_Text.GetLength();
     }
 
-    TStrongObjectPtr<UIWidget> UICanvasAsset::BuildTree(const ObjectClassRegistry& InClasses, float& OutReferenceHeight) const
+    TStrongObjectPtr<UIWidget> UICanvasAsset::BuildTree(const ObjectClassRegistry& InClasses, float& OutReferenceHeight,
+                                                        bool* OutEmpty) const
     {
         UICanvasFile::UICanvasDoc lDoc;
+
+        if (OutEmpty != nullptr) { *OutEmpty = false; }
 
         if (!UICanvasFile::Deserialize(m_Text, InClasses, lDoc))
         {
@@ -39,6 +42,7 @@ namespace Opaax
         }
 
         OutReferenceHeight = lDoc.ReferenceHeight;
+        if (OutEmpty != nullptr) { *OutEmpty = !lDoc.Root; }
         return Move(lDoc.Root);
     }
 }

@@ -289,12 +289,14 @@ namespace Opaax
         Uint64      lSkipped = 0;
         OpaaxString lBadValue;
 
+        // No "Root" key: an empty canvas (its root was deleted in the editor). A root that does not read is refused.
+        const auto lRootIt = lJson.find(KEY_ROOT);
         try
         {
-            if (const auto lIt = lJson.find(KEY_ROOT); lIt != lJson.end())
+            if (lRootIt != lJson.end())
             {
-                UpgradeCanvasNode(*lIt, lVersion);
-                lDoc.Root = ReadNode(*lIt, InClasses, lSkipped, lBadValue);
+                UpgradeCanvasNode(*lRootIt, lVersion);
+                lDoc.Root = ReadNode(*lRootIt, InClasses, lSkipped, lBadValue);
             }
         }
         catch (const nlohmann::json::exception& InError)
@@ -311,7 +313,7 @@ namespace Opaax
             return false;
         }
 
-        if (!lDoc.Root)
+        if (!lDoc.Root && lRootIt != lJson.end())
         {
             OPAAX_LOG(LogUICanvasFile, Error, "No readable root — nothing was read");
             return false;

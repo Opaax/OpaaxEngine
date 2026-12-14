@@ -80,7 +80,7 @@ namespace Opaax::Editor
         UICanvas&       GetCanvas()       noexcept { return m_Canvas; }
         const UICanvas& GetCanvas() const noexcept { return m_Canvas; }
 
-        /** The file's root, the top of the edited tree. Null when nothing is open. */
+        /** The file's root, the top of the edited tree. Null when nothing is open or the canvas is empty. */
         UIWidget*       FileRoot()       { return UIAuthoredTree::FileRoot(m_Canvas.Root()); }
         const UIWidget* FileRoot() const { return UIAuthoredTree::FileRoot(m_Canvas.Root()); }
 
@@ -89,6 +89,12 @@ namespace Opaax::Editor
 
         /** Whether the tree differs from what was last written. Recomputed each time. */
         bool IsDirty() const;
+
+        /** Makes InRoot the file's root, in place of any (an empty canvas's first widget). @return It */
+        UIWidget* SetFileRoot(TStrongObjectPtr<UIWidget> InRoot);
+
+        /** Removes the file's root and its tree: the canvas is empty. */
+        void ClearFileRoot() { UIAuthoredTree::Clear(m_Canvas.Root()); }
 
         // =============================================================================
         // Selection — a path, so a rebuilt tree cannot leave it dangling. The empty path is the file's

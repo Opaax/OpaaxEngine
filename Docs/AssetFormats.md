@@ -291,7 +291,8 @@ stretch), places its `Pivot` at `AnchoredPosition` (canvas units, Y up) and give
 mounted canvas's root sits in the screen, so a HUD's root stretches over it (anchors 0 to 1, `SizeDelta`
 0), as the root of a new canvas does (`ui.new`); its widgets then anchor to the screen's corners. The
 root is any widget, kept as written: a row prefab's root is the row (a button anchored top-left, its
-own size), and the game mounts that root itself ([UI.md](UI.md#mounting-a-screen)).
+own size), and the game mounts that root itself ([UI.md](UI.md#mounting-a-screen)). A file without
+`Root` is an empty canvas (its root deleted in the editor); a `Root` that does not read is refused.
 
 | Type | Its fields |
 |---|---|

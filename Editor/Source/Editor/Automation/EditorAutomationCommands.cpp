@@ -22,6 +22,7 @@
 #include "Editor/EditorLevelDocument.h"
 #include "Editor/EditorMapDocument.h"
 #include "Editor/EditorUICanvasDocument.h"
+#include "Editor/Panels/UICanvasPanel.h"   // ui.close hides it
 #include "Editor/Operation/UICanvasOperations.h"
 #include "UI/UIWidget.h"
 #include "Editor/Extensions/EditorExtensionRegistrar.h"
@@ -1205,6 +1206,13 @@ namespace Opaax::Editor::EditorAutomation
         // =========================================================================
         void RegisterUIModifiers(Commands& InCommands, EditorContext& InContext);
 
+        /** The widget named InName in the open canvas, the file's root included; null if none (or empty). */
+        UIWidget* FindUIWidget(EditorUICanvasDocument& InDocument, const OpaaxString& InName)
+        {
+            UIWidget* const lRoot = InDocument.FileRoot();
+            return lRoot != nullptr ? lRoot->FindByName(InName) : nullptr;
+        }
+
         void RegisterUI(Commands& InCommands, EditorContext& InContext)
         {
             InCommands.Register("ui.new",
@@ -1232,7 +1240,8 @@ namespace Opaax::Editor::EditorAutomation
 
             InCommands.Register("ui.widget.add",
                 "Adds a widget of {type} (UIPanel, UIText, UIButton...) to the canvas open in the UI panel, under the "
-                "widget named {parent} (default: the file's root), as the panel's Add does. Undoable. Answers its {name}.",
+                "widget named {parent} (default: the file's root; on an empty canvas the widget becomes the root), as "
+                "the panel's Add does. Undoable. Answers its {name}.",
                 [&InContext](const nlohmann::json& InParams)
                 {
                     EditorUICanvasDocument& lDocument = InContext.UICanvasDocument;
@@ -1245,7 +1254,7 @@ namespace Opaax::Editor::EditorAutomation
                     const OpaaxString lParentName = InParams.value("parent", OpaaxString());
                     if (!lParentName.IsEmpty())
                     {
-                        const UIWidget* lFound = lDocument.FileRoot()->FindByName(lParentName);
+                        const UIWidget* lFound = FindUIWidget(lDocument, lParentName);
                         if (lFound == nullptr)
                         {
                             return AutomationResult::Fail("no widget named '" + lParentName + "' (ui.widget.list)");
@@ -1261,6 +1270,28 @@ namespace Opaax::Editor::EditorAutomation
                                                       "UIText...)");
                     }
                     return AutomationResult::Ok(nlohmann::json{ { "name", lDocument.Resolve(*lPath)->Name } });
+                });
+
+            InCommands.Register("ui.close",
+                "Closes the canvas open in the UI panel and hides the panel, so its file is free (to delete, to move). "
+                "Unsaved changes are refused unless {discard}: true. Answers {closed}.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    EditorUICanvasDocument& lDocument = InContext.UICanvasDocument;
+                    if (!lDocument.IsOpen())
+                    {
+                        return AutomationResult::Fail("no canvas is open in the UI panel");
+                    }
+                    const bool bDiscard = InParams.value("discard", false);
+                    if (lDocument.IsDirty() && !bDiscard)
+                    {
+                        return AutomationResult::Fail("the canvas has unsaved changes: save it (Editor.Command.SaveUI) "
+                                                      "or pass \"discard\": true");
+                    }
+
+                    UICanvasOps::Close(InContext, /*bInDiscard*/ true);
+                    InContext.Panels.SetVisible(UICanvasPanel::PanelID(), false);
+                    return AutomationResult::Ok(nlohmann::json{ { "closed", true } });
                 });
 
             InCommands.Register("ui.widget.select",
@@ -1281,7 +1312,7 @@ namespace Opaax::Editor::EditorAutomation
                         return AutomationResult::Ok();
                     }
 
-                    const UIWidget* lFound = lDocument.FileRoot()->FindByName(lName);
+                    const UIWidget* lFound = FindUIWidget(lDocument, lName);
                     if (lFound == nullptr)
                     {
                         return AutomationResult::Fail("no widget named '" + lName + "' (ui.widget.list)");
@@ -1325,7 +1356,10 @@ namespace Opaax::Editor::EditorAutomation
                             lWalk(*lChild, InWidget.Name);
                         }
                     };
-                    lWalk(*lDocument.FileRoot(), OpaaxString());
+                    if (const UIWidget* const lRoot = lDocument.FileRoot())   // none: an empty canvas
+                    {
+                        lWalk(*lRoot, OpaaxString());
+                    }
 
                     const UIWidget* lSelected = lDocument.SelectedWidget();
                     return AutomationResult::Ok(nlohmann::json{
@@ -1490,7 +1524,7 @@ namespace Opaax::Editor::EditorAutomation
                     }
 
                     const OpaaxString lName   = InParams.value("widget", OpaaxString());
-                    UIWidget* const   lWidget = lName.IsEmpty() ? nullptr : lDocument.FileRoot()->FindByName(lName);
+                    UIWidget* const   lWidget = lName.IsEmpty() ? nullptr : FindUIWidget(lDocument, lName);
                     if (lWidget == nullptr)
                     {
                         return AutomationResult::Fail("no widget named '" + lName + "' (ui.widget.list)");
@@ -1519,7 +1553,7 @@ namespace Opaax::Editor::EditorAutomation
                     }
 
                     const OpaaxString lName   = InParams.value("widget", OpaaxString());
-                    UIWidget* const   lWidget = lName.IsEmpty() ? nullptr : lDocument.FileRoot()->FindByName(lName);
+                    UIWidget* const   lWidget = lName.IsEmpty() ? nullptr : FindUIWidget(lDocument, lName);
                     if (lWidget == nullptr)
                     {
                         return AutomationResult::Fail("no widget named '" + lName + "' (ui.widget.list)");

@@ -91,19 +91,9 @@
         }
     },
     {
-        "id": "delete-root-refused",
-        "command": "editor.command",
-        "params": { "tag": "Editor.Command.DeleteUIWidget" }
-    },
-    {
         "id": "duplicate-root-refused",
         "command": "editor.command",
         "params": { "tag": "Editor.Command.DuplicateUIWidget" }
-    },
-    {
-        "id": "cut-root-refused",
-        "command": "editor.command",
-        "params": { "tag": "Editor.Command.CutUIWidget" }
     },
     {
         "id": "root-still-there",

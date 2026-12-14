@@ -15,8 +15,9 @@ namespace Opaax::Editor
     // UICanvasOps — the UI canvas editor's actions. Each changes the open document and records an
     //   undo step holding the whole tree before and after. A gesture takes the text before, changes
     //   the tree, then records with the text after. Paths start at the file's root (the empty path);
-    //   the root is edited like any widget but stays the root: it is not removed, cut, moved,
-    //   duplicated or reparented, and what goes to the top level goes under it.
+    //   the root is edited like any widget but has no siblings: it is not moved, duplicated or
+    //   reparented, and what goes to the top level goes under it. Removing it empties the canvas;
+    //   then the next widget added or pasted becomes the root.
     // =============================================================================
     namespace UICanvasOps
     {
@@ -24,12 +25,13 @@ namespace Opaax::Editor
         OpaaxString Snapshot(EditorContext& InContext);
 
         /**
-         * Adds a widget of type InType under InParent (the empty path: under the root).
+         * Adds a widget of type InType under InParent (the empty path: under the root; on an empty canvas,
+         * the widget becomes the root).
          * @return The new widget's path. None when nothing is open or the type is not registered
          */
         TOptional<UIWidgetPath> AddWidget(EditorContext& InContext, OpaaxStringID InType, const UIWidgetPath& InParent);
 
-        /** Removes the widget at InPath and its subtree. The root is refused. */
+        /** Removes the widget at InPath and its subtree. The root leaves the canvas empty. */
         bool RemoveWidget(EditorContext& InContext, const UIWidgetPath& InPath);
 
         /**
@@ -88,7 +90,7 @@ namespace Opaax::Editor
         /** Puts the selected widget and its subtree on the clipboard. @return False when nothing is selected */
         bool CopySelected(EditorContext& InContext);
 
-        /** Copies the selected widget, then removes it (one undo step, the removal). The root is refused. */
+        /** Copies the selected widget, then removes it (one undo step, the removal). */
         bool CutSelected(EditorContext& InContext);
 
         /**
@@ -110,5 +112,12 @@ namespace Opaax::Editor
 
         /** Writes the open canvas to its file, updates the dirty baseline, and reloads the resource. */
         bool Save(EditorContext& InContext);
+
+        /**
+         * Closes the open canvas, so its file is free (to delete, to move). Unsaved changes are asked about
+         * first ("Close it and lose them?"), unless bInDiscard.
+         * @return True when nothing is open any more; false when the user kept it
+         */
+        bool Close(EditorContext& InContext, bool bInDiscard = false);
     }
 }

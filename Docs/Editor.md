@@ -22,8 +22,8 @@ moves there; one from the read-only roots is copied instead. **Panels > Resource
 second browser with its own view, folder and selection, to drag files from one folder to another. The
 right-click menu has the same entries, greyed where they do not apply, and **New Folder**: a folder
 named `New Folder` (or the next free name), selected with its name ready to type. **New Asset** makes
-an asset of a class in the folder; **New Asset > UI Canvas** writes `NewUICanvas.opaaxui` (or the next
-free name) and opens it in the UI panel. While the editor
+an asset of a class in the folder; **New Asset > UI > UI Canvas** writes `NewUICanvas.opaaxui` (or the
+next free name) and opens it in the UI panel. While the editor
 plays, files do not change: the keys and menus only log a warning.
 
 ### Folder colours
@@ -65,10 +65,19 @@ The row's right-click menu has the same entries. Automation renames with `entity
 
 The tree's top node is the canvas file's root, as the game mounts it: a new canvas's stretched `Root`
 panel, a row prefab's button, a screen's named panel. It is selected, renamed, resized in the preview,
-given modifiers and undone like any widget, and the file is written from it as it was loaded. It stays
-the root: Delete, cut, duplicate, the move arrows and dragging it do nothing (the log says why), and
-nothing goes beside it. What goes to the top level goes under it: **Add** with nothing selected, a
-drop on it, a paste with nothing or the root selected.
+given modifiers and undone like any widget, and the file is written from it as it was loaded. It has
+no siblings: duplicate, the move arrows and dragging it do nothing (the log says why), and nothing goes
+beside it. What goes to the top level goes under it: **Add** with nothing selected, a drop on it, a
+paste with nothing or the root selected.
+
+Deleting the root empties the canvas (as deleting a Godot scene's root does); then **Add** or a paste
+makes the new root. A row prefab is made so: New Asset > UI > UI Canvas, delete `Root`, add a
+`UIButton`, then its children. A canvas saved empty reads back empty; the game mounts nothing from it
+and says so in the log.
+
+**Close** (beside Save), or the panel's own close button, closes the canvas, asking first when it has
+unsaved changes; its file is then free to delete or move. While a canvas is open its file cannot be
+deleted.
 
 A click on bare space in the tree, or outside the root in the preview, selects nothing: the inspector
 then shows the canvas's own field, its reference height.

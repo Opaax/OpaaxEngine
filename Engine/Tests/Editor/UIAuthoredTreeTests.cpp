@@ -178,14 +178,48 @@ TEST_CASE("UIAuthoredTree: a click picks inside the root, the root itself includ
     CHECK_FALSE(UIAuthoredTree::PickAt(lRoot, { 0.f, 0.f }).has_value());
 }
 
-TEST_CASE("UIAuthoredTree: the root stays the root")
+TEST_CASE("UIAuthoredTree: the root has no siblings: it is not moved, duplicated or reparented")
 {
     CHECK(UIAuthoredTree::IsRoot(UIWidgetPath{}));
-    CHECK_FALSE(UIAuthoredTree::CanRestructure(UIWidgetPath{}));
-    CHECK(UIAuthoredTree::CanRestructure(UIWidgetPath{ 0 }));
+    CHECK_FALSE(UIAuthoredTree::CanMove(UIWidgetPath{}));
+    CHECK(UIAuthoredTree::CanMove(UIWidgetPath{ 0 }));
 
     CHECK_FALSE(UIAuthoredTree::CanReparent(UIWidgetPath{}, UIWidgetPath{ 0 }));
     CHECK(UIAuthoredTree::CanReparent(UIWidgetPath{ 1 }, UIWidgetPath{}));       // back under the root
     CHECK(UIAuthoredTree::CanReparent(UIWidgetPath{ 1 }, UIWidgetPath{ 0 }));
     CHECK_FALSE(UIAuthoredTree::CanReparent(UIWidgetPath{ 1 }, UIWidgetPath{ 1, 0 }));   // into itself
+}
+
+TEST_CASE("UIAuthoredTree: an empty canvas (its root deleted) is written without a root and read back empty")
+{
+    UICanvasFile::UICanvasDoc lEmpty;
+    lEmpty.ReferenceHeight = 720.f;
+    const OpaaxString lText = UICanvasFile::Serialize(lEmpty);
+    CHECK(lText.Find("\"Root\"") < 0);
+
+    const TreeClasses lClasses;
+    UICanvasFile::UICanvasDoc lBack;
+    REQUIRE(UICanvasFile::Deserialize(lText, lClasses, lBack));
+    CHECK_FALSE(lBack.Root);
+    CHECK(lBack.ReferenceHeight == doctest::Approx(720.f));
+
+    // Mounted, nothing: the screen is empty and there is no file root; a new root fills it again.
+    UICanvas lCanvas;
+    Open(lCanvas, RowFileText());
+    CHECK(UIAuthoredTree::Mount(lCanvas.Root(), Move(lBack.Root)) == nullptr);
+    CHECK(lCanvas.Root().GetChildren().empty());
+    CHECK(UIAuthoredTree::FileRoot(lCanvas.Root()) == nullptr);
+
+    UIWidget* const lNewRoot = UIAuthoredTree::Mount(lCanvas.Root(), NewObject<UIButton>());
+    REQUIRE(lNewRoot != nullptr);
+    CHECK(UIAuthoredTree::FileRoot(lCanvas.Root()) == lNewRoot);
+}
+
+TEST_CASE("UIAuthoredTree: a root that does not read is still refused, unlike no root at all")
+{
+    const TreeClasses lClasses;
+    UICanvasFile::UICanvasDoc lDoc;
+    CHECK_FALSE(UICanvasFile::Deserialize(OpaaxString(R"({"Version": 2, "Root": {"Type": "Nope"}})"), lClasses, lDoc));
+    CHECK(UICanvasFile::Deserialize(OpaaxString(R"({"Version": 2, "ReferenceHeight": 1080.0})"), lClasses, lDoc));
+    CHECK_FALSE(lDoc.Root);
 }

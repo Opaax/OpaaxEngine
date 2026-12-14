@@ -28,7 +28,7 @@ namespace Opaax::Editor
         m_Canvas.SetReferenceHeight(lDoc.ReferenceHeight);
 
         // The file's root itself, as the game mounts it: its type, rect and modifiers are the file's.
-        UIWidget& lRoot = UIAuthoredTree::Mount(m_Canvas.Root(), Move(lDoc.Root));
+        UIWidget* const lRoot = UIAuthoredTree::Mount(m_Canvas.Root(), Move(lDoc.Root));
 
         m_AbsPath = InAbsPath;
         m_Selected.reset();
@@ -37,7 +37,7 @@ namespace Opaax::Editor
         OPAAX_LOG(LogEditorUICanvasDocument, Info, "Opened '{}'", InAbsPath.CStr());
 
         // UIWidget::FindByName takes the first match: a shared name hides a widget from game code.
-        for (const OpaaxString& lName : UIWidgetNames::FindDuplicates(lRoot))
+        for (const OpaaxString& lName : lRoot != nullptr ? UIWidgetNames::FindDuplicates(*lRoot) : TDynArray<OpaaxString>{})
         {
             OPAAX_LOG(LogEditorUICanvasDocument, Warn,
                       "'{}' has several widgets named '{}': FindByName finds only the first. Rename them apart.",
@@ -112,9 +112,20 @@ namespace Opaax::Editor
 
     OpaaxString EditorUICanvasDocument::Serialize() const
     {
-        // The file's root, as loaded and edited; the canvas's own root is not in the file.
-        const UIWidget* const lRoot = FileRoot();
-        return lRoot != nullptr ? UICanvasFile::Serialize(*lRoot, m_Canvas.GetReferenceHeight()) : OpaaxString();
+        // The file's root, as loaded and edited; the canvas's own root is not in the file. Empty: no root.
+        if (const UIWidget* const lRoot = FileRoot())
+        {
+            return UICanvasFile::Serialize(*lRoot, m_Canvas.GetReferenceHeight());
+        }
+
+        UICanvasFile::UICanvasDoc lEmpty;
+        lEmpty.ReferenceHeight = m_Canvas.GetReferenceHeight();
+        return UICanvasFile::Serialize(lEmpty);
+    }
+
+    UIWidget* EditorUICanvasDocument::SetFileRoot(TStrongObjectPtr<UIWidget> InRoot)
+    {
+        return UIAuthoredTree::Mount(m_Canvas.Root(), Move(InRoot));
     }
 
     bool EditorUICanvasDocument::IsDirty() const

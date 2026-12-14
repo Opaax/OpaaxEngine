@@ -470,6 +470,7 @@ namespace Opaax::Editor
         lCommands.Register<NewUICommand>(Tags::EDITOR_COMMAND_NEW_UI);
         lCommands.Register<NewUIAtCommand>(Tags::EDITOR_COMMAND_NEW_UI_AT);
         lCommands.Register<SaveUICommand>(Tags::EDITOR_COMMAND_SAVE_UI);
+        lCommands.Register<CloseUICommand>(Tags::EDITOR_COMMAND_CLOSE_UI);
         lCommands.Register<DeleteUIWidgetCommand>(Tags::EDITOR_COMMAND_DELETE_UI_WIDGET);
         lCommands.Register<CopyUIWidgetCommand>(Tags::EDITOR_COMMAND_COPY_UI_WIDGET);
         lCommands.Register<CutUIWidgetCommand>(Tags::EDITOR_COMMAND_CUT_UI_WIDGET);
@@ -700,9 +701,10 @@ namespace Opaax::Editor
                 return !lWanted.IsEmpty() && InContext.Paths.AbsoluteToAsset(InContext.LevelDocument.AbsPath()) == lWanted;
             });
 
-        // A canvas opens in the UI panel (it is a document). New Asset makes an empty one and opens it.
+        // A canvas opens in the UI panel (it is a document). New Asset > UI makes an empty one and opens it.
         lTypes.Register<UICanvasAsset>()
             .SetLabel(OpaaxString("UI Canvas"))
+            .SetCategory(OpaaxString("UI"))
             .SetGlyph(OpaaxString("[UI]"))
             .SetCreate(OpaaxString(UICanvasFile::UI_EXTENSION), [](EditorContext& InContext, const OpaaxString& InAbsPath)
             {

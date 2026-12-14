@@ -868,12 +868,20 @@ namespace Opaax::Editor
         UICanvasOps::Save(InContext);
     }
 
+    void CloseUICommand::Execute(EditorContext& InContext, const Params&)
+    {
+        if (UICanvasOps::Close(InContext))
+        {
+            InContext.Panels.SetVisible(UICanvasPanel::PanelID(), false);
+        }
+    }
+
     void DeleteUIWidgetCommand::Execute(EditorContext& InContext, const Params&)
     {
         const TOptional<UIWidgetPath> lSelected = InContext.UICanvasDocument.Selection();
         if (!lSelected.has_value()) { return; }   // nothing selected (normal)
 
-        UICanvasOps::RemoveWidget(InContext, *lSelected);   // refuses the root
+        UICanvasOps::RemoveWidget(InContext, *lSelected);   // the root: the canvas is left empty
     }
 
     void CopyUIWidgetCommand::Execute(EditorContext& InContext, const Params&)

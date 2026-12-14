@@ -17,8 +17,9 @@ namespace Opaax::Editor
     // UIAuthoredTree — a canvas file open in the editor. The file's root is one widget like the
     //   others (a row prefab's root is the row). It is mounted as the only child of a screen-sized
     //   environment (the preview canvas's own root), as the game mounts it; the environment is not
-    //   in the file and no path reaches it. The root stays the root: it is not removed, moved,
-    //   duplicated or reparented, and nothing goes beside it.
+    //   in the file and no path reaches it. The root has no siblings: it is not moved, duplicated or
+    //   reparented, and nothing goes beside it. Removing it empties the canvas (as deleting a Godot
+    //   scene's root does); the next widget added becomes the root.
     // =============================================================================
     namespace UIAuthoredTree
     {
@@ -31,11 +32,11 @@ namespace Opaax::Editor
             }
         }
 
-        /** Mounts InFileRoot as InEnvironment's only child. */
-        inline UIWidget& Mount(UIWidget& InEnvironment, TStrongObjectPtr<UIWidget> InFileRoot)
+        /** Mounts InFileRoot as InEnvironment's only child; null leaves it empty. @return The root, or null */
+        inline UIWidget* Mount(UIWidget& InEnvironment, TStrongObjectPtr<UIWidget> InFileRoot)
         {
             Clear(InEnvironment);
-            return *InEnvironment.AddChild(Move(InFileRoot));
+            return InFileRoot ? InEnvironment.AddChild(Move(InFileRoot)) : nullptr;
         }
 
         /** The file's root, or null when nothing is mounted. */
@@ -149,13 +150,16 @@ namespace Opaax::Editor
             return true;
         }
 
-        /** Whether the widget at InPath may be removed, cut, duplicated or moved among its siblings. */
-        inline bool CanRestructure(const UIWidgetPath& InPath) { return !IsRoot(InPath); }
+        /**
+         * Whether the widget at InPath may be moved among its siblings, duplicated beside itself or
+         * reparented: not the root, which has none. Any widget may be removed, the root included.
+         */
+        inline bool CanMove(const UIWidgetPath& InPath) { return !IsRoot(InPath); }
 
         /** Whether the widget at InPath may move under InNewParent: not the root, not into itself. */
         inline bool CanReparent(const UIWidgetPath& InPath, const UIWidgetPath& InNewParent)
         {
-            return CanRestructure(InPath) && !IsInside(InNewParent, InPath);
+            return CanMove(InPath) && !IsInside(InNewParent, InPath);
         }
     }
 }
