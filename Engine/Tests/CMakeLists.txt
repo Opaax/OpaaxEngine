@@ -158,6 +158,7 @@ set(OPAAX_TEST_SOURCES
     # Save
     Save/SaveGameFileTests.cpp
     Save/SaveGameSubsystemTests.cpp
+    Save/SaveProtectionTests.cpp
 
     # World
     World/BehaviourRuntimeTests.cpp
