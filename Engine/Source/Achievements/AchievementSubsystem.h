@@ -5,6 +5,7 @@
 #include "Application/Services/ICommandRegistry.h"
 #include "Core/Events/Delegate.h"
 #include "Engine/GameInstance/GameInstanceSubsystem.h"
+#include "Online/OnlineTypes.h"
 #include "Resources/Asset/AssetHandle.h"
 #include "Save/SaveResult.h"
 
@@ -26,6 +27,9 @@ namespace Opaax
 
         /** Local time of the unlock; empty while locked. */
         OpaaxString UnlockedAt;
+
+        /** Unlocked and taken by the store; false while it waits for one. */
+        bool bPushed = false;
     };
 
     // =============================================================================
@@ -43,6 +47,10 @@ namespace Opaax
     //
     //   The state is kept in the player's "Achievements" slot: written at the end of a frame that
     //   unlocked something, at most once a second for stats alone, and when the game ends.
+    //
+    //   The player's store mirrors it: when a store runs (at the start, or when the store changes),
+    //   the store's unlocks are taken (earned on another computer) and those it lacks are sent (earned
+    //   offline); later unlocks are sent at once, and a progress notice as a stat passes a step.
     // =============================================================================
     class AchievementSubsystem final : public GameInstanceSubsystem
     {
@@ -61,6 +69,7 @@ namespace Opaax
 
         bool Startup() override;
         void Update(double InDeltaTime) override;
+        void TearDown() override;
         void Shutdown() override;
 
         // =========================================================================
@@ -114,6 +123,12 @@ namespace Opaax
         /** Writes the save now, if anything changed since. */
         void Flush();
 
+        /** Reads the store's unlocks and sends it what it lacks, as at the start. */
+        void Sync();
+
+        /** The store requests not answered yet. */
+        Uint32 GetPendingStoreRequests() const;
+
         // =========================================================================
         // Internal
         // =========================================================================
@@ -134,6 +149,13 @@ namespace Opaax
         /** Logs InId once as unknown to the schema. */
         void WarnUnknown(const char* InWhat, const OpaaxString& InId);
 
+        // The store mirror
+        OpaaxString StoreName(const AchievementDefinition& InDefinition) const;
+        bool        HasStoreAchievements() const;
+        void        OnStoreAchievements(EOnlineResult InResult, const TDynArray<OnlineAchievement>& InList);
+        void        Push(const AchievementDefinition& InDefinition);
+        void        Track(OnlineRequestId InRequest);
+
         TAssetHandle<AchievementSchema>   m_Schema;
         TStrongObjectPtr<AchievementSave> m_Save;
 
@@ -145,6 +167,10 @@ namespace Opaax
         double m_SinceWrite      = 0.0;
 
         TDynArray<OpaaxString> m_Warned;
+
+        /** The store last synced with: a change (online.use, a store started late) syncs again. */
+        EOnlineBackend            m_SyncedStore = EOnlineBackend::None;
+        TDynArray<OnlineRequestId> m_Requests;
 
         TMulticastDelegate<const OpaaxString&>        m_OnUnlocked;
         TMulticastDelegate<const OpaaxString&, Int32> m_OnStatChanged;

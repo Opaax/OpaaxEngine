@@ -110,6 +110,25 @@ changed, and when the game ends. A file it cannot read (cut short, from a newer 
 is: that run keeps the state in memory only. Records of ids no longer in the schema stay in the file.
 A game's own save in the `Achievements` slot is refused.
 
+## The player's store
+
+When a store runs, it gets a copy:
+
+- **At the start, and when the store changes** (it started late, `online.use`): the store's unlocks
+  are read. One the player has there but not here (earned on another computer) is taken, without
+  `OnUnlocked`: the player saw it then. One here but not there (earned offline, or the game ended
+  before the store answered) is sent.
+- **Each unlock** is sent at once. Until the store takes it, its record says `bPushed: false`, and it
+  goes again at the next start. `GetAll()` gives `bPushed`, for a game that shows what waits.
+- **A progress notice** ("30/100" on Steam) is sent each time a stat passes a multiple of the
+  achievement's `NoticeStep`, below its target, on a store that shows them (`bProgressNotice`; Epic and
+  GOG have none). Only for a `Sum` or `Max` stat: a store follows nothing that goes down.
+- **A reset** (`achievements.reset`) clears the store's copy too, where the store allows it (Steam,
+  for development).
+
+The names sent are each id's name for that store (`StoreNames`). An achievement the store does not know
+answers `NotFound`, logged once with what to do: add it to the store's portal.
+
 ## Commands
 
 | Command | Does |
@@ -117,6 +136,7 @@ A game's own save in the `Achievements` slot is refused.
 | `achievements.list` | The player's stats and achievements, as kept |
 | `achievements.stat {id, value}` | Reports a value, as game code does (a cheat) |
 | `achievements.unlock {id}` | Unlocks one (a cheat) |
+| `achievements.sync` | Reads the store and sends it what it lacks, as at the start |
 | `achievements.reset {id}` | Locks one achievement or clears one stat; all without `id` (dev builds only) |
 
 They exist only in a game with a schema, in scripts and the console ([Automation.md](Automation.md)).
@@ -127,7 +147,10 @@ TestWorld's `Levels/Achievements.opaaxlevel` shows its schema (`Achievements/Dem
 achievement of each kind, with placeholder icons, greyed while locked, a progress bar, and a toast on
 each unlock. Keys report each kind of stat: 1 a win, 2 ten wins (Sum), 3 a thousand feet (Sum),
 4 a longer jump (Max), 5 a faster run (Min), 6 the hidden one-off, R resets everything.
-`TestWorld/Tests/Achievements.json` plays it.
+A line under the list says which store runs, and each unlock says whether the store took it.
+`TestWorld/Tests/Achievements.json` plays it; `AchievementsOnline.json` unlocks one without a store
+(`online.use none`), then starts the fake Steam store and checks it was sent, with the progress
+notices.
 
 ## Filling a store's portal
 

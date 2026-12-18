@@ -576,6 +576,13 @@ namespace Opaax
             return lRequest;
         }
 
+        // A store without notices says so rather than ignoring the call.
+        if (!m_Backend->GetCapabilities().bProgressNotice)
+        {
+            Fail(lRequest, InDone, EOnlineResult::Unsupported);
+            return lRequest;
+        }
+
         lAchievements->IndicateProgress(InName, InCurrent, InMax, Relay(lRequest, Move(InDone)));
         return lRequest;
     }

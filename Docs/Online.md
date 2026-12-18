@@ -22,6 +22,7 @@ than learning it from an answer:
 | Field | Means |
 |---|---|
 | `bIdentity`, `bLeaderboards`, `bAchievements`, `bOverlay` | The feature is there |
+| `bProgressNotice` | The store shows an achievement's progress ("30/100") when asked (Steam); without it `IndicateAchievementProgress` answers `Unsupported` |
 | `bLeaderboardsMadeAtRunTime` | The store makes a board the first time the game asks for it; otherwise it must exist in the store's portal |
 | `bFriendsRange` | The store gives the friends range itself; otherwise the services build it from the friends list |
 | `bLeaderboardFiles`, `MaxFileBytes` | A file can go on an entry, of this size at most. On Steam, off when the app or the player has the Steam Cloud off |
@@ -51,6 +52,10 @@ for every store: a store that makes boards makes them from this, another finds t
 | `Steam.AppId` | The game's Steam app id ([below](#steam)) |
 
 A board the config does not list answers `NotFound`, and the log says to add it.
+
+A game's achievements go through its `AchievementSubsystem` ([Achievements.md](Achievements.md)), which
+keeps them in the player's save and sends them to the store: a game rarely calls the achievement
+requests below itself.
 
 ## Calling it
 
@@ -230,8 +235,8 @@ store's limits without it:
 |---|---|---|
 | `full` | Every feature | |
 | `steam` | Steam | As `full` today: Steam's limits as the fake store keeps them (64 details, files of 1 MB; on Steam the size is the app's Cloud quota; a screenshot library and key, 32 players and 255 location bytes a shot) |
-| `epic` | Epic Online Services | No files, no detail numbers, no boards made at run time, no friends range, no screenshot library |
-| `gog` | GOG Galaxy | No friends range (the services build it from the friends list), no screenshot library |
+| `epic` | Epic Online Services | No files, no detail numbers, no boards made at run time, no friends range, no screenshot library, no progress notice |
+| `gog` | GOG Galaxy | No friends range (the services build it from the friends list), no screenshot library, no progress notice |
 
 Feature tests run on it (`--online fake`, never a real store). The automation adds players and scores
 (`online.fake.player`), switches the profile while the game runs (`online.use`) and opens the overlay

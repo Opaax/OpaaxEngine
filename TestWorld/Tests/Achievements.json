@@ -172,7 +172,7 @@
         "params": {
             "entity": "Demo",
             "path": "AchievementsDemo/Shown",
-            "equals": "ACH_WIN_ONE_GAME: unlocked | ACH_WIN_100_GAMES: 21/100 | ACH_TRAVEL_FAR_ACCUM: 0/5280 | ACH_TRAVEL_FAR_SINGLE: unlocked | DEMO_FAST: unlocked | DEMO_SECRET: unlocked"
+            "equals": "ACH_WIN_ONE_GAME: unlocked, sent | ACH_WIN_100_GAMES: 21/100 | ACH_TRAVEL_FAR_ACCUM: 0/5280 | ACH_TRAVEL_FAR_SINGLE: unlocked, sent | DEMO_FAST: unlocked, sent | DEMO_SECRET: unlocked, sent"
         }
     },
     {
@@ -283,6 +283,27 @@
             "entity": "Demo",
             "path": "AchievementsDemo/Shown",
             "equals": "ACH_WIN_ONE_GAME: 0/1 | ACH_WIN_100_GAMES: 0/100 | ACH_TRAVEL_FAR_ACCUM: 0/5280 | ACH_TRAVEL_FAR_SINGLE: 0/500 | DEMO_FAST: 0/30 | DEMO_SECRET: locked"
+        }
+    },
+    {
+        "id": "leave-clean",
+        "command": "input.key",
+        "params": {
+            "key": "R",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "left-clean",
+        "command": "achievements.list",
+        "expect": {
+            "pending": 0
         }
     }
 ]

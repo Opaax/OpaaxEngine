@@ -3,6 +3,7 @@
 #include "Achievements/AchievementRules.h"
 #include "Achievements/Config/Config_Achievements.h"
 #include "Application/Services/IConfigSystem.h"
+#include "Application/Services/IOnlineServices.h"
 #include "Application/Services/ISaveStorage.h"
 #include "Core/Time/DateTime.h"
 #include "Engine/GameInstance/GameInstanceContext.h"
@@ -71,16 +72,36 @@ namespace Opaax
 
         Load();
         RegisterCommands();
+
+        m_SyncedStore = GetContext().Online.GetBackend();
+        Sync();
         return true;
     }
 
     void AchievementSubsystem::Update(const double InDeltaTime)
     {
+        // A store that started or changed since (online.use): what each side lacks goes over.
+        if (GetContext().Online.GetBackend() != m_SyncedStore)
+        {
+            m_SyncedStore = GetContext().Online.GetBackend();
+            Sync();
+        }
+
         m_SinceWrite += InDeltaTime;
         if (m_bDirty && (m_bUnlockedSince || m_SinceWrite >= STAT_WRITE_INTERVAL))
         {
             Write();
         }
+    }
+
+    void AchievementSubsystem::TearDown()
+    {
+        // The answers would come into a game that is gone; what was not sent stays pending in the save.
+        for (const OnlineRequestId lRequest : m_Requests)
+        {
+            GetContext().Online.Cancel(lRequest);
+        }
+        m_Requests.clear();
     }
 
     void AchievementSubsystem::Shutdown()
@@ -114,12 +135,25 @@ namespace Opaax
             m_OnStatChanged.Broadcast(InId, lStat.Value);
         }
 
+        const bool bNotices = HasStoreAchievements() && GetContext().Online.GetCapabilities().bProgressNotice;
         for (const AchievementDefinition& lAchievement : lSchema->Achievements)
         {
-            if (lAchievement.Stat == InId && !IsUnlocked(lAchievement.Id)
-                && AchievementRules::IsTargetReached(lStatDef->Aggregation, true, lStat.Value, lAchievement.Target))
+            if (lAchievement.Stat != InId || IsUnlocked(lAchievement.Id))
+            {
+                continue;
+            }
+
+            if (AchievementRules::IsTargetReached(lStatDef->Aggregation, true, lStat.Value, lAchievement.Target))
             {
                 UnlockNow(lAchievement);
+            }
+            else if (bNotices && AchievementRules::CanStoreTrackProgress(lStatDef->Aggregation)
+                     && AchievementRules::IsNoticeDue(bWasSet ? lBefore : 0, lStat.Value, lAchievement.NoticeStep,
+                                                      lAchievement.Target))
+            {
+                Track(GetContext().Online.IndicateAchievementProgress(StoreName(lAchievement),
+                                                                      static_cast<Uint32>(lStat.Value),
+                                                                      static_cast<Uint32>(lAchievement.Target), {}));
             }
         }
         return true;
@@ -153,6 +187,7 @@ namespace Opaax
         m_bUnlockedSince = true;
 
         OPAAX_LOG(LogAchievements, Info, "Unlocked '{}'", InDefinition.Id.CStr());
+        Push(InDefinition);
         m_OnUnlocked.Broadcast(InDefinition.Id);
     }
 
@@ -189,6 +224,7 @@ namespace Opaax
             {
                 lState.bUnlocked  = lRecord->bUnlocked;
                 lState.UnlockedAt = lRecord->UnlockedAt;
+                lState.bPushed    = lRecord->bPushed;
             }
 
             const StatDefinition*        lStatDef = lSchema->FindStat(lAchievement.Stat);
@@ -233,7 +269,12 @@ namespace Opaax
         }
 
         const AchievementSchema* lSchema = m_Schema.Get();
-        bFound = bFound || (lSchema != nullptr && (lSchema->FindAchievement(InId) != nullptr || lSchema->FindStat(InId) != nullptr));
+        const AchievementDefinition* lAchievement = lSchema != nullptr ? lSchema->FindAchievement(InId) : nullptr;
+        if (lAchievement != nullptr && HasStoreAchievements())
+        {
+            Track(GetContext().Online.ClearAchievement(StoreName(*lAchievement), {}));
+        }
+        bFound = bFound || lAchievement != nullptr || (lSchema != nullptr && lSchema->FindStat(InId) != nullptr);
         if (bFound)
         {
             m_bDirty         = true;
@@ -244,6 +285,15 @@ namespace Opaax
 
     void AchievementSubsystem::ResetAll()
     {
+        const AchievementSchema* lSchema = m_Schema.Get();
+        if (lSchema != nullptr && HasStoreAchievements())
+        {
+            for (const AchievementDefinition& lAchievement : lSchema->Achievements)
+            {
+                Track(GetContext().Online.ClearAchievement(StoreName(lAchievement), {}));
+            }
+        }
+
         for (const AchievementStatRecord& lRecord : m_Save->Stats)
         {
             m_OnStatChanged.Broadcast(lRecord.Id, 0);
@@ -260,6 +310,140 @@ namespace Opaax
         {
             Write();
         }
+    }
+
+    // =========================================================================
+    // The store mirror
+    // =========================================================================
+    void AchievementSubsystem::Sync()
+    {
+        if (!HasStoreAchievements() || m_Schema.Get() == nullptr)
+        {
+            return;
+        }
+
+        Track(GetContext().Online.GetAchievements(
+            [this](const EOnlineResult InResult, const TDynArray<OnlineAchievement>& InList)
+            {
+                OnStoreAchievements(InResult, InList);
+            }));
+    }
+
+    void AchievementSubsystem::OnStoreAchievements(const EOnlineResult InResult, const TDynArray<OnlineAchievement>& InList)
+    {
+        const AchievementSchema* lSchema = m_Schema.Get();
+        if (InResult != EOnlineResult::Ok || lSchema == nullptr)
+        {
+            OPAAX_LOG(LogAchievements, Warn, "The store's achievements were not read ({}): what the player earned "
+                      "offline waits for the next start", ToString(InResult));
+            return;
+        }
+
+        Uint32 lTaken = 0;
+        Uint32 lSent  = 0;
+        for (const AchievementDefinition& lAchievement : lSchema->Achievements)
+        {
+            const OpaaxString lName  = StoreName(lAchievement);
+            const auto        lFound = Algo::FindIf(InList, [&lName](const OnlineAchievement& InStore) { return InStore.Name == lName; });
+            const bool bStoreHasIt   = lFound != InList.end() && lFound->bUnlocked;
+            const bool bHere         = IsUnlocked(lAchievement.Id);
+
+            if (bStoreHasIt)
+            {
+                // Earned on another computer, or already sent: no toast, the player saw it then.
+                AchievementRecord& lRecord = FindOrAddAchievement(lAchievement.Id);
+                if (!lRecord.bUnlocked)
+                {
+                    lRecord.bUnlocked  = true;
+                    lRecord.UnlockedAt = DateTime::Now().Format("{year}-{MM}-{dd} {hh}:{mm}:{ss}");
+                    ++lTaken;
+                }
+                if (!lRecord.bPushed)
+                {
+                    lRecord.bPushed = true;
+                    m_bDirty        = true;
+                }
+            }
+            else if (bHere)
+            {
+                Push(lAchievement);
+                ++lSent;
+            }
+        }
+
+        if (lTaken > 0)
+        {
+            m_bDirty         = true;
+            m_bUnlockedSince = true;
+        }
+        OPAAX_LOG(LogAchievements, Info, "Synced with {}: {} unlock(s) taken from it, {} sent to it",
+                  ToString(GetContext().Online.GetBackend()), lTaken, lSent);
+    }
+
+    void AchievementSubsystem::Push(const AchievementDefinition& InDefinition)
+    {
+        if (!HasStoreAchievements())
+        {
+            return;
+        }
+
+        const OpaaxString lId   = InDefinition.Id;
+        const OpaaxString lName = StoreName(InDefinition);
+        Track(GetContext().Online.UnlockAchievement(lName, [this, lId, lName](const EOnlineResult InResult)
+        {
+            if (InResult == EOnlineResult::Ok)
+            {
+                FindOrAddAchievement(lId).bPushed = true;
+                m_bDirty = true;
+                return;
+            }
+
+            // Kept unsent: it goes again at the next start or store change.
+            if (InResult == EOnlineResult::NotFound)
+            {
+                const OpaaxString lKey = "store:" + lName;
+                if (!Algo::Contains(m_Warned, lKey))
+                {
+                    m_Warned.push_back(lKey);
+                    OPAAX_LOG(LogAchievements, Warn, "The store has no achievement '{}': add it to its portal (the "
+                              "schema's Store pages copy each field)", lName.CStr());
+                }
+            }
+            else
+            {
+                OPAAX_LOG(LogAchievements, Warn, "'{}' was not sent to the store ({}): it goes again at the next start",
+                          lId.CStr(), ToString(InResult));
+            }
+        }));
+    }
+
+    OpaaxString AchievementSubsystem::StoreName(const AchievementDefinition& InDefinition) const
+    {
+        return AchievementRules::StoreName(InDefinition.Id, InDefinition.StoreNames, GetContext().Online.GetBackend());
+    }
+
+    bool AchievementSubsystem::HasStoreAchievements() const
+    {
+        return GetContext().Online.IsAvailable() && GetContext().Online.GetCapabilities().bAchievements;
+    }
+
+    void AchievementSubsystem::Track(const OnlineRequestId InRequest)
+    {
+        IOnlineServices& lOnline = GetContext().Online;
+        Algo::RemoveIf(m_Requests, [&lOnline](const OnlineRequestId InKept) { return !lOnline.IsPending(InKept); });
+        if (lOnline.IsPending(InRequest))
+        {
+            m_Requests.push_back(InRequest);
+        }
+    }
+
+    Uint32 AchievementSubsystem::GetPendingStoreRequests() const
+    {
+        const IOnlineServices& lOnline = GetContext().Online;
+        return static_cast<Uint32>(Algo::CountIf(m_Requests, [&lOnline](const OnlineRequestId InRequest)
+        {
+            return lOnline.IsPending(InRequest);
+        }));
     }
 
     // =========================================================================
@@ -395,6 +579,8 @@ namespace Opaax
         }
 
         return nlohmann::json{ { "schema",       m_Schema.Get() != nullptr },
+                               { "store",        ToString(GetContext().Online.GetBackend()) },
+                               { "pending",      GetPendingStoreRequests() },
                                { "readOnly",     m_bReadOnly },
                                { "stats",        Move(lStats) },
                                { "achievements", Move(lAchievements) } };
@@ -436,6 +622,15 @@ namespace Opaax
                 {
                     return CommandResult::Fail("no achievement '" + lId + "' in the schema: achievements.list names them");
                 }
+                return CommandResult::Ok(Describe());
+            }));
+
+        m_Commands.push_back(lCommands.Register(
+            CommandSpec("achievements.sync", "Reads the store's unlocks and sends it those it lacks, as at the start "
+                        "(done by itself when the store changes). Answers as achievements.list, before the store answers."),
+            [this](const nlohmann::json&)
+            {
+                Sync();
                 return CommandResult::Ok(Describe());
             }));
 

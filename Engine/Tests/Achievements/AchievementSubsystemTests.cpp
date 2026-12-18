@@ -9,6 +9,7 @@
 #include "Achievements/AchievementSubsystem.h"
 #include "Achievements/Config/Config_Achievements.h"
 #include "Application/Services/IConfigSystem.h"
+#include "Application/Services/IOnlineServices.h"
 #include "Application/Services/ISaveStorage.h"
 #include "Core/IO/FileIO.h"
 #include "Engine/Config/EngineConfigData.h"
@@ -16,6 +17,8 @@
 #include "Engine/GameInstance/GameInstanceContext.h"
 #include "Engine/Subsystems/EngineEventBus.h"
 #include "Input/InputManager.h"
+#include "Online/Fake/FakeOnlineBackend.h"
+#include "Online/Null/NullOnlineBackend.h"
 #include "Object/ObjectClassRegistry.h"
 #include "Resources/Asset/AssetFile.h"
 #include "Resources/ResourceManager.h"
@@ -50,6 +53,7 @@ namespace
         };
         lAchievement("ACH_WIN_ONE_GAME", "NumWins", 1);
         lAchievement("ACH_WIN_100_GAMES", "NumWins", 100);
+        OutSchema.Achievements.back().NoticeStep = 10;
         lAchievement("ACH_TRAVEL_FAR_SINGLE", "BestFeet", 500);
         lAchievement("DEMO_FAST", "BestTime", 30);
         lAchievement("DEMO_SECRET", "", 1);
@@ -73,6 +77,10 @@ namespace
         EngineConfigData    Config;
 
         TUniquePtr<ConfigSystem> Configs;
+
+        /** No store until UseStore. */
+        OnlineServices     Online{ MakeUnique<NullOnlineBackend>(), "test" };
+        FakeOnlineBackend* Store = nullptr;
 
         explicit AchievementFixture(const bool bInSchema = true)
         {
@@ -109,7 +117,7 @@ namespace
 
             Game = NewObject<GameInstance>();
             Game->Init(GameInstanceContext{ Worlds, Resources, Paths, Events, Input, Config, IJobSystem::Null(),
-                                            Storage, IUserSettings::Null(), IOnlineServices::Null(),
+                                            Storage, IUserSettings::Null(), Online,
                                             ICommandRegistry::Null(), IFrameReader::Null(), Configs.get() });
             Game->Start(Classes);
             return Game->GetSubsystems().GetSubsystem<AchievementSubsystem>();
@@ -122,6 +130,23 @@ namespace
                 Game->End();
                 Game.Reset();
             }
+        }
+
+        /** A fake store of InProfile replaces the one running, as online.use does. */
+        FakeOnlineBackend& UseStore(const EFakeStoreProfile InProfile = EFakeStoreProfile::Steam)
+        {
+            TUniquePtr<FakeOnlineBackend> lStore = MakeUnique<FakeOnlineBackend>(InProfile);
+            Store = lStore.get();
+            Online.ReplaceBackend(Move(lStore), "test");
+            return *Store;
+        }
+
+        /** A frame: the store answers, then the game ticks. */
+        void Frame(AchievementSubsystem& InAchievements)
+        {
+            Online.Pump();
+            InAchievements.Update(0.016);
+            Online.Pump();
         }
 
         OpaaxString ReadSlot()
@@ -265,4 +290,97 @@ TEST_CASE("AchievementSubsystem: an unreadable save is kept as it is, and a game
     CHECK(ISaveStorage::IsEngineSlot("achievements"));
     CHECK(ISaveStorage::IsEngineSlot("Settings"));
     CHECK_FALSE(ISaveStorage::IsEngineSlot("Main"));
+}
+
+// =============================================================================
+// The store mirror
+// =============================================================================
+
+TEST_CASE("AchievementSubsystem: what was unlocked without a store is sent when one comes")
+{
+    AchievementFixture    lFixture;
+    AchievementSubsystem* lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+
+    lAchievements->ReportStat(OpaaxString("NumWins"), 1);
+    CHECK(lAchievements->IsUnlocked(OpaaxString("ACH_WIN_ONE_GAME")));
+    CHECK_FALSE(lAchievements->GetSave().Achievements[0].bPushed);
+
+    FakeOnlineBackend& lStore = lFixture.UseStore();
+    lFixture.Frame(*lAchievements);
+    lFixture.Frame(*lAchievements);
+    CHECK(lStore.IsAchievementUnlocked(OpaaxString("ACH_WIN_ONE_GAME")));
+    CHECK(lAchievements->GetSave().Achievements[0].bPushed);
+
+    // Later unlocks go at once.
+    lAchievements->Unlock(OpaaxString("DEMO_SECRET"));
+    lFixture.Frame(*lAchievements);
+    CHECK(lStore.IsAchievementUnlocked(OpaaxString("DEMO_SECRET")));
+}
+
+TEST_CASE("AchievementSubsystem: the store's unlocks are taken without a toast; its names come from StoreNames")
+{
+    AchievementFixture lFixture;
+    FakeOnlineBackend& lStore = lFixture.UseStore();
+    lStore.Unlock(OpaaxString("ACH_TRAVEL_FAR_SINGLE"), [](EOnlineResult) {});
+
+    AchievementSubsystem* lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+    Int32 lToasts = 0;
+    lAchievements->OnUnlocked().Add([&lToasts](const OpaaxString&) { ++lToasts; });
+
+    lFixture.Frame(*lAchievements);
+    CHECK(lAchievements->IsUnlocked(OpaaxString("ACH_TRAVEL_FAR_SINGLE")));
+    CHECK(lToasts == 0);
+    lAchievements->Update(0.016);
+    CHECK(lFixture.ReadSlot().Contains("ACH_TRAVEL_FAR_SINGLE"));
+}
+
+TEST_CASE("AchievementSubsystem: a progress notice as a stat passes a step, on a store that shows them")
+{
+    AchievementFixture    lFixture;
+    FakeOnlineBackend&    lStore        = lFixture.UseStore(EFakeStoreProfile::Steam);
+    AchievementSubsystem* lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+
+    lAchievements->ReportStat(OpaaxString("NumWins"), 5);    // no step passed
+    lAchievements->ReportStat(OpaaxString("NumWins"), 20);   // 25: past 10 and 20, one notice
+    lAchievements->ReportStat(OpaaxString("NumWins"), 75);   // 100: the unlock, no notice
+    lFixture.Frame(*lAchievements);
+
+    const TDynArray<FakeProgressNotice>& lNotices = lStore.GetProgressNotices();
+    REQUIRE(lNotices.size() == 1);
+    CHECK(lNotices[0].Name == "ACH_WIN_100_GAMES");
+    CHECK(lNotices[0].Current == 25);
+    CHECK(lNotices[0].Max == 100);
+    CHECK(lStore.IsAchievementUnlocked(OpaaxString("ACH_WIN_100_GAMES")));
+}
+
+TEST_CASE("AchievementSubsystem: Epic and GOG show no notice; a push cut by the game's end goes at the next start")
+{
+    AchievementFixture lFixture;
+    FakeOnlineBackend& lStore = lFixture.UseStore(EFakeStoreProfile::Epic);
+    CHECK_FALSE(lFixture.Online.GetCapabilities().bProgressNotice);
+    lStore.SetLatency(5);
+
+    {
+        AchievementSubsystem* lAchievements = lFixture.StartGame();
+        REQUIRE(lAchievements != nullptr);
+        lAchievements->ReportStat(OpaaxString("NumWins"), 25);
+        CHECK(lAchievements->GetPendingStoreRequests() >= 1);
+    }
+    lFixture.EndGame();
+    CHECK(lStore.GetProgressNotices().empty());
+
+    // The game ended before the store answered: the save still says it was not sent.
+    CHECK(lFixture.ReadSlot().Contains("\"bPushed\": false"));
+
+    lStore.SetLatency(0);
+    AchievementSubsystem* lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+    lFixture.Frame(*lAchievements);
+    lFixture.Frame(*lAchievements);
+    CHECK(lStore.IsAchievementUnlocked(OpaaxString("ACH_WIN_ONE_GAME")));
+    REQUIRE(lAchievements->GetSave().Achievements.size() == 1);
+    CHECK(lAchievements->GetSave().Achievements[0].bPushed);
 }

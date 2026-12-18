@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Achievements/AchievementSubsystem.h"
+#include "Engine/GameInstance/GameInstanceContext.h"
+#include "Online/OnlineSubsystem.h"
 #include "Renderer/Text/FontFace.h"
 #include "UI/UICanvasAsset.h"
 #include "UI/UISubsystem.h"
@@ -72,6 +74,7 @@ namespace TestWorld
                 AddRow(*lStates[lIndex].Definition, -160.f - static_cast<float>(lIndex) * 120.f);
             }
 
+            m_Store = AddText({}, { 60.f, -900.f }, { 1800.f, 40.f }, 28.f, Grey());
             m_Toast = AddText({}, { 60.f, -1000.f }, { 1800.f, 50.f }, 34.f, Gold());
 
             m_Unlocked = m_Achievements->OnUnlocked().Add([this](const Opaax::OpaaxString& InId)
@@ -220,7 +223,7 @@ namespace TestWorld
                 lFill.SizeDelta.x   = BAR_WIDTH * lState.Progress;
                 lRow.Fill->SetRect(lFill);
 
-                const Opaax::OpaaxString lStatus = lState.bUnlocked ? OpaaxStr("unlocked")
+                const Opaax::OpaaxString lStatus = lState.bUnlocked ? OpaaxStr(lState.bPushed ? "unlocked, sent" : "unlocked, not sent")
                     : lDef.Stat.IsEmpty() ? OpaaxStr("locked")
                     : Opaax::OpaaxString::Format("{}/{}", lState.Value, lDef.Target);
                 lRow.State->SetText(lStatus);
@@ -228,6 +231,16 @@ namespace TestWorld
 
                 Shown += Shown.IsEmpty() ? "" : " | ";
                 Shown += Opaax::OpaaxString::Format("{}: {}", lDef.Id.CStr(), lStatus.CStr());
+            }
+
+            if (m_Store != nullptr)
+            {
+                // Where the unlocks go: none offline, where they wait to be sent.
+                const Opaax::OnlineSubsystem* lOnline = GetGameSubsystem<Opaax::OnlineSubsystem>();
+                const bool bStore = lOnline != nullptr && lOnline->IsAvailable() && lOnline->GetCapabilities().bAchievements;
+                m_Store->SetText(bStore ? Opaax::OpaaxString::Format("Store: {}. Unlocks are sent to it.",
+                                                                     Opaax::ToString(lOnline->GetContext().Online.GetBackend()))
+                                        : OpaaxStr("No store: unlocks wait in the save, and are sent when one runs."));
             }
 
             if (m_Toast != nullptr)
@@ -239,6 +252,7 @@ namespace TestWorld
         Opaax::AchievementSubsystem* m_Achievements = nullptr;   // the game's, alive longer than this level
         Opaax::UIWidget*             m_Tree         = nullptr;   // owned by the game's canvas
         Opaax::UIText*               m_Toast        = nullptr;
+        Opaax::UIText*               m_Store        = nullptr;
         Opaax::TDynArray<Row>        m_Rows;
         Opaax::DelegateHandle        m_Unlocked;
         float                        m_ToastLeft    = 0.f;
