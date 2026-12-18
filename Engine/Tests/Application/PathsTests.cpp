@@ -34,6 +34,7 @@ namespace
         const IFileSystem& GetFileSystem() const override { return IFileSystem::Null(); }  // unused here
         OpaaxString GetUserDataDirectory() const override { return m_UserData; }
         bool        MoveToTrash(const OpaaxString&) const override { return false; }
+        void        ShowErrorMessage(const OpaaxString&, const OpaaxString&) const override {}
     private:
         OpaaxString m_Exe;
         OpaaxString m_UserData;

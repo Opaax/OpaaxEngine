@@ -113,6 +113,12 @@ namespace Opaax
 
         return SHFileOperationW(&lOperation) == 0 && !lOperation.fAnyOperationsAborted;
     }
+
+    void WindowsPlatform::ShowErrorMessage(const OpaaxString& InTitle, const OpaaxString& InText) const
+    {
+        MessageBoxW(nullptr, Utf8::ToWide(InText).c_str(), Utf8::ToWide(InTitle).c_str(),
+                    MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    }
 }
 
 #endif // OPAAX_PLATFORM_WINDOWS

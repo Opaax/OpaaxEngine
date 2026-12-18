@@ -4,7 +4,6 @@
 
 #include <filesystem>
 #include <fstream>
-#include <sstream>
 #include <system_error>
 
 // The atomic writes flush to the disk and replace a file in one step: OS calls.
@@ -29,34 +28,24 @@ namespace Opaax::FileIO
 
     OpaaxString ReadAllText(const OpaaxString& InAbsPath)
     {
-        if (InAbsPath.IsEmpty())
-        {
-            return {};
-        }
+        TDynArray<Uint8> lBytes;
+        return ReadAllBytes(InAbsPath, lBytes) ? TextFromBytes(lBytes) : OpaaxString();
+    }
 
-        // Binary, then CRLF -> LF by hand: the same result on every platform.
-        std::ifstream lFile(Utf8::ToFsPath(InAbsPath), std::ios::binary);
-        if (!lFile.is_open())
+    OpaaxString TextFromBytes(const TDynArray<Uint8>& InBytes)
+    {
+        // CRLF -> LF by hand: the same result on every platform.
+        TDynArray<char> lText;
+        lText.reserve(InBytes.size());
+        for (size_t lRead = 0; lRead < InBytes.size(); ++lRead)
         {
-            return {};
-        }
-
-        std::stringstream lBuffer;
-        lBuffer << lFile.rdbuf();
-        std::string lText = lBuffer.str();
-
-        std::string::size_type lWrite = 0;
-        for (std::string::size_type lRead = 0; lRead < lText.size(); ++lRead)
-        {
-            if (lText[lRead] == '\r' && lRead + 1 < lText.size() && lText[lRead + 1] == '\n')
+            if (InBytes[lRead] == '\r' && lRead + 1 < InBytes.size() && InBytes[lRead + 1] == '\n')
             {
                 continue;
             }
-            lText[lWrite++] = lText[lRead];
+            lText.push_back(static_cast<char>(InBytes[lRead]));
         }
-        lText.resize(lWrite);
-
-        return OpaaxString(lText.c_str(), static_cast<Uint32>(lText.size()));
+        return lText.empty() ? OpaaxString() : OpaaxString(lText.data(), static_cast<Uint32>(lText.size()));
     }
 
     bool ReadAllBytes(const OpaaxString& InAbsPath, TDynArray<Uint8>& OutBytes)

@@ -141,9 +141,9 @@ In the editor, **File > Export Game...** and pick a folder; or from a shell:
 build export MyGame C:\Exports\MyGame
 ```
 
-The folder holds the release build (`MyGame.exe`), the game's content (`MyGame_Data/`) and the
-engine's (`Engine/Assets/`): copy it anywhere and run it. The export builds from the files on disk, so
-save first.
+The folder holds the release build (`MyGame.exe`) and its content with the engine's, in one file
+(`MyGame_Data/Game.pak`): copy it anywhere and run it. The export builds from the files on disk, so save
+first. [Packaging.md](Packaging.md) says what goes in the pak and how to look into one.
 
 ## Next
 

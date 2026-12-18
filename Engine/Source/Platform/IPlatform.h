@@ -58,6 +58,13 @@ namespace Opaax
          */
         virtual bool MoveToTrash(const OpaaxString& InAbsPath) const = 0;
 
+        /**
+         * Shows an error to the player and waits until they close it: for a program that cannot start,
+         * when no window of its own can say it. Written to the standard error output where the OS has no
+         * message box to call.
+         */
+        virtual void ShowErrorMessage(const OpaaxString& InTitle, const OpaaxString& InText) const = 0;
+
         //----- null object ----------------------------------------------------
         static IPlatform& Null();
 

@@ -54,8 +54,17 @@ What working on this repository taught, kept short so the next session starts fr
 - Bash calls sent together share one shell: the `cd` of one moved the other, whose `cmake -S . -B build`
   then configured a CMake tree in the repository's `build/` itself. Give CMake absolute `-S` and `-B`
   paths, and never count on a `cd` when calls run side by side.
+- A script in a game's `Tests/` (or `Tests/Ship`, `Tests/Dev`) is the CTest test `<Game>.<Script>`: an
+  `add_test` of that name in its CMakeLists.txt fails the configure, and for a ship script only in the
+  release preset. Look for the name in both before adding one.
+- Ask before running any `.bat`. While a build or the tests run, the source tree stays as it is: the next
+  change is drafted in a copy and compiled there with Visual Studio 2022's `clang-tidy` (the 2019 one
+  stops on the current headers), which finds most errors before the next build.
 
 ## Code
+
+- A `TUnorderedMap` or `TUnorderedSet` keyed by `OpaaxString` needs `Core/Hash/OpaaxHash.h`; without it the
+  errors are inside `<xhash>`.
 
 - nlohmann 3.12's `NLOHMANN_DEFINE_TYPE_*` macros write templated friends: they compile where the
   type is saved, not where it is defined. A break check that moves a declaration below such a struct

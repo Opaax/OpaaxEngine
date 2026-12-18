@@ -48,6 +48,8 @@ X11/Wayland/GL development packages listed in `.github/workflows/build.yml`.
   check one.
 - [Docs/Objects.md](Docs/Objects.md): asset classes, their files and windows, custom asset editors,
   converting old asset files.
+- [Docs/Packaging.md](Docs/Packaging.md): what a player gets: the game's content in one `Game.pak`, its key,
+  the `OpaaxPak` tool
 - [Docs/Saving.md](Docs/Saving.md): a player's saves: save classes, saving in the background,
   versions, where the files go.
 - [Docs/Settings.md](Docs/Settings.md): the player's settings over the project's configs: a settings
