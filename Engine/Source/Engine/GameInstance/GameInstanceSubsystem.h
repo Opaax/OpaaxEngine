@@ -18,6 +18,12 @@ namespace Opaax
         /** The game's services. Valid from Startup to Shutdown. */
         GameInstanceContext& GetContext() const;
 
+        /**
+         * Whether a game with InContext makes one: false leaves it out (a feature the project does not
+         * use). Read on the class default object, before any subsystem starts.
+         */
+        virtual bool ShouldCreate(const GameInstanceContext& /*InContext*/) const { return true; }
+
     private:
         friend class GameInstanceSubsystemMgr;
 

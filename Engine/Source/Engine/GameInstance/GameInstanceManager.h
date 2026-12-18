@@ -20,6 +20,7 @@ namespace Opaax
     class ICommandRegistry;
     class ISaveStorage;
     class IUserSettings;
+    class IConfigSystem;
     class IOnlineServices;
     struct EngineConfigData;
 
@@ -116,6 +117,7 @@ namespace Opaax
         const InputManager*     m_Input     = nullptr;
         const IPaths*           m_Paths     = nullptr;
         const EngineConfigData* m_Config    = nullptr;
+        IConfigSystem*          m_Configs   = nullptr;
         IJobSystem*             m_Jobs      = nullptr;
         ISaveStorage*           m_Saves     = nullptr;
         IUserSettings*          m_Settings  = nullptr;

@@ -54,7 +54,8 @@ namespace Opaax
         m_Events    = &lEngine.GetEngineEventBus();
         m_Input     = &lEngine.GetInput();
         m_Paths     = &OpaaxApplication::GetAppService<IPaths>();
-        m_Config    = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Engine>().GetData();
+        m_Configs   = &OpaaxApplication::GetAppService<IConfigSystem>();
+        m_Config    = &m_Configs->Get<Config_Engine>().GetData();
         m_Jobs      = &OpaaxApplication::GetAppService<IJobSystem>();
         m_Saves     = &OpaaxApplication::GetAppService<ISaveStorage>();
         m_Settings  = &OpaaxApplication::GetAppService<IUserSettings>();
@@ -98,7 +99,8 @@ namespace Opaax
 
         m_GameInstance = GameInstance::Create(m_GameInstanceClass, m_Registries->ObjectClasses());
         m_GameInstance->Init(GameInstanceContext{*m_Worlds, *m_Resources, *m_Paths, *m_Events, *m_Input, *m_Config,
-                                                 *m_Jobs, *m_Saves, *m_Settings, *m_Online, *m_Commands, *m_Frames});
+                                                 *m_Jobs, *m_Saves, *m_Settings, *m_Online, *m_Commands, *m_Frames,
+                                                 m_Configs});
         ++m_SessionsStarted;
 
         const Uint64 lCreated = m_GameInstance->Start(m_Registries->ObjectClasses());
