@@ -45,6 +45,15 @@
     X(SteamAPI_ISteamUserStats_GetDownloadedLeaderboardEntry)      \
     X(SteamAPI_ISteamUserStats_GetLeaderboardName)                 \
     X(SteamAPI_ISteamUserStats_AttachLeaderboardUGC)               \
+    X(SteamAPI_ISteamUserStats_GetAchievement)                     \
+    X(SteamAPI_ISteamUserStats_SetAchievement)                     \
+    X(SteamAPI_ISteamUserStats_ClearAchievement)                   \
+    X(SteamAPI_ISteamUserStats_IndicateAchievementProgress)        \
+    X(SteamAPI_ISteamUserStats_GetNumAchievements)                 \
+    X(SteamAPI_ISteamUserStats_GetAchievementName)                 \
+    X(SteamAPI_ISteamUserStats_GetStatInt32)                       \
+    X(SteamAPI_ISteamUserStats_SetStatInt32)                       \
+    X(SteamAPI_ISteamUserStats_StoreStats)                         \
     X(SteamAPI_SteamRemoteStorage_v016)                            \
     X(SteamAPI_ISteamRemoteStorage_IsCloudEnabledForAccount)       \
     X(SteamAPI_ISteamRemoteStorage_IsCloudEnabledForApp)           \

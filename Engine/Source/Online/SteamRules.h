@@ -234,6 +234,26 @@ namespace Opaax::SteamRules
     }
 
     // =========================================================================
+    // Stats and achievements
+    // =========================================================================
+
+    /** The longest stat or achievement API name, its end included (k_cchStatNameMax). */
+    inline constexpr Uint64 STAT_NAME_SIZE = 128;
+
+    /** Seconds the requests wait for the player's stats, which Steam sends by itself after it starts. */
+    inline constexpr double STATS_WAIT_SECONDS = 10.0;
+
+    /**
+     * Whether a stat's value read from Steam is one: Steam gives every stat its default (0 unless the
+     * portal says otherwise) before any is written, so 0 reads as none. A best time (Min) of 0 would
+     * otherwise beat every real one.
+     */
+    constexpr bool IsStatSet(const Int32 InValue) noexcept
+    {
+        return InValue != 0;
+    }
+
+    // =========================================================================
     // Screenshots
     // =========================================================================
 

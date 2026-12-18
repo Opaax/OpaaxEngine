@@ -2,6 +2,7 @@
 // overlay pages, why Steam did not start, when the app id goes in the environment, an entry's file.
 #include <doctest.h>
 
+#include "Achievements/AchievementRules.h"
 #include "Online/SteamRules.h"
 
 using namespace Opaax;
@@ -184,4 +185,14 @@ TEST_CASE("SteamRules: a screenshot's handle as text, and how its write ended")
 
     CHECK(SteamRules::MAX_SCREENSHOT_PLAYERS == 32u);
     CHECK(SteamRules::MAX_SCREENSHOT_LOCATION_BYTES == 255u);
+}
+
+TEST_CASE("SteamRules: a stat's 0 reads as no value, and stat names are as long as the schema allows")
+{
+    CHECK_FALSE(SteamRules::IsStatSet(0));
+    CHECK(SteamRules::IsStatSet(41));
+    CHECK(SteamRules::IsStatSet(-3));
+
+    // The schema checks a Steam name against the same length Steam takes.
+    CHECK(SteamRules::STAT_NAME_SIZE == AchievementRules::STEAM_NAME_SIZE);
 }

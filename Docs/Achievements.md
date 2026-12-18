@@ -153,6 +153,9 @@ achievement of each kind, with placeholder icons, greyed while locked, a progres
 each unlock. Keys report each kind of stat: 1 a win, 2 ten wins (Sum), 3 a thousand feet (Sum),
 4 a longer jump (Max), 5 a faster run (Min), 6 the hidden one-off, R resets everything.
 A line under the list says which store runs, and each unlock says whether the store took it.
+The schema uses Spacewar's four achievement ids and its `NumWins` stat, so with Steam running the same
+level talks to app 480 (`set SteamAppId=480`, `TestWorld --online steam`); its other stats are not on
+Spacewar, and the log says so once.
 `TestWorld/Tests/Achievements.json` plays it; `AchievementsOnline.json` unlocks one without a store
 (`online.use none`), then starts the fake Steam store and checks it was sent, with the progress
 notices.
@@ -180,6 +183,19 @@ achievement takes an achieved icon (256×256 PNG recommended, 64×64 at least) a
 Steam can generate in grey from the first. Publish the changes when done.
 
 `asset.achievements.copy` copies the same text from a script ([Automation.md](Automation.md)).
+
+On Steam, in short:
+
+1. **Stats tab**, for each stat: New Stat, paste its API Name, Type `INT`, Set By Client, Increment Only
+   for a Sum or Max stat. Give a Min stat (a best time) a default of 0: on Steam 0 reads as no value.
+2. **Achievements tab**, for each achievement: New Achievement, paste its API Name, Display Name and
+   Description, tick Hidden if it is, and for a Sum or Max stat paste its Progress Stat with the range
+   0 to its target (Steam then shows a bar, and unlocks it itself at the target).
+3. Upload each icon, Generate the unachieved one, then **Publish**: nothing is live before.
+
+Epic and GOG, when their backends come: the same lists in their portals (Epic: stats with SUM, MAX or
+MIN aggregation, achievements unlocked at a stat's threshold; GOG: achievements and stats by API key),
+by the names the schema's Store pages give for them.
 
 ## How it is built
 

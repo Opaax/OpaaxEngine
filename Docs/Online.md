@@ -12,8 +12,8 @@ that says so.
 | The player, other players' names, the friends list | Yes | Yes |
 | Leaderboards: find or make, upload keeping the best, World / AroundPlayer / Friends | Yes | Yes |
 | A file on a leaderboard entry (a ghost, a replay, a level, a picture) | Yes, except the `epic` profile | Yes, with the Steam Cloud ([below](#steam)) |
-| Achievements | Yes | Not yet: `Unsupported` |
-| Stats: integers, written together, read back | Yes | Not yet: `Unsupported` |
+| Achievements, with a progress notice | Yes | Yes ([below](#steam)) |
+| Stats: integers, written together, read back | Yes | Yes |
 | The overlay, and its opening and closing | Yes (`online.overlay`) | Yes (Shift+Tab) |
 | A screenshot library, tagged with a location and players; the store's key taken over ([Screenshots.md](Screenshots.md)) | `full` and `steam` (`online.screenshot.key`) | Yes (F12) |
 
@@ -217,6 +217,14 @@ shots only while its overlay runs: on Linux and the Steam Deck that is only when
 game, and otherwise the write fails and the shot is kept as a PNG. Steam's Screenshot Uploader opens
 when the game quits, unless the player turned it off.
 
+**Achievements and stats** are those of the app's Stats & Achievements pages in the Steamworks portal,
+by their API names (the schema's ids, or its `StoreNames` for Steam: [Achievements.md](Achievements.md#filling-a-stores-portal)).
+Steam sends the player's stats by itself once it starts; until then the requests wait, 10 seconds at
+most (`TimedOut`). A write sets each value, then stores them all at once (`StoreStats`); a stat the
+portal lacks, or one that is not an `INT`, is logged once and left out. Steam gives every stat its
+default before any is written, so a value of 0 reads as none: a best time (a Min stat) of 0 would beat
+every real one. An achievement Steam does not know answers `NotFound`.
+
 **Checking it** needs a Steam client signed in. CI never builds Steam, so a change to `Online/Steam`
 is checked on a machine with the SDK and Steam running:
 
@@ -229,7 +237,9 @@ with `online.leaderboard.upload` and `online.leaderboard.entries` requests on a 
 `Online.config`. For files: an upload with a `file` and a better score than the entry's, the entry's
 `file` from `online.leaderboard.entries`, then `online.file.get` on it, from the same account and
 from another one. For screenshots: F12 once in `TestWorld --online steam`, then once more with
-`bHookStoreKey` false; the log says what Steam did with each shot. On Linux the overlay works only when
+`bHookStoreKey` false; the log says what Steam did with each shot. For achievements and stats: TestWorld's
+demo level (`Levels/Achievements.opaaxlevel`) uses Spacewar's four achievement ids and its `NumWins`
+stat, so it runs against app 480 ([Achievements.md](Achievements.md#trying-it)). On Linux the overlay works only when
 Steam starts the game.
 
 ## Testing without a store
