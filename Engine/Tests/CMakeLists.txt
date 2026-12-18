@@ -156,6 +156,7 @@ set(OPAAX_TEST_SOURCES
     Resources/ResourceSystemTests.cpp
 
     # Save
+    Save/ProtectedSaveStorageTests.cpp
     Save/SaveGameFileTests.cpp
     Save/SaveGameSubsystemTests.cpp
     Save/SaveProtectionTests.cpp

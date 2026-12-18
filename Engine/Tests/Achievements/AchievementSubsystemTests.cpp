@@ -22,6 +22,7 @@
 #include "Object/ObjectClassRegistry.h"
 #include "Resources/Asset/AssetFile.h"
 #include "Resources/ResourceManager.h"
+#include "Save/ProtectedSaveStorage.h"
 #include "Save/SaveGameFile.h"
 #include "Save/SaveGameSubsystem.h"
 #include "World/WorldManager.h"
@@ -68,6 +69,9 @@ namespace
         TestTempDir     Temp{ "achievement_subsystem" };
         TestFolderPaths Paths{ Temp.Path() };
         SaveStorage     Storage{ Temp.Sub("SaveGames") };
+
+        /** What the games save through. */
+        ISaveStorage* Saves = &Storage;
 
         ObjectClassRegistry Classes;
         WorldManager        Worlds;
@@ -117,7 +121,7 @@ namespace
 
             Game = NewObject<GameInstance>();
             Game->Init(GameInstanceContext{ Worlds, Resources, Paths, Events, Input, Config, IJobSystem::Null(),
-                                            Storage, IUserSettings::Null(), Online,
+                                            *Saves, IUserSettings::Null(), Online,
                                             ICommandRegistry::Null(), IFrameReader::Null(), Configs.get() });
             Game->Start(Classes);
             return Game->GetSubsystems().GetSubsystem<AchievementSubsystem>();
@@ -290,6 +294,36 @@ TEST_CASE("AchievementSubsystem: an unreadable save is kept as it is, and a game
     CHECK(ISaveStorage::IsEngineSlot("achievements"));
     CHECK(ISaveStorage::IsEngineSlot("Settings"));
     CHECK_FALSE(ISaveStorage::IsEngineSlot("Main"));
+}
+
+TEST_CASE("AchievementSubsystem: a protected save edited outside the game unlocks nothing, and is kept as it is")
+{
+    AchievementFixture   lFixture;
+    ProtectedSaveStorage lProtected(MakeUnique<SaveStorage>(lFixture.Temp.Sub("SaveGames")), {});
+    lFixture.Saves = &lProtected;
+
+    AchievementSubsystem* lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+    lAchievements->ReportStat(OpaaxString("NumWins"), 1);
+    lFixture.EndGame();
+
+    // Signed, it loads.
+    lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+    CHECK(lAchievements->IsUnlocked(OpaaxString("ACH_WIN_ONE_GAME")));
+    lFixture.EndGame();
+
+    // Replaced by text that names the achievement: refused.
+    const OpaaxString lForged(R"({ "Class": "AchievementSave", "Properties": { "Achievements": [
+                                   { "Id": "ACH_WIN_ONE_GAME", "bUnlocked": true } ] } })");
+    REQUIRE(lFixture.Storage.Write(ISaveStorage::ACHIEVEMENTS_SLOT, lForged) == ESaveResult::Ok);
+
+    lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+    CHECK_FALSE(lAchievements->IsUnlocked(OpaaxString("ACH_WIN_ONE_GAME")));
+    lAchievements->ReportStat(OpaaxString("NumWins"), 1);
+    lFixture.EndGame();
+    CHECK(lFixture.ReadSlot() == lForged);
 }
 
 // =============================================================================
