@@ -1,6 +1,6 @@
 #include "UI/UICanvasAsset.h"
 
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Core/Log/Logger.h"
 #include "Object/ObjectClassRegistry.h"
 
@@ -13,7 +13,7 @@ namespace Opaax
 
     bool UICanvasAsset::LoadSource(const char* InAbsPath)
     {
-        m_Text = FileIO::ReadAllText(OpaaxString(InAbsPath));
+        m_Text = ContentIO::ReadAllText(OpaaxString(InAbsPath));
 
         if (m_Text.IsEmpty())
         {

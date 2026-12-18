@@ -26,9 +26,13 @@
 # game's folder (test fixtures):
 #
 #   opaax_add_game(TestWorld ASSET_PATHS_ALLOWED Source/TestWorld/Probes)
+#
+# and <Name>.ContentReads: the game's code reads its content through ContentIO, as a shipped game must
+# (CMake/CheckContentReads.cmake). CONTENT_READS_ALLOWED lists the files that read something else with
+# FileIO (a file of the player's), relative to the game's folder.
 # =============================================================================
 function(opaax_add_game InName)
-    cmake_parse_arguments(PARSE_ARGV 1 lArg "" "" "ASSET_PATHS_ALLOWED")
+    cmake_parse_arguments(PARSE_ARGV 1 lArg "" "" "ASSET_PATHS_ALLOWED;CONTENT_READS_ALLOWED")
     set(lRoot "${CMAKE_CURRENT_SOURCE_DIR}")
 
     if(NOT EXISTS "${lRoot}/${InName}.opaaxproj")
@@ -101,7 +105,7 @@ function(opaax_add_game InName)
             VS_DEBUGGER_WORKING_DIRECTORY "$<TARGET_FILE_DIR:${InName}Editor>")
     endif()
 
-    # --- Asset paths in code -----------------------------------------------------------------------
+    # --- Checks on the code ------------------------------------------------------------------------
     if(OPAAX_BUILD_TESTS)
         # Comma-separated: a semicolon would split the command.
         string(REPLACE ";" "," lAllowed "${lArg_ASSET_PATHS_ALLOWED}")
@@ -109,6 +113,12 @@ function(opaax_add_game InName)
                  COMMAND ${CMAKE_COMMAND} "-DOPAAX_ROOT=${lRoot}" "-DOPAAX_SCAN_DIRS=Source,Editor/Source"
                          "-DOPAAX_ALLOWED=${lAllowed}"
                          -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CheckAssetPaths.cmake")
+
+        string(REPLACE ";" "," lAllowed "${lArg_CONTENT_READS_ALLOWED}")
+        add_test(NAME ${InName}.ContentReads
+                 COMMAND ${CMAKE_COMMAND} "-DOPAAX_ROOT=${lRoot}" "-DOPAAX_SCAN_DIRS=Source"
+                         "-DOPAAX_ALLOWED=${lAllowed}"
+                         -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/CheckContentReads.cmake")
     endif()
 endfunction()
 

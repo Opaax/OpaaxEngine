@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/OpaaxTypes.h"
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Core/Log/Logger.h"
 #include "Resources/ResourceConcept.hpp"
 
@@ -22,7 +22,7 @@ namespace Opaax
         static TOptional<BinaryResource> Load(const char* InPath, LoadContext& /*InCtx*/)
         {
             BinaryResource lResource;
-            if (!FileIO::ReadAllBytes(OpaaxString(InPath), lResource.Bytes))
+            if (!ContentIO::ReadAllBytes(OpaaxString(InPath), lResource.Bytes))
             {
                 OPAAX_ENGINE_LOG(Error, "BinaryResource: cannot read '{}'", InPath);
                 return NullOpt;

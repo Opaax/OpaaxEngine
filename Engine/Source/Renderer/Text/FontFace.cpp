@@ -2,7 +2,7 @@
 
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IEngine.h"
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Renderer/RenderResources.h"
 #include "Renderer/Text/FontBake.h"
 
@@ -20,7 +20,7 @@ namespace Opaax
     bool FontFace::LoadSource(const char* InAbsPath)
     {
         TDynArray<Uint8> lFileBytes;
-        if (!FileIO::ReadAllBytes(OpaaxString(InAbsPath), lFileBytes))
+        if (!ContentIO::ReadAllBytes(OpaaxString(InAbsPath), lFileBytes))
         {
             OPAAX_LOG(LogFontFace, Error, "cannot read '{}'", InAbsPath);
             return false;

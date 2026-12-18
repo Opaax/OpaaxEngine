@@ -1,5 +1,6 @@
 #include "World/Serialization/MapFile.h"
 
+#include "Application/Services/ContentIO.h"
 #include "Core/IO/FileIO.h"
 #include "Core/String/OpaaxPathString.h"
 #include "World/Serialization/MapJson.h"
@@ -34,7 +35,7 @@ namespace Opaax
 
     bool MapFile::Load(const OpaaxString& InAbsPath, MapData& OutData)
     {
-        const OpaaxString lText = FileIO::ReadAllText(InAbsPath);
+        const OpaaxString lText = ContentIO::ReadAllText(InAbsPath);
 
         // Missing or empty file: not a map.
         if (lText.IsEmpty())

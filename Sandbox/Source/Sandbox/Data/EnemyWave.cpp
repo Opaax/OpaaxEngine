@@ -1,6 +1,6 @@
 #include "Data/EnemyWave.h"
 
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Core/Log/Logger.h"
 #include "Engine/Registries/AutoRegistration.h"
 
@@ -10,7 +10,7 @@ namespace Sandbox
 
     bool EnemyWave::LoadSource(const char* InAbsPath)
     {
-        const Opaax::OpaaxString lText = Opaax::FileIO::ReadAllText(Opaax::OpaaxString(InAbsPath));
+        const Opaax::OpaaxString lText = Opaax::ContentIO::ReadAllText(Opaax::OpaaxString(InAbsPath));
         const nlohmann::json     lJson = nlohmann::json::parse(lText.CStr(), nullptr, /*allow_exceptions*/ false);
 
         const auto lEnemies = lJson.is_object() ? lJson.find("enemies") : lJson.end();

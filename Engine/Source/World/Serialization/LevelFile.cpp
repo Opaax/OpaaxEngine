@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "Application/Services/ContentIO.h"
 #include "Core/IO/FileIO.h"
 #include "Core/String/OpaaxPathString.h"
 #include "Core/String/OpaaxStringJson.h"
@@ -10,7 +11,7 @@ namespace Opaax
 {
     bool LevelFile::Load(const OpaaxString& InAbsPath, LevelData& OutData)
     {
-        const OpaaxString lText = FileIO::ReadAllText(InAbsPath);
+        const OpaaxString lText = ContentIO::ReadAllText(InAbsPath);
         if (lText.IsEmpty())
         {
             OPAAX_LOG(LogLevelFile, Error, "Level '{}' is missing, empty or unreadable", InAbsPath.CStr());

@@ -99,6 +99,7 @@ set(OPAAX_TEST_SOURCES
     Application/CommandLineTests.cpp
     Application/CrashHandlerTests.cpp
     Application/DynamicLibraryTests.cpp
+    Application/ContentFilesTests.cpp
     Application/FileSystemTests.cpp
     Application/IConfigSystemTests.cpp
     Application/IJobSystemTests.cpp
@@ -348,3 +349,14 @@ add_test(NAME StdUse COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/../
 # No asset path written in the engine's code but its own content's ("/Engine/..."). Each game runs
 # the same check on itself (<Name>.AssetPaths, declared by opaax_add_game).
 add_test(NAME AssetPaths COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/../../CMake/CheckAssetPaths.cmake)
+
+# The engine reads the content through ContentIO, as a shipped game must. Each game runs the same check
+# on itself (<Name>.ContentReads). The second test plants a read and expects the check to name it.
+add_test(NAME ContentReads COMMAND ${CMAKE_COMMAND} -P ${CMAKE_CURRENT_SOURCE_DIR}/../../CMake/CheckContentReads.cmake)
+
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/PlantedRead/Source/Planted.cpp"
+"// FileIO::ReadAllText in a comment is not a read\n/* nor\n   FileIO::ReadAllBytes here */\nauto a = Opaax::FileIO::ReadAllText(p);\n")
+add_test(NAME ContentReads.Planted
+         COMMAND ${CMAKE_COMMAND} "-DOPAAX_ROOT=${CMAKE_CURRENT_BINARY_DIR}/PlantedRead" -DOPAAX_SCAN_DIRS=Source
+                 -P ${CMAKE_CURRENT_SOURCE_DIR}/../../CMake/CheckContentReads.cmake)
+set_tests_properties(ContentReads.Planted PROPERTIES PASS_REGULAR_EXPRESSION "Planted.cpp:4: .*1 read")

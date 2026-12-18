@@ -1,5 +1,6 @@
 #include "World/Prefab/PrefabFile.h"
 
+#include "Application/Services/ContentIO.h"
 #include "Core/IO/FileIO.h"
 #include "World/Prefab/PrefabJson.h"
 
@@ -21,7 +22,7 @@ namespace Opaax
 
     bool PrefabFile::Load(const OpaaxString& InAbsPath, PrefabData& OutData)
     {
-        const OpaaxString lText = FileIO::ReadAllText(InAbsPath);
+        const OpaaxString lText = ContentIO::ReadAllText(InAbsPath);
 
         // Missing or empty file: not a prefab.
         if (lText.IsEmpty())

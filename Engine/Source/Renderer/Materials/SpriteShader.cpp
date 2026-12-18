@@ -1,6 +1,6 @@
 #include "Renderer/Materials/SpriteShader.h"
 
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Renderer/ShaderSource.h"
 
 namespace Opaax
@@ -11,7 +11,7 @@ namespace Opaax
 
         // ReadAllText cannot tell a missing file from an empty one.
         TDynArray<Uint8> lBytes;
-        if (!FileIO::ReadAllBytes(lPath, lBytes))
+        if (!ContentIO::ReadAllBytes(lPath, lBytes))
         {
             OPAAX_LOG(LogSpriteShader, Error, "cannot read '{}'", InAbsPath);
             return false;

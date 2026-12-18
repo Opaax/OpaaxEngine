@@ -182,11 +182,16 @@ public:
 
     bool LoadSource(const char* InAbsPath) override   // may run on a loading thread
     {
-        return Opaax::FileIO::ReadAllBytes(Opaax::OpaaxString(InAbsPath), Bytes);
+        return Opaax::ContentIO::ReadAllBytes(Opaax::OpaaxString(InAbsPath), Bytes);
     }
 };
 OPAAX_REGISTER_OBJECT(EnemyWave);
 ```
+
+Read the file with `ContentIO` (`Application/Services/ContentIO.h`), which has `FileIO`'s calls: it is
+where every file a game ships is read. `FileIO` is for the player's files. CTest's `<Game>.ContentReads`
+lists any `FileIO` read in the game's `Source`; a file that reads something else on purpose is allowed with
+`opaax_add_game(<Name> CONTENT_READS_ALLOWED <file>...)`.
 
 The engine's images, fonts, sounds, prefabs, maps, levels and UI canvases are such classes:
 `Texture2D` reads `.png`, `.jpg`, `.tga` and `.bmp` files (`Renderer/Textures/Texture2D.h`),

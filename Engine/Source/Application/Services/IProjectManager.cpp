@@ -1,7 +1,7 @@
 #include "Application/Services/IProjectManager.h"
 #include "Application/Services/IPaths.h"
 
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Core/String/OpaaxStringJson.h"
 
 #include <nlohmann/json.hpp>
@@ -116,6 +116,6 @@ namespace Opaax
     ProjectManager::ProjectManager(const IPaths& InPaths)
     {
         const OpaaxString lFile = InPaths.ProjectFile();
-        m_Identity = ParseProjectIdentity(FileIO::ReadAllText(lFile));
+        m_Identity = ParseProjectIdentity(ContentIO::ReadAllText(lFile));
     }
 }

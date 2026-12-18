@@ -35,7 +35,7 @@
 
 #include "Renderer/ShaderSource.h"
 #include "Engine/FrameClock.h"
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 
 #include "World/WorldManager.h"
 #include "World/World.h"
@@ -113,7 +113,7 @@ namespace Opaax
         const OpaaxString lShaderPath =
             OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/Sprite.glsl");
 
-        const OpaaxString lShaderSrc = FileIO::ReadAllText(lShaderPath);
+        const OpaaxString lShaderSrc = ContentIO::ReadAllText(lShaderPath);
         if (lShaderSrc.IsEmpty())
         {
             OPAAX_LOG(LogRendererManager, Error, "cannot read shader file '{}'", lShaderPath.CStr());
@@ -122,29 +122,29 @@ namespace Opaax
         // The HDR composite of worlds with an Environment. Without it they are drawn directly (logged).
         const OpaaxString lTonemapPath =
             OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/Tonemap.glsl");
-        const OpaaxString lTonemapSrc = FileIO::ReadAllText(lTonemapPath);
+        const OpaaxString lTonemapSrc = ContentIO::ReadAllText(lTonemapPath);
 
         // The shadow map, ambient occlusion and bloom passes. Without them, there are none (logged).
         const OpaaxString lShadowPath =
             OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/Shadow2D.glsl");
-        const OpaaxString lShadowSrc = FileIO::ReadAllText(lShadowPath);
+        const OpaaxString lShadowSrc = ContentIO::ReadAllText(lShadowPath);
 
         const OpaaxString lOcclusionPath =
             OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/AmbientOcclusion2D.glsl");
-        const OpaaxString lOcclusionSrc = FileIO::ReadAllText(lOcclusionPath);
+        const OpaaxString lOcclusionSrc = ContentIO::ReadAllText(lOcclusionPath);
 
         const OpaaxString lBloomPath =
             OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/Bloom2D.glsl");
-        const OpaaxString lBloomSrc = FileIO::ReadAllText(lBloomPath);
+        const OpaaxString lBloomSrc = ContentIO::ReadAllText(lBloomPath);
 
         const OpaaxString lFXAAPath =
             OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/FXAA.glsl");
-        const OpaaxString lFXAASrc = FileIO::ReadAllText(lFXAAPath);
+        const OpaaxString lFXAASrc = ContentIO::ReadAllText(lFXAAPath);
 
         // The vertex stage of instanced quads. Without it, particles are not drawn.
         const OpaaxString lInstancedPath =
             OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute("/Engine/Shaders/SpriteInstanced.glsl");
-        m_InstancedVertexSrc = ShaderSource::ParseShaderStages(FileIO::ReadAllText(lInstancedPath), lInstancedPath).VertexSrc;
+        m_InstancedVertexSrc = ShaderSource::ParseShaderStages(ContentIO::ReadAllText(lInstancedPath), lInstancedPath).VertexSrc;
         if (m_InstancedVertexSrc.IsEmpty())
         {
             OPAAX_LOG(LogRendererManager, Error, "cannot read shader file '{}'", lInstancedPath.CStr());
