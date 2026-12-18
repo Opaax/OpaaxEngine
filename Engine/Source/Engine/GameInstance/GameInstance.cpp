@@ -69,6 +69,12 @@ namespace Opaax
         Uint64 lCreated = 0;
         for (const ObjectClass* lClass : CollectSubsystemClasses(InClasses, GameInstanceSubsystem::StaticClass()))
         {
+            const GameInstanceSubsystem* lDefault = Cast<GameInstanceSubsystem>(lClass->GetDefaultObject());
+            if (lDefault != nullptr && !lDefault->ShouldCreate(*m_Context))
+            {
+                continue;
+            }
+
             if (m_Subsystems.Add(*lClass))
             {
                 ++lCreated;

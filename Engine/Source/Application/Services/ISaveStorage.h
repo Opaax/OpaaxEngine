@@ -46,6 +46,15 @@ namespace Opaax
          */
         static bool IsValidSlotName(OpaaxStringView InSlot);
 
+        /** The slot the player's stats and achievements are kept in (AchievementSubsystem). */
+        static constexpr const char* ACHIEVEMENTS_SLOT = "Achievements";
+
+        /**
+         * True for a slot the engine keeps for itself, case ignored: the player's settings ("Settings") and
+         * achievements ("Achievements"). A game's save there is refused, and ListSlots leaves them out.
+         */
+        static bool IsEngineSlot(OpaaxStringView InSlot);
+
         /** The folder holding the slots. Empty when nothing is saved. */
         virtual OpaaxString GetSaveDirectory() const = 0;
 

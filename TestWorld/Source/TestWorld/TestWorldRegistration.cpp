@@ -18,6 +18,7 @@
 #include "Probes/LevelProbes.h"
 #include "Probes/LifecycleProbes.h"
 #include "Probes/MovementProbes.h"
+#include "Probes/AchievementProbes.h"
 #include "Probes/OnlineProbes.h"
 #include "Probes/PaintTextureProbes.h"
 #include "Probes/PhysicsProbes.h"
@@ -82,6 +83,7 @@ namespace TestWorld
     OPAAX_REGISTER_UNLISTED_BEHAVIOUR(SettingsProbe);
     OPAAX_REGISTER_UNLISTED_BEHAVIOUR(RebindProbe);
     OPAAX_REGISTER_UNLISTED_BEHAVIOUR(LeaderboardProbe);
+    OPAAX_REGISTER_UNLISTED_BEHAVIOUR(AchievementsDemo);
     OPAAX_REGISTER_UNLISTED_BEHAVIOUR(OverlayPauseProbe);
 
     OPAAX_REGISTER_OBJECT(ProbeLedger);

@@ -141,7 +141,8 @@ one frame and the steps its time owes. `world.pause false` resumes and drops the
 A ship build (`build.bat release`, an export) has no console: the key does nothing, and `help`,
 `console.info`, `console.run`, `time.scale` and every command a game marks `DevOnly()` are not there.
 The engine's other cheats (`component.set`, `world.step`...) stay for the release feature tests, which
-run scripts on the ship build; they still mark the run.
+run scripts on the ship build; they still mark the run. So do `achievements.stat` and
+`achievements.unlock`; `achievements.reset` is dev only ([Achievements.md](Achievements.md)).
 
 ## For scripts
 

@@ -15,6 +15,7 @@ namespace Opaax
     class InputManager;
     class IPaths;
     struct EngineConfigData;
+    class IConfigSystem;
 
     // =============================================================================
     // GameInstanceContext — what a game gives each of its subsystems (GameInstanceSubsystem::GetContext).
@@ -71,5 +72,8 @@ namespace Opaax
 
         /** The frame being drawn, read once it is drawn (a screenshot). The null one answers with no pixels. */
         IFrameReader& Frames = IFrameReader::Null();
+
+        /** The project's configs, for a subsystem with a file of its own (Achievements.config). Null in tests that give none. */
+        IConfigSystem* Configs = nullptr;
     };
 }
