@@ -98,3 +98,33 @@ TEST_CASE("FileIO: a failed atomic write leaves what was there, and no temporary
         CHECK_FALSE(FileSystem::Exists(lPath));
     }
 }
+
+TEST_CASE("FileIO: a part of a file is read from any place in it, never past its end")
+{
+    const TestTempDir lDir("FileIOPart");
+    const OpaaxString lPath = lDir.Sub("Part.bin");
+    const Uint8       lData[] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 };
+    REQUIRE(FileIO::WriteAllBytes(lPath, lData, sizeof(lData)));
+
+    TDynArray<Uint8> lBytes;
+    REQUIRE(FileIO::ReadBytesAt(lPath, 0, 3, lBytes));
+    CHECK(lBytes == TDynArray<Uint8>{ 0, 1, 2 });
+    REQUIRE(FileIO::ReadBytesAt(lPath, 4, 2, lBytes));
+    CHECK(lBytes == TDynArray<Uint8>{ 4, 5 });
+    REQUIRE(FileIO::ReadBytesAt(lPath, 7, 3, lBytes));
+    CHECK(lBytes == TDynArray<Uint8>{ 7, 8, 9 });
+
+    // Past the end, or a size no file has: nothing read, what was there kept.
+    CHECK_FALSE(FileIO::ReadBytesAt(lPath, 8, 3, lBytes));
+    CHECK_FALSE(FileIO::ReadBytesAt(lPath, 11, 0, lBytes));
+    CHECK_FALSE(FileIO::ReadBytesAt(lPath, 1, TNumericLimits<Uint64>::max(), lBytes));
+    CHECK_FALSE(FileIO::ReadBytesAt(lDir.Sub("Gone.bin"), 0, 1, lBytes));
+    CHECK(lBytes.size() == 3);
+
+    REQUIRE(FileIO::ReadBytesAt(lPath, 10, 0, lBytes));
+    CHECK(lBytes.empty());
+
+    CHECK(FileSystem::FileSize(lPath) == TOptional<Uint64>(10));
+    CHECK_FALSE(FileSystem::FileSize(lDir.Path()).has_value());
+    CHECK_FALSE(FileSystem::FileSize(lDir.Sub("Gone.bin")).has_value());
+}

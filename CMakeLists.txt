@@ -41,7 +41,14 @@ if(OPAAX_BUILD_TESTS)
     enable_testing()
 endif()
 
+# Where the scripts the tests run are, from a game of another repository too.
+set(OPAAX_CMAKE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/CMake" CACHE INTERNAL "The engine's CMake folder")
+
+# A game's files that do not go in its pak, from its folder: the editor's own config.
+set(OPAAX_PAK_SKIPPED "Configs/EditorImgui.config" CACHE INTERNAL "Files left out of a game's pak, comma-separated")
+
 add_subdirectory(Engine)
+add_subdirectory(OpaaxPak)
 
 if(OPAAX_EDITOR_SUPPORT)
     add_subdirectory(Editor)

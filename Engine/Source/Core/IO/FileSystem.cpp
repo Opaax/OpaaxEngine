@@ -30,6 +30,16 @@ namespace Opaax::FileSystem
         return bIsFile && !lError;
     }
 
+    TOptional<Uint64> FileSize(const OpaaxString& InPath)
+    {
+        if (!IsFile(InPath)) { return NullOpt; }
+
+        std::error_code lError;
+        const auto      lSize = fs::file_size(Utf8::ToFsPath(InPath), lError);
+        if (lError) { return NullOpt; }
+        return static_cast<Uint64>(lSize);
+    }
+
     bool IsDirectory(const OpaaxString& InPath)
     {
         if (InPath.IsEmpty()) { return false; }

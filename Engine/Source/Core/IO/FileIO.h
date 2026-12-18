@@ -27,6 +27,14 @@ namespace Opaax::FileIO
     bool ReadAllBytes(const OpaaxString& InAbsPath, TDynArray<Uint8>& OutBytes);
 
     /**
+     * Reads InSize bytes of a file, from InOffset.
+     * @param InAbsPath Absolute UTF-8 path
+     * @param OutBytes Receives them. Untouched on failure.
+     * @return False if the file is missing, unreadable, or ends before InOffset + InSize
+     */
+    bool ReadBytesAt(const OpaaxString& InAbsPath, Uint64 InOffset, Uint64 InSize, TDynArray<Uint8>& OutBytes);
+
+    /**
      * Writes text to InAbsPath as given, replacing any content: LF line ends stay LF on every platform,
      * so a file saved on Windows and on Linux is the same. Creates missing parent directories.
      * @param InAbsPath Absolute UTF-8 path

@@ -22,6 +22,17 @@ if(OPAAX_BUILD_TESTS AND OPAAX_DEV_BUILD)
                          FAIL_REGULAR_EXPRESSION "Leak at flush;Leak at device end")
 endif()
 
+# Its pak: made twice the same, whole, and holding exactly the game's and the engine's files.
+if(OPAAX_BUILD_TESTS)
+    add_test(NAME TestWorld.Pak
+             COMMAND "${CMAKE_COMMAND}" -DPACK=ON "-DTOOL=$<TARGET_FILE:OpaaxPak>"
+                     "-DPAK=${CMAKE_BINARY_DIR}/TestWorldPak/Game.pak" "-DWORK=${CMAKE_BINARY_DIR}/TestWorldPak/Extracted"
+                     "-DPROJECT=${CMAKE_CURRENT_SOURCE_DIR}" "-DENGINE=${OPAAX_ENGINE_ASSETS_DIR}"
+                     "-DKEY=${CMAKE_CURRENT_SOURCE_DIR}/Save.key" "-DSKIP=${OPAAX_PAK_SKIPPED}"
+                     -P "${OPAAX_CMAKE_DIR}/CheckPak.cmake")
+    set_tests_properties(TestWorld.Pak PROPERTIES TIMEOUT 120)
+endif()
+
 # Quits while a painted texture is still held (released only when its world ends): no error at all in
 # the log, a GL one included, to the very end.
 if(TEST TestWorld.PaintTextureQuit)
