@@ -69,7 +69,9 @@ foreach(lRoot IN LISTS lRoots)
          "${OPAAX_ROOT}/${lRoot}/*.inl" "${OPAAX_ROOT}/${lRoot}/*.cpp")
     list(APPEND lFiles ${lFound})
 endforeach()
-list(FILTER lFiles EXCLUDE REGEX "(^|/)(Vendors|build|Scratch|Save)/")
+list(FILTER lFiles EXCLUDE REGEX "(^|/)(Vendors|build|Scratch)/")
+# A project's saves, not the engine's Source/Save.
+list(FILTER lFiles EXCLUDE REGEX "^[^/]+/(Editor/)?Save/")
 
 set(lReport "")
 set(lCount 0)
