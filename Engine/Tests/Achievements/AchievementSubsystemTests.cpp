@@ -410,6 +410,31 @@ TEST_CASE("AchievementSubsystem: stats go to the store with an unlock, then ever
     CHECK(lStore.GetStatValue(OpaaxString("NumWins")) == 5);
 }
 
+TEST_CASE("AchievementSubsystem: another store of the same type gets the player's stats and unlocks too")
+{
+    AchievementFixture lFixture;
+    lFixture.UseStore(EFakeStoreProfile::Steam);
+    AchievementSubsystem* lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+    lFixture.Frame(*lAchievements);
+    lAchievements->ReportStat(OpaaxString("NumWins"), 30);
+    lFixture.Frame(*lAchievements);
+
+    // Both are the Fake backend, and this one is empty.
+    FakeOnlineBackend& lEpic = lFixture.UseStore(EFakeStoreProfile::Epic);
+    lFixture.Frame(*lAchievements);
+    lFixture.Frame(*lAchievements);
+    CHECK(lEpic.GetStatValue(OpaaxString("NumWins")) == 30);
+    CHECK(lEpic.IsAchievementUnlocked(OpaaxString("ACH_WIN_ONE_GAME")));
+
+    // Then only what is new: Epic adds it.
+    lAchievements->ReportStat(OpaaxString("NumWins"), 10);
+    lAchievements->Update(AchievementSubsystem::STAT_PUSH_INTERVAL);
+    lFixture.Frame(*lAchievements);
+    CHECK(lEpic.GetStatValue(OpaaxString("NumWins")) == 40);
+    CHECK(lAchievements->GetStat(OpaaxString("NumWins")) == 40);
+}
+
 TEST_CASE("AchievementSubsystem: a count made offline adds to one made on another computer")
 {
     AchievementFixture lFixture;

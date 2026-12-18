@@ -177,8 +177,8 @@ namespace Opaax
 
         TDynArray<OpaaxString> m_Warned;
 
-        /** The store last synced with: a change (online.use, a store started late) syncs again. */
-        EOnlineBackend            m_SyncedStore = EOnlineBackend::None;
+        /** The services' GetBackendChanges at the last sync: another store (online.use) syncs again. */
+        Uint32                     m_SyncedBackendChanges = 0;
         TDynArray<OnlineRequestId> m_Requests;
 
         bool   m_bStatsUnsent    = false;   // a stat changed since the store last took the stats

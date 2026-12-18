@@ -182,6 +182,12 @@ namespace Opaax
          */
         virtual void ReplaceBackend(TUniquePtr<IOnlineBackend> InBackend, OpaaxString InReason) = 0;
 
+        /**
+         * How many times ReplaceBackend changed the store. What mirrors the store compares it: another
+         * store can have the same GetBackend() (two fake profiles).
+         */
+        virtual Uint32 GetBackendChanges() const noexcept = 0;
+
         //----- null object ----------------------------------------------------
         /** No store and nothing pumped: a request answers nothing and returns INVALID_ONLINE_REQUEST. */
         static IOnlineServices& Null();
@@ -258,6 +264,7 @@ namespace Opaax
 
         IOnlineBackend& GetBackendObject() override { return *m_Backend; }
         void            ReplaceBackend(TUniquePtr<IOnlineBackend> InBackend, OpaaxString InReason) override;
+        Uint32          GetBackendChanges() const noexcept override { return m_BackendChanges; }
         //~End IOnlineServices interface
 
         // =============================================================================
@@ -322,6 +329,7 @@ namespace Opaax
     private:
         TUniquePtr<IOnlineBackend> m_Backend;
         OpaaxString                m_Reason;
+        Uint32                     m_BackendChanges = 0;
 
         TDynArray<LeaderboardDefinition>                      m_Definitions;
         TUnorderedMap<OpaaxString, OnlineLeaderboardHandle>  m_Boards;
