@@ -16,6 +16,7 @@
 #include "Editor/Imgui/ImGuiEditorGui.h"        // the concrete IEditorGui
 #include "Editor/UI/TinyFdEditorDialogs.h"      // the concrete IEditorDialogs
 #include "Editor/Toolbar/EditorNativeViewportTools.h"
+#include "Editor/Assets/Editors/AchievementSchemaEditor.h"
 #include "Editor/Assets/Editors/AnimationClipEditor.h"
 #include "Editor/Assets/Editors/AudioClipEditor.h"
 #include "Editor/Assets/Editors/FontFaceEditor.h"
@@ -82,6 +83,7 @@
 #include "Movement/Assets/Mover.h"
 #include "Renderer/Materials/Material2D.h"
 #include "Particles/Assets/ParticleSystem.h"
+#include "Achievements/Assets/AchievementSchema.h"
 #include "Renderer/Camera/CameraShake.h"
 #include "Renderer/Text/FontFace.h"
 #include "Renderer/Text/FontFamily.h"
@@ -615,6 +617,13 @@ namespace Opaax::Editor
             .SetCategory(OpaaxString("Rendering"))
             .SetGlyph(OpaaxString("[PS]"))
             .SetEditor<ParticleSystemEditor>();
+
+        // A game's stats and achievements: its window copies each field a store's portal asks for.
+        lTypes.Register<AchievementSchema>()
+            .SetLabel(OpaaxString("Achievement Schema"))
+            .SetCategory(OpaaxString("Online"))
+            .SetGlyph(OpaaxString("[AC]"))
+            .SetEditor<AchievementSchemaEditor>();
 
         // A transition's feel, shared by the buttons that name it (UITransitionModifier's Preset).
         lTypes.Register<UITransition>()

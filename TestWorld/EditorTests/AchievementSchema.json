@@ -1,0 +1,162 @@
+[
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 5
+        }
+    },
+    {
+        "id": "new",
+        "command": "asset.new",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset",
+            "class": "AchievementSchema"
+        },
+        "expect": {
+            "class": "AchievementSchema",
+            "properties": {
+                "Stats": [],
+                "Achievements": []
+            }
+        }
+    },
+    {
+        "id": "fill",
+        "command": "asset.set",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset",
+            "properties": {
+                "Stats": [
+                    {
+                        "Id": "NumWins",
+                        "Aggregation": "Sum"
+                    }
+                ],
+                "Achievements": [
+                    {
+                        "Id": "Champion",
+                        "Name": "Champion",
+                        "Description": "Win 100 games.",
+                        "Stat": "NumWins",
+                        "Target": 100,
+                        "StoreNames": [
+                            {
+                                "Store": "Steam",
+                                "Name": "ACH_WIN_100_GAMES"
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 10
+        }
+    },
+    {
+        "id": "copy-api-name",
+        "command": "asset.achievements.copy",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset",
+            "id": "Champion"
+        },
+        "expect": {
+            "text": "ACH_WIN_100_GAMES"
+        }
+    },
+    {
+        "id": "on-the-clipboard",
+        "command": "clipboard.get",
+        "expect": {
+            "text": "ACH_WIN_100_GAMES"
+        }
+    },
+    {
+        "id": "copy-progress-stat",
+        "command": "asset.achievements.copy",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset",
+            "id": "Champion",
+            "field": "ProgressStat"
+        },
+        "expect": {
+            "text": "NumWins"
+        }
+    },
+    {
+        "id": "copy-stat",
+        "command": "asset.achievements.copy",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset",
+            "id": "NumWins"
+        },
+        "expect": {
+            "text": "NumWins"
+        }
+    },
+    {
+        "id": "copy-all",
+        "command": "asset.achievements.copy",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset",
+            "store": "steam"
+        }
+    },
+    {
+        "id": "the-checklist-on-the-clipboard",
+        "command": "clipboard.get",
+        "expect": {
+            "text": {
+                "$sameAs": "copy-all"
+            }
+        }
+    },
+    {
+        "id": "unknown-id",
+        "command": "asset.achievements.copy",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset",
+            "id": "Nope"
+        },
+        "expectFailure": true
+    },
+    {
+        "id": "store-without-portal",
+        "command": "asset.achievements.copy",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset",
+            "store": "Fake"
+        },
+        "expectFailure": true
+    },
+    {
+        "id": "shot",
+        "command": "screenshot",
+        "params": {
+            "path": "AchievementSchema.png"
+        }
+    },
+    {
+        "id": "undo",
+        "command": "asset.undo",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset"
+        },
+        "expect": {
+            "properties": {
+                "Stats": [],
+                "Achievements": []
+            }
+        }
+    },
+    {
+        "id": "close",
+        "command": "asset.close",
+        "params": {
+            "path": "Scratch/Achievements.opaaxasset"
+        }
+    }
+]
