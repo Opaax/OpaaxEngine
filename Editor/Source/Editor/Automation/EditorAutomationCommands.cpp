@@ -1,5 +1,7 @@
 #include "Editor/Automation/EditorAutomationCommands.h"
 
+#include "Achievements/AchievementStorePage.h"
+#include "Achievements/Assets/AchievementSchema.h"
 #include "Application/Services/IEngine.h"
 #include "Application/Services/IPaths.h"
 #include "Automation/AutomationRunner.h"
@@ -12,6 +14,7 @@
 #include "Core/String/OpaaxStringJson.h"
 #include "Core/Tag/OpaaxTag.h"
 #include "Editor/Assets/AssetEditors.h"
+#include "Editor/Assets/Editors/AchievementSchemaEditor.h"
 #include "Editor/Assets/IAssetEditor.h"
 #include "Editor/Camera/CameraPreview.hpp"
 #include "Editor/Camera/EditorCamera.h"
@@ -2099,6 +2102,84 @@ namespace Opaax::Editor::EditorAutomation
                         return AutomationResult::Fail(lError);
                     }
                     return AutomationResult::Ok();
+                });
+
+            InCommands.Register("asset.achievements.copy",
+                "Copies what a store's portal asks for from the Achievement Schema at {path}, as its Store pages' "
+                "buttons do: with {id}, that stat's API Name or that achievement's {field} (ApiName, DisplayName, "
+                "Description, ProgressStat; ApiName by default); without, the whole checklist. {store}: Steam by "
+                "default. Answers the {text} copied.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    using namespace AchievementStorePage;
+
+                    OpaaxString          lError;
+                    const AssetDocument* lDocument = OpenAsset(InContext, InParams, lError);
+                    if (lDocument == nullptr)
+                    {
+                        return AutomationResult::Fail(lError);
+                    }
+
+                    const AchievementSchema* lSchema = Cast<AchievementSchema>(lDocument->GetAsset());
+                    if (lSchema == nullptr)
+                    {
+                        return AutomationResult::Fail("'" + lDocument->GetAbsPath() + "' is not an Achievement Schema");
+                    }
+
+                    EOnlineBackend lStore = EOnlineBackend::Steam;
+                    if (InParams.contains("store"))
+                    {
+                        const OpaaxString lName   = InParams.value("store", OpaaxString()).ToLower();
+                        bool              bKnown  = false;
+                        for (const EOnlineBackend lCandidate : TEnumValues<EOnlineBackend>::Values)
+                        {
+                            if (HasPortal(lCandidate) && lName == OpaaxString(ToString(lCandidate)).ToLower())
+                            {
+                                lStore = lCandidate;
+                                bKnown = true;
+                            }
+                        }
+                        if (!bKnown)
+                        {
+                            return AutomationResult::Fail("\"store\" is a store with a portal: Steam");
+                        }
+                    }
+
+                    const OpaaxString lId = InParams.value("id", OpaaxString());
+                    OpaaxString       lWhat;
+                    OpaaxString       lText;
+                    if (lId.IsEmpty())
+                    {
+                        lWhat = OpaaxString("the checklist");
+                        lText = Checklist(lSchema->Stats, lSchema->Achievements, lStore);
+                    }
+                    else if (const AchievementDefinition* lAchievement = lSchema->FindAchievement(lId))
+                    {
+                        EAchievementField lField = EAchievementField::ApiName;
+                        if (InParams.contains("field") && !ParseAchievementField(InParams.value("field", OpaaxString()), lField))
+                        {
+                            return AutomationResult::Fail("\"field\" is ApiName, DisplayName, Description or ProgressStat");
+                        }
+                        lWhat = OpaaxString::Format("{}'s {}", lId.CStr(), ToString(lField));
+                        lText = AchievementFieldText(*lAchievement, lSchema->Stats, lStore, lField);
+                    }
+                    else if (const StatDefinition* lStat = lSchema->FindStat(lId))
+                    {
+                        lWhat = OpaaxString::Format("stat {}'s API Name", lId.CStr());
+                        lText = StatApiName(*lStat, lStore);
+                    }
+                    else
+                    {
+                        return AutomationResult::Fail("no stat or achievement '" + lId + "' in the schema");
+                    }
+
+                    if (lText.IsEmpty())
+                    {
+                        return AutomationResult::Fail(lWhat + " is empty: nothing to copy");
+                    }
+
+                    AchievementSchemaEditor::Copy(InContext, lWhat, lText);
+                    return AutomationResult::Ok(nlohmann::json{ { "text", lText } });
                 });
 
             InCommands.Register("asset.paste",

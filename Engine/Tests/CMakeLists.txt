@@ -26,6 +26,11 @@ set(OPAAX_TEST_SOURCES
     LegacyAssetFile.cpp
     TestTempDir.cpp
 
+    # Achievements
+    Achievements/AchievementRulesTests.cpp
+    Achievements/AchievementSchemaTests.cpp
+    Achievements/AchievementStorePageTests.cpp
+
     # Audio
     Audio/AudioBankTests.cpp
     Audio/AudioClipDefTests.cpp
