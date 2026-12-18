@@ -45,6 +45,14 @@ namespace Opaax
     /** What the fake store can do as InProfile. The sizes are the fake's: a real backend gives its store's. */
     OnlineCapabilities GetFakeStoreCapabilities(EFakeStoreProfile InProfile);
 
+    /** A progress notice the fake store showed. */
+    struct FakeProgressNotice
+    {
+        OpaaxString Name;
+        Uint32      Current = 0;
+        Uint32      Max     = 0;
+    };
+
     // =============================================================================
     // FakeOnlineBackend — a store kept in memory: players and friends, leaderboards with the stores'
     //   rules (OnlineLeaderboardRules), files on entries, achievements, an overlay opened from code.
@@ -108,6 +116,9 @@ namespace Opaax
         const TDynArray<LeaderboardEntry>* FindEntries(const OpaaxString& InBoard) const;
 
         bool IsAchievementUnlocked(const OpaaxString& InName) const;
+
+        /** The progress notices shown, oldest first: what a player would have seen pop up. */
+        const TDynArray<FakeProgressNotice>& GetProgressNotices() const noexcept { return m_Notices; }
 
         /** A shot in the library. */
         struct FakeScreenshot
@@ -242,6 +253,7 @@ namespace Opaax
         Uint64                                       m_NextFile = 1;
 
         TDynArray<OnlineAchievement> m_Achievements;
+        TDynArray<FakeProgressNotice> m_Notices;
         bool                         m_bOverlayActive = false;
 
         TDynArray<FakeScreenshot> m_Screenshots;

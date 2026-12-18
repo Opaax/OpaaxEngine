@@ -152,9 +152,10 @@ whole params. The line is checked against the declared parameters, and an error 
 | `expect.count` | `name`, `component`, check | Fails unless the number of matching entities passes the check |
 | `expect.entity` | `entity`, `exists` | Fails unless an entity with that name or id exists (or, with `exists: false`, none does) |
 | `expect.quit` | `seconds` | Waits for the game to close the app itself (`QuitGame`); fails if it is still open after `seconds` (10) |
-| `achievements.list` | | The player's stats (`id`, `aggregation`, `value`, `set`) and achievements (`id`, `unlocked`, `value`, `target`, `progress`, `unlockedAt`, `pushed`), and whether the `schema` loaded. Only in a game whose `Achievements.config` names a schema ([Achievements.md](Achievements.md)) |
+| `achievements.list` | | The player's stats (`id`, `aggregation`, `value`, `set`) and achievements (`id`, `unlocked`, `value`, `target`, `progress`, `unlockedAt`, `pushed`: taken by the store), whether the `schema` loaded, the `store` and its `pending` requests. Only in a game whose `Achievements.config` names a schema ([Achievements.md](Achievements.md)) |
 | `achievements.stat` | `id`, `value` | Reports a value to a stat as game code does (added for a Sum stat); a cheat. Answers as `achievements.list` |
 | `achievements.unlock` | `id` | Unlocks an achievement; a cheat. Answers as `achievements.list` |
+| `achievements.sync` | | Reads the store's unlocks and sends it those it lacks, as at the start (done by itself when the store changes). Answers before the store does |
 | `achievements.reset` | `id` | Locks one achievement or clears one stat, every one without `id`, and writes the save; dev builds only |
 | `save.list` | | The player's save slots: `folder`, `slots` (sorted) |
 | `save.get` | `slot` | A slot's save as its file holds it: `slot`, `path`, `class`, `classVersion`, `properties`. Fails for a slot without a save, or a file that is not a save this engine reads |
@@ -170,7 +171,7 @@ whole params. The line is checked against the declared parameters, and an error 
 | `online.leaderboard.upload` | `board`, `score`, `details`, `file` | Uploads a score, keeping the player's best; `file` (text) is attached only when the score was kept. Answers `result`, `scoreChanged`, `rank`, `previousRank` |
 | `online.leaderboard.entries` | `board`, `range`, `first`, `last` | A board's entries: `World` (ranks `first` to `last`, 1 to 10), `AroundPlayer` (offsets, -5 to 5), `Friends`. Answers `result`, `entries` (`rank`, `score`, `name`, `id`, `details`, `file`) |
 | `online.file.get` | `file` | A file attached to an entry: `result`, `text`, `size` |
-| `online.achievements` | `unlock` or `clear` | The player's achievements, after unlocking or clearing one if asked: `result`, `achievements` (`name`, `unlocked`) |
+| `online.achievements` | `unlock` or `clear` | The store's achievements, after unlocking or clearing one if asked: `result`, `achievements` (`name`, `unlocked`); on the fake store, `notices` (`name`, `current`, `max`): the progress notices it showed |
 | `online.overlay` | `active` | Opens or closes the fake store's overlay, as the player's key does. Fails on any other store |
 | `online.fake.player` | `name`, `friend`, `nameKnown`, `board`, `score` | Adds a player to the fake store, with a score on a board if given: `id`. `nameKnown: false` keeps the name from the store until asked |
 | `online.screenshots` | | The fake store's screenshot library, oldest first: `gameTakesScreenshots`, `screenshots` (`id`, `width`, `height`, `location`, `players`, `takenByStore`: a shot of its own key, with no pixels). Fails on any other store |

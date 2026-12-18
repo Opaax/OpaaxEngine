@@ -60,6 +60,7 @@ namespace Opaax::OnlineAutomation
                 { "maxDetails",            InCapabilities.MaxDetails },
                 { "achievements",          InCapabilities.bAchievements },
                 { "overlay",               InCapabilities.bOverlay },
+                { "progressNotice",        InCapabilities.bProgressNotice },
                 { "screenshots",           InCapabilities.bScreenshots },
                 { "screenshotKey",         InCapabilities.bScreenshotKey },
                 { "maxScreenshotPlayers",  InCapabilities.MaxScreenshotPlayers },
@@ -358,7 +359,7 @@ namespace Opaax::OnlineAutomation
         // The list, once the change (if any) is done: the store answers in order.
         const auto lList = [&InOnline, lAnswer](const EOnlineResult InChanged)
         {
-            InOnline.GetAchievements([lAnswer, InChanged](const EOnlineResult InResult, const TDynArray<OnlineAchievement>& InList)
+            InOnline.GetAchievements([&InOnline, lAnswer, InChanged](const EOnlineResult InResult, const TDynArray<OnlineAchievement>& InList)
             {
                 nlohmann::json lAchievements = nlohmann::json::array();
                 for (const OnlineAchievement& lAchievement : InList)
@@ -368,6 +369,18 @@ namespace Opaax::OnlineAutomation
                 lAnswer->Value = nlohmann::json{
                     { "result",       ToString(InChanged != EOnlineResult::Ok ? InChanged : InResult) },
                     { "achievements", lAchievements } };
+
+                // The fake store also says which progress notices it showed.
+                if (const FakeOnlineBackend* lFake = FakeStore(InOnline))
+                {
+                    nlohmann::json lNotices = nlohmann::json::array();
+                    for (const FakeProgressNotice& lNotice : lFake->GetProgressNotices())
+                    {
+                        lNotices.push_back(nlohmann::json{ { "name", lNotice.Name }, { "current", lNotice.Current },
+                                                           { "max", lNotice.Max } });
+                    }
+                    lAnswer->Value["notices"] = lNotices;
+                }
                 lAnswer->bDone = true;
             });
         };

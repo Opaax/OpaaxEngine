@@ -38,6 +38,7 @@ namespace Opaax
         lCapabilities.bLeaderboardFiles          = bFiles;
         lCapabilities.MaxFileBytes               = bFiles ? 1024ull * 1024ull : 0;
         lCapabilities.MaxDetails                 = (InProfile == EFakeStoreProfile::Epic) ? 0 : 64;
+        lCapabilities.bProgressNotice            = InProfile == EFakeStoreProfile::Full || InProfile == EFakeStoreProfile::Steam;
 
         // A screenshot library with its own key, as Steam's: its limits are Steam's.
         const bool bScreenshots = InProfile == EFakeStoreProfile::Full || InProfile == EFakeStoreProfile::Steam;
@@ -428,8 +429,10 @@ namespace Opaax
         Reply([InDone = Move(InDone)]() { InDone(EOnlineResult::Ok); });
     }
 
-    void FakeOnlineBackend::IndicateProgress(const OpaaxString&, Uint32, Uint32, FOnOnlineDone InDone)
+    void FakeOnlineBackend::IndicateProgress(const OpaaxString& InName, const Uint32 InCurrent, const Uint32 InMax,
+                                             FOnOnlineDone InDone)
     {
+        m_Notices.push_back(FakeProgressNotice{ InName, InCurrent, InMax });
         Reply([InDone = Move(InDone)]() { InDone(EOnlineResult::Ok); });
     }
 

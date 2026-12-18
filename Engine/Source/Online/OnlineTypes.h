@@ -309,6 +309,9 @@ namespace Opaax
         bool bAchievements = false;
         bool bOverlay      = false;
 
+        /** A progress notice the store shows ("30/100"): Steam's; Epic and GOG have none. */
+        bool bProgressNotice = false;
+
         /** A screenshot library the game adds its shots to. */
         bool bScreenshots = false;
 
