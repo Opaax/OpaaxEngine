@@ -23,6 +23,7 @@ namespace Opaax
             const IFileSystem&  GetFileSystem()         const override { return IFileSystem::Null(); }
             OpaaxString         GetUserDataDirectory()  const override { return OpaaxString(); }
             bool                MoveToTrash(const OpaaxString&) const override { return false; }
+            void                ShowErrorMessage(const OpaaxString&, const OpaaxString&) const override {}
         };
     }
 

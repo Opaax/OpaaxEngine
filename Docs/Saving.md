@@ -212,7 +212,8 @@ cmake -DGAME=<game folder> -P CMake/MakeSaveKey.cmake
 ```
 
 The build compiles it into the game, and never copies the file beside it. A release configure warns
-about a game that has none.
+about a game that has none. The shipped content's key is made from it too
+([Packaging.md](Packaging.md#the-key)); neither gives the other back.
 
 - **Commit it, in a private repository.** Who has it can write any save.
 - **Never change or lose it once players have saves:** they would all be unreadable. The script refuses

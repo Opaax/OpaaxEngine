@@ -76,8 +76,8 @@ namespace Opaax
          */
         virtual void OnPathsResolved(const IPaths& /*InPaths*/, const CommandLine& /*InCommandLine*/) {}
     private:
-        /** The files the game ships, before anything reads one. */
-        IContentFiles&      BootContentFiles();
+        /** The files the game ships, before anything reads one. A game that has none cannot start (CanStart). */
+        IContentFiles&      BootContentFiles(const IPaths& Paths);
         IConfigSystem&      BootConfigSystem(const IPaths& Paths);
         IProjectManager&    BootProjectManager(const IPaths& Paths);
         IJobSystem&         BootJobSystem();
@@ -114,6 +114,12 @@ namespace Opaax
          * Provides the app-level services, in dependency order.
          */
         void Bootstrap();
+
+        /**
+         * Whether the app has what it needs to run, after Bootstrap. When it has not, it says why in the log
+         * and to the player (a run driven by a script has none), and the exit code is 1.
+         */
+        bool CanStart();
         
         // End Bootstrap
         // =============================================================================
@@ -285,6 +291,7 @@ namespace Opaax
     private:
         CommandLine m_CommandLine;
         int         m_ExitCode = 0;
+        OpaaxString m_StartError;        // why the app cannot run; empty: it can (CanStart)
         
         bool bHasBootstrap      = false;
         bool bHasInitialized    = false;

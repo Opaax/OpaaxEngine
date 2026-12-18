@@ -3,6 +3,7 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/ContentIO.h"
 #include "Application/Services/IConfigSystem.h"
+#include "Application/Services/IContentFiles.h"
 #include "Application/Services/IEngine.h"
 #include "Application/Services/IPaths.h"
 #include "Application/Services/IWindowManager.h"
@@ -611,10 +612,12 @@ namespace Opaax::EngineAutomation
         void RegisterApp(ICommandRegistry& InCommands, IAutomationHost& InHost)
         {
             InCommands.Add("app.info",
-                "The app's frame, build kind and folders: {frame, devBuild, workspace, engine, project, assets, save, user}.",
+                "The app's frame, build kind, folders and content: {frame, devBuild, workspace, engine, project, assets, save, "
+                "user, content: {pak, files}}.",
                 [&InHost](const nlohmann::json&)
                 {
-                    const IPaths& lPaths = OpaaxApplication::GetAppService<IPaths>();
+                    const IPaths&     lPaths   = OpaaxApplication::GetAppService<IPaths>();
+                    const ContentInfo lContent = OpaaxApplication::GetAppService<IContentFiles>().GetInfo();
                     return AutomationResult::Ok(nlohmann::json{
                         { "frame",     InHost.GetFrameIndex() },
                         { "devBuild",  Build::IsDevBuild() },
@@ -623,7 +626,8 @@ namespace Opaax::EngineAutomation
                         { "project",   lPaths.ProjectRoot() },
                         { "assets",    lPaths.AssetsDir() },
                         { "save",      lPaths.SaveDir() },
-                        { "user",      lPaths.UserDir() } });
+                        { "user",      lPaths.UserDir() },
+                        { "content",   { { "pak", lContent.bPak }, { "files", lContent.Files } } } });
                 });
 
             InCommands.Add("app.quit", "Closes the app at the end of this frame.",

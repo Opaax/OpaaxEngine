@@ -18,6 +18,9 @@ namespace Opaax::FileIO
      */
     OpaaxString ReadAllText(const OpaaxString& InAbsPath);
 
+    /** The text InBytes holds, as ReadAllText reads it from a file: with LF line ends. */
+    OpaaxString TextFromBytes(const TDynArray<Uint8>& InBytes);
+
     /**
      * Reads a whole file as raw bytes.
      * @param InAbsPath Absolute UTF-8 path

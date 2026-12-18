@@ -13,7 +13,7 @@ MyGame/                          the game repository: the top-level CMake projec
   External/OpaaxEngine/          the engine, a git submodule
   MyGame/                        the game, as MakeOpaax makes it (QuickStart.md)
     MyGame.opaaxproj
-    Save.key                     what its saves are protected with (Saving.md): keep the repository private
+    Save.key                     what its saves (Saving.md) and its pak (Packaging.md) are protected with: keep the repository private
     Assets/  Configs/  Source/  Editor/  Tests/
 ```
 

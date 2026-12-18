@@ -33,6 +33,25 @@ if(OPAAX_BUILD_TESTS)
     set_tests_properties(TestWorld.Pak PROPERTIES TIMEOUT 120)
 endif()
 
+# The game as a player gets it: exported, its folder and its pak checked, then played from there.
+if(OPAAX_BUILD_TESTS AND NOT OPAAX_DEV_BUILD)
+    set(TESTWORLD_SHIPPED "${CMAKE_BINARY_DIR}/TestWorldShipped")
+    add_test(NAME TestWorld.ShippedContent
+             COMMAND "${CMAKE_COMMAND}" -DSTEP=Content -DGAME=TestWorld "-DDEST=${TESTWORLD_SHIPPED}/Export"
+                     "-DBUILD=${CMAKE_BINARY_DIR}" -DCONFIG=$<CONFIG> "-DTOOL=$<TARGET_FILE:OpaaxPak>"
+                     "-DPROJECT=${CMAKE_CURRENT_SOURCE_DIR}" "-DENGINE=${OPAAX_ENGINE_ASSETS_DIR}"
+                     "-DKEY=${CMAKE_CURRENT_SOURCE_DIR}/Save.key" "-DSKIP=${OPAAX_PAK_SKIPPED}"
+                     "-DWORK=${TESTWORLD_SHIPPED}/Extracted"
+                     -P "${OPAAX_CMAKE_DIR}/CheckShippedGame.cmake")
+    set_tests_properties(TestWorld.ShippedContent PROPERTIES TIMEOUT 120 FIXTURES_SETUP TestWorldExport)
+
+    add_test(NAME TestWorld.ShippedRun
+             COMMAND "${CMAKE_COMMAND}" -DSTEP=Run -DGAME=TestWorld "-DDEST=${TESTWORLD_SHIPPED}/Export"
+                     "-DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/Tests/Ship/PackedContent.json" "-DRESULTS=${CMAKE_BINARY_DIR}/TestWorldResults"
+                     -P "${OPAAX_CMAKE_DIR}/CheckShippedGame.cmake")
+    set_tests_properties(TestWorld.ShippedRun PROPERTIES LABELS feature TIMEOUT 120 FIXTURES_REQUIRED TestWorldExport)
+endif()
+
 # Quits while a painted texture is still held (released only when its world ends): no error at all in
 # the log, a GL one included, to the very end.
 if(TEST TestWorld.PaintTextureQuit)

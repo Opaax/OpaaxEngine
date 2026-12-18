@@ -11,13 +11,12 @@
 #   Editor/Source/<Name>Editor/       editor host      -> executable <Name>Editor (editor builds only)
 #
 # The library of each online store whose SDK was found goes beside the game (CMake/OpaaxOnline.cmake).
-# Ship builds (OPAAX_DEV_BUILD=OFF) copy the project and engine content next to the executable and
+# Ship builds (OPAAX_DEV_BUILD=OFF) pack the project and engine content next to the executable and
 # declare install rules, so `cmake --install <build> --component <Name> --prefix <dir>` produces a
 # folder that runs on another machine:
 #
 #   <Name>(.exe)                      the game
-#   <Name>_Data/                      <Name>.opaaxproj, Assets/, Configs/
-#   Engine/Assets/                    engine content
+#   <Name>_Data/Game.pak              its content and the engine's (Docs/Packaging.md)
 #
 # The game's tests are declared after it: opaax_add_game_tests, opaax_add_game_feature_tests.
 #
@@ -87,7 +86,7 @@ function(opaax_add_game InName)
             endif()
         endif()
 
-        _opaax_deploy_game_content(${InName} "${lRoot}")
+        _opaax_pack_game(${InName} "${lRoot}")
         _opaax_install_game(${InName} "${lRoot}")
     endif()
 
@@ -263,41 +262,47 @@ function(_opaax_generate_save_key InName InKeyFile)
     target_sources(${InName}Module PRIVATE "${lFile}")
 endfunction()
 
-# Copies the project and the engine content next to the executable after each build. The project
-# goes in <Name>_Data (see SHIPPED_PROJECT_DIR_SUFFIX in IPaths.h): on Linux and macOS the
-# executable has no extension, so a <Name> folder would collide with it.
-function(_opaax_deploy_game_content InName InRoot)
-    set(lProjectDest "$<TARGET_FILE_DIR:${InName}>/${InName}_Data")
+# Makes the game's pak (Docs/Packaging.md) beside the executable, in <Name>_Data (see
+# SHIPPED_PROJECT_DIR_SUFFIX in IPaths.h): on Linux and macOS the executable has no extension, so a <Name>
+# folder would collide with it. Runs at every build, before the game's: an asset changed alone is packed
+# too, and a pak that would not change is left as it is.
+function(_opaax_pack_game InName InRoot)
+    set(lDest "$<TARGET_FILE_DIR:${InName}>/${InName}_Data")
 
-    add_custom_command(TARGET ${InName} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory "${lProjectDest}"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${InRoot}/${InName}.opaaxproj" "${lProjectDest}/"
-        COMMENT "Deploying ${InName} project file")
+    set(lKey "")
+    if(EXISTS "${InRoot}/Save.key")
+        set(lKey --key "${InRoot}/Save.key")
+    endif()
 
-    # An empty folder is not tracked by git, so a fresh clone may lack one.
-    foreach(lDir Assets Configs)
-        if(EXISTS "${InRoot}/${lDir}")
-            add_custom_command(TARGET ${InName} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_directory "${InRoot}/${lDir}" "${lProjectDest}/${lDir}"
-                COMMENT "Deploying ${InName} ${lDir}")
-        endif()
-    endforeach()
+    # What a build made before the pak left there as loose files.
+    add_custom_target(${InName}Pak ALL
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${lDest}/Assets" "${lDest}/Configs" "${lDest}/${InName}.opaaxproj"
+        COMMAND OpaaxPak pack "${lDest}/Game.pak" --project "${InRoot}" --engine "${OPAAX_ENGINE_ASSETS_DIR}"
+                --skip "${OPAAX_PAK_SKIPPED}" ${lKey}
+        COMMENT "Packing ${InName}"
+        VERBATIM)
+    add_dependencies(${InName} ${InName}Pak)
 
-    add_custom_command(TARGET ${InName} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_directory "${OPAAX_ENGINE_ASSETS_DIR}" "$<TARGET_FILE_DIR:${InName}>/Engine/Assets"
-        COMMENT "Deploying engine content for ${InName}")
+    # The engine's loose files were shared by the games of one folder: removed once, not by each.
+    if(NOT TARGET OpaaxLooseContentCleanup)
+        add_custom_target(OpaaxLooseContentCleanup
+            COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:${InName}>/Engine/Assets"
+            VERBATIM)
+    endif()
+    add_dependencies(${InName}Pak OpaaxLooseContentCleanup)
 endfunction()
 
 # Install rules used by the export: one install component per game.
 function(_opaax_install_game InName InRoot)
+    # First: an export made before the pak has loose files, which would go to the players with it.
+    install(CODE "
+        foreach(lOld \"${InName}_Data/Assets\" \"${InName}_Data/Configs\" \"Engine/Assets\")
+            if(EXISTS \"\${CMAKE_INSTALL_PREFIX}/\${lOld}\")
+                message(FATAL_ERROR \"'\${CMAKE_INSTALL_PREFIX}' holds an older export with loose files (\${lOld}). \"
+                                    \"Export into an empty folder, or delete that one first.\")
+            endif()
+        endforeach()" COMPONENT ${InName})
+
     install(TARGETS ${InName} RUNTIME DESTINATION . COMPONENT ${InName})
-    install(FILES "${InRoot}/${InName}.opaaxproj" DESTINATION ${InName}_Data COMPONENT ${InName})
-
-    foreach(lDir Assets Configs)
-        if(EXISTS "${InRoot}/${lDir}")
-            install(DIRECTORY "${InRoot}/${lDir}" DESTINATION ${InName}_Data COMPONENT ${InName})
-        endif()
-    endforeach()
-
-    install(DIRECTORY "${OPAAX_ENGINE_ASSETS_DIR}/" DESTINATION Engine/Assets COMPONENT ${InName})
+    install(FILES "$<TARGET_FILE_DIR:${InName}>/${InName}_Data/Game.pak" DESTINATION ${InName}_Data COMPONENT ${InName})
 endfunction()

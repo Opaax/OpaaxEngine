@@ -3,6 +3,7 @@
 #include "Core/Build/BuildInfo.h"
 #include "Core/Maths/Maths.h"
 #include "Core/String/CString.h"
+#include "Core/String/OpaaxPathString.h"
 
 #include "Automation/AutomationSession.h"
 #include "Automation/EngineAutomationCommands.h"
@@ -109,7 +110,7 @@ void OpaaxApplication::Bootstrap()
     OnPathsResolved(lPath, m_CommandLine);
 
     //Content — the configs and the project file are read from it.
-    BootContentFiles();
+    BootContentFiles(lPath);
 
     //Config
     IConfigSystem& lConfigSystem = BootConfigSystem(lPath);
@@ -172,9 +173,30 @@ TUniquePtr<IPaths> OpaaxApplication::CreatePaths(const IPlatform& InPlatform, co
     return MakeUnique<Opaax::Paths>(InPlatform, InCommandLine);
 }
 
-IContentFiles& OpaaxApplication::BootContentFiles()
+IContentFiles& OpaaxApplication::BootContentFiles(const IPaths& Paths)
 {
-    return m_Services.Provide<IContentFiles, Opaax::ContentFiles>();
+    return m_Services.ProvideInstance<IContentFiles>(
+        Opaax::ContentFiles::Open(Paths, SaveKey::Get(), Build::IsDevBuild(), m_StartError));
+}
+
+bool OpaaxApplication::CanStart()
+{
+    if (m_StartError.IsEmpty())
+    {
+        return true;
+    }
+
+    OPAAX_APP_LOG(Critical, "The game cannot start. {}", m_StartError.CStr());
+    SetExitCode(1);
+
+    const bool bScripted = m_CommandLine.HasFlag("--exec") || m_CommandLine.HasFlag("--automation")
+                        || m_CommandLine.HasFlag("--capture");
+    if (!bScripted)
+    {
+        Platform().ShowErrorMessage(PathString::Stem(Platform().GetExecutablePath()).ToString(),
+                                    "The game cannot start.\n\n" + m_StartError + "\n\nInstall it again.");
+    }
+    return false;
 }
 
 IConfigSystem& OpaaxApplication::BootConfigSystem(const IPaths& Paths)

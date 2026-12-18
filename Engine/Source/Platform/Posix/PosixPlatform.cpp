@@ -3,6 +3,7 @@
 #ifdef OPAAX_PLATFORM_POSIX
 
 #include <climits>
+#include <cstdio>
 #include <cstdlib>
 #include <string>
 
@@ -85,6 +86,11 @@ namespace Opaax
         constexpr bool bMacOS = false;
 #endif
         return ResolvePosixUserDataDirectory(OpaaxString(lXdg ? lXdg : ""), OpaaxString(lHome ? lHome : ""), bMacOS);
+    }
+
+    void PosixPlatform::ShowErrorMessage(const OpaaxString& InTitle, const OpaaxString& InText) const
+    {
+        std::fprintf(stderr, "%s: %s\n", InTitle.CStr(), InText.CStr());
     }
 
     bool PosixPlatform::MoveToTrash(const OpaaxString& InAbsPath) const

@@ -101,6 +101,7 @@ set(OPAAX_TEST_SOURCES
     Application/CommandLineTests.cpp
     Application/CrashHandlerTests.cpp
     Application/DynamicLibraryTests.cpp
+    Application/ContentFilesPakTests.cpp
     Application/ContentFilesTests.cpp
     Application/FileSystemTests.cpp
     Application/IConfigSystemTests.cpp

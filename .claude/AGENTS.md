@@ -95,6 +95,10 @@ Match the code around you. In short:
   their C++ mirrors carry a `static_assert` on their size.
 - Content goes through `IPaths` (asset-relative paths, `/Engine/...` for engine content), never
   hard-coded folders.
+- **Content is read with `ContentIO`**, never `FileIO`: a shipped game's files are in its `Game.pak`, not
+  loose on the disk ([Docs/Packaging.md](Docs/Packaging.md)). `FileIO` is for the player's files and
+  tools. CTest's `ContentReads` and `<Game>.ContentReads` list any content read past it
+  (`CMake/CheckContentReads.cmake`).
 - **No asset path written in code**, in the engine or a game: code takes it from data, a `TAssetRef`
   property of a config, an asset or a component (the editor rewrites paths in data when a file moves,
   never in code). The loading APIs take a `TAssetRef`. CTest's `AssetPaths` and `<Game>.AssetPaths`

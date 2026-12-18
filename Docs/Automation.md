@@ -94,7 +94,7 @@ whole params. The line is checked against the declared parameters, and an error 
 
 | Command | Params | Does |
 |---|---|---|
-| `app.info` | | Frame number, `devBuild` (false in a ship build) and the folders: workspace, engine, project, assets, save, user (where the saves go) |
+| `app.info` | | Frame number, `devBuild` (false in a ship build) and the folders: workspace, engine, project, assets, save, user (where the saves go); `content`: `pak` (true when a shipped game reads its `Game.pak`, [Packaging.md](Packaging.md)) and `files`, how many it holds |
 | `app.quit` | | Closes the app at the end of the frame |
 | `commands.has` | `name` | `{has}`: whether the command exists now (a subsystem's command is gone with its world). A script refuses an unknown command even with `expectFailure`, so this is how a script checks one is gone |
 | `cheats.info` | | `{cheatsRun}`: whether a cheat answered ok since the game started |

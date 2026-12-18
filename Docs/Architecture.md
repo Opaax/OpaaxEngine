@@ -13,7 +13,7 @@ how to extend each part.
 | `RHI` | The rendering interface and its OpenGL 4.1 backend (`RHI/OpenGL`) |
 | `Renderer` | Sprites, text and debug drawing in batches, cameras, and the HDR path: lights, soft shadows, ambient occlusion, bloom, tonemapping (`Post/ScenePipeline2D`) |
 | `Object` | The root of the engine's object types: classes with properties and a default object, the table that handles and object pointers resolve through ([Objects.md](Objects.md)) |
-| `Resources` | The resource manager: one pool per type, shared, reference counted, loaded on demand or in the background; assets (`Resources/Asset`): one `.opaaxasset` format for every asset class, references between assets, the conversion of old formats |
+| `Resources` | What a shipped game's pak holds (`Resources/Pak`); the resource manager: one pool per type, shared, reference counted, loaded on demand or in the background; assets (`Resources/Asset`): one `.opaaxasset` format for every asset class, references between assets, the conversion of old formats |
 | `World` | Worlds (EnTT), entities, components, behaviours, levels and maps, prefabs, their files |
 | `Physics` | Colliders, rigidbodies, contacts and queries over Box2D (`Physics/Box2D`) |
 | `Audio` | Sound: the engine's own mixer (voices, buses, fades, spatial sound) on an audio thread, clip definitions and banks, sources and the listener; the device and the decoders behind a backend (`Audio/Miniaudio`) |
@@ -399,6 +399,26 @@ published vectors, rather than a library. Dev builds keep writing text.
   way around it.
 - **Against:** the key ships in the program, so it stops editing and not a determined person; losing the
   key loses every player's saves; a damaged save cannot be repaired by hand.
+
+### One pak for a shipped game's content
+
+A ship build packs the project's and the engine's files into one `Game.pak`, and every content read goes
+through one app service, `IContentFiles`, over the disk in a dev build and over the pak in a shipped game
+([Packaging.md](Packaging.md)). As Godot's `.pck`: an index and the files' bytes, opened again for each
+read, encrypted with a key the program holds; Unreal's paks and Gregory's resource archives do the same
+job. Two differences from Godot: the index is signed and each file's hash checked as it is read, and a
+loose file is not read in place of a missing one. The key is made from the game's `Save.key`, so a game
+keeps one secret; a pak ships with its program, so this can change in any later version without touching a
+player's saves.
+
+- **For:** a player's folder shows no picture, sound or level; `IPaths`, the resource ids and the loaders
+  know nothing of it; JSON stays the source, with no conversion to keep in step; the same files make the
+  same pak to the byte, so a build that changed nothing changes nothing and a store's update stays small;
+  damage is found and named.
+- **Against:** the key ships in the program, so it stops copying files out and not a determined person; a
+  read costs a hash and a decryption; no compression and no faster formats yet; no loose file over a pak,
+  so no mods that way; a game that reads its content with `FileIO` works only in a dev build (CTest's
+  `ContentReads` finds it).
 
 ### The player's settings over the project's configs
 

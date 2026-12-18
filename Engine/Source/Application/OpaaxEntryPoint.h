@@ -13,8 +13,11 @@ int main(int argc, char** argv)
 {
     auto lApp = Opaax::TUniquePtr<Opaax::OpaaxApplication>(CreateApplication(argc, argv));
     lApp->Bootstrap();
-    lApp->InitializeApplication();
-    lApp->RunApplication();
+    if (lApp->CanStart())
+    {
+        lApp->InitializeApplication();
+        lApp->RunApplication();
+    }
     lApp->ShutdownApplication();
     return lApp->GetExitCode();
 }
