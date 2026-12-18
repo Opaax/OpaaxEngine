@@ -3,6 +3,7 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IEngine.h"
 #include "Application/Services/ISaveStorage.h"
+#include "Core/IO/FileIO.h"
 #include "Core/String/OpaaxStringJson.h"
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
@@ -11,6 +12,7 @@
 #include "Save/SaveGame.h"
 #include "Save/SaveGameFile.h"
 #include "Save/SaveGameSubsystem.h"
+#include "Save/SaveProtection.h"
 
 namespace Opaax::SaveAutomation
 {
@@ -42,6 +44,15 @@ namespace Opaax::SaveAutomation
             return lJoined;
         }
 
+        /** Whether the file at InPath is encrypted and signed, as it is on the disk. */
+        bool IsFileProtected(const OpaaxString& InPath)
+        {
+            TDynArray<Uint8> lBytes;
+            return FileIO::ReadAllBytes(InPath, lBytes) && !lBytes.empty()
+                && SaveProtection::IsProtected(OpaaxStringView(reinterpret_cast<const char*>(lBytes.data()),
+                                                               static_cast<Uint32>(lBytes.size())));
+        }
+
         /** Waits for the running game's background saves, so the files hold everything it asked for. */
         void FlushGameSaves(IEngine& InEngine)
         {
@@ -65,7 +76,7 @@ namespace Opaax::SaveAutomation
             });
 
         InCommands.Add(CommandSpec("save.get",
-            "A slot's save as its file holds it: {slot} answers {slot, path, class, classVersion, properties}.")
+            "A slot's save: {slot} answers {slot, path, class, classVersion, protected, properties}.")
                 .Param("slot", ECommandParamType::String, "the slot"),
             [&InEngine](const nlohmann::json& InParams)
             {
@@ -127,7 +138,8 @@ namespace Opaax::SaveAutomation
         }
         if (lRead != ESaveResult::Ok)
         {
-            return AutomationResult::Fail("slot '" + lSlot + "' could not be read ('" + lPath + "')");
+            return AutomationResult::Fail("slot '" + lSlot + "' could not be read (" + ToString(lRead) + ", '" + lPath
+                                          + "')");
         }
 
         SaveGameFile::Contents lContents;
@@ -142,6 +154,7 @@ namespace Opaax::SaveAutomation
             { "path",         lPath },
             { "class",        lContents.Class.CStr() },
             { "classVersion", lContents.ClassVersion },
+            { "protected",    IsFileProtected(lPath) },
             { "properties",   lContents.Properties } });
     }
 

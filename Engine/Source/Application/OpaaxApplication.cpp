@@ -21,6 +21,8 @@
 #include "Platform/Process.h"
 #include "Application/Services/ISaveStorage.h"
 #include "Application/Services/IUserSettings.h"
+#include "Save/ProtectedSaveStorage.h"
+#include "Save/SaveKey.h"
 
 #include "Engine/Config/Config_Engine.h"
 #include "Engine/EngineEvents.h"
@@ -183,7 +185,18 @@ IJobSystem& OpaaxApplication::BootJobSystem()
 
 ISaveStorage& OpaaxApplication::BootSaveStorage(const IPaths& Paths)
 {
-    return m_Services.Provide<ISaveStorage, Opaax::SaveStorage>(Paths);
+    const TOptional<SaveProtection::GameKey> lKey = SaveKey::Get();
+    if (!lKey.has_value())
+    {
+        OPAAX_LOG(LogSaveStorage, Info, "Saves are plain text: the game has no Save.key");
+        return m_Services.Provide<ISaveStorage, Opaax::SaveStorage>(Paths);
+    }
+
+    const ProtectedSaveStorage::Settings lSettings =
+        ProtectedSaveStorage::MakeSettings(*lKey, Build::IsDevBuild(), m_CommandLine);
+    OPAAX_LOG(LogSaveStorage, Info, "Saves are written {}", lSettings.bWriteProtected
+              ? "encrypted and signed" : "as plain text (a dev build: --protect-saves writes them as a ship build)");
+    return m_Services.Provide<ISaveStorage, ProtectedSaveStorage>(MakeUnique<Opaax::SaveStorage>(Paths), lSettings);
 }
 
 IOnlineServices& OpaaxApplication::BootOnlineServices(IConfigSystem& ConfigSystem)

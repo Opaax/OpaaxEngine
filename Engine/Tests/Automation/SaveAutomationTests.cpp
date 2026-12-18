@@ -58,6 +58,7 @@ TEST_CASE("SaveAutomation: save.set writes a slot as the game writes it, and sav
     CHECK(lGet.Value.at("slot") == "Main");
     CHECK(lGet.Value.at("class") == "TestScoreSave");
     CHECK(lGet.Value.at("classVersion") == 1);
+    CHECK(lGet.Value.at("protected") == false);
 
     // The defaults are written with the values given.
     CHECK(lGet.Value.at("properties") == nlohmann::json{ { "Name", "" }, { "Score", 12 } });

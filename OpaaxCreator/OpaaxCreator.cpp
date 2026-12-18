@@ -3,6 +3,7 @@
 //
 //     <Name>/
 //         <Name>.opaaxproj              identity only (name/id/engineVersion/startupLevel)
+//         Save.key                      the key its saves are protected with, new for each game
 //         .gitignore
 //         CMakeLists.txt                <Name>Module (static) + <Name>.exe + <Name>Editor.exe + tests
 //         Assets/                       project content (layout derived by convention — IPaths)
@@ -14,7 +15,7 @@
 //         Tests/                        feature test scripts; Tests/Unit/: the unit tests (<Name>Tests.exe)
 //
 // The skeleton is real files in OpaaxCreator/Templates/; this tool copies that tree, replacing
-// tokens (__NAME__, __NAME_UPPER__, __UUID__) in file names and contents. Update the templates,
+// tokens (__NAME__, __NAME_UPPER__, __UUID__, __SAVE_KEY__) in file names and contents. Update the templates,
 // not this file, when the engine changes.
 //
 // The project is created at the workspace root and added to the workspace's CMakeLists.txt (only
@@ -84,6 +85,21 @@ namespace
         {
             if (lChar == 'x')      { lChar = lDigits[lHex(lRng)]; }
             else if (lChar == 'y') { lChar = lDigits[8 + lHex(lRng) % 4]; } // variant: 8..b
+        }
+        return lOut;
+    }
+
+    // The key the game's saves are protected with (Save.key): 32 bytes of the system's own generator.
+    std::string MakeSaveKey()
+    {
+        static const char* lDigits = "0123456789abcdef";
+        std::random_device lSystem;
+        std::string lOut;
+        while (lOut.size() < 64)
+        {
+            const unsigned int lByte = lSystem() & 0xFFu;
+            lOut += lDigits[lByte >> 4];
+            lOut += lDigits[lByte & 0xFu];
         }
         return lOut;
     }
@@ -221,12 +237,13 @@ namespace
     }
 
     void InstantiateGame(const fs::path& InTemplates, const fs::path& InDest,
-                         const std::string& InName, const std::string& InUuid)
+                         const std::string& InName, const std::string& InUuid, const std::string& InSaveKey)
     {
         std::vector<fs::path> lWritten;
         std::vector<fs::path> lKept;
         InstantiateTree(InTemplates, InDest,
-                        { { "__NAME_UPPER__", ToUpper(InName) }, { "__NAME__", InName }, { "__UUID__", InUuid } },
+                        { { "__NAME_UPPER__", ToUpper(InName) }, { "__NAME__", InName }, { "__UUID__", InUuid },
+                          { "__SAVE_KEY__", InSaveKey } },
                         false, lWritten, lKept);
 
         // Empty, so not in Templates/ (git does not keep empty dirs). Editor/Assets is a resource-browser
@@ -298,7 +315,7 @@ int main(int argc, char* argv[])
     std::vector<fs::path> lKeptFiles;
     try
     {
-        InstantiateGame(lTemplates, lDest, lName, MakeUuid4());
+        InstantiateGame(lTemplates, lDest, lName, MakeUuid4(), MakeSaveKey());
         if (bNewWorkspace)
         {
             InstantiateTree(lWorkspaceTemplates, lWorkspace,
