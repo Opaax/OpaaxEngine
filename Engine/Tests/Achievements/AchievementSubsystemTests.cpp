@@ -384,3 +384,55 @@ TEST_CASE("AchievementSubsystem: Epic and GOG show no notice; a push cut by the 
     REQUIRE(lAchievements->GetSave().Achievements.size() == 1);
     CHECK(lAchievements->GetSave().Achievements[0].bPushed);
 }
+
+// =============================================================================
+// Stats on the store
+// =============================================================================
+
+TEST_CASE("AchievementSubsystem: stats go to the store with an unlock, then every few seconds")
+{
+    AchievementFixture    lFixture;
+    FakeOnlineBackend&    lStore        = lFixture.UseStore(EFakeStoreProfile::Steam);
+    AchievementSubsystem* lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+    lFixture.Frame(*lAchievements);
+
+    lAchievements->ReportStat(OpaaxString("NumWins"), 1);    // unlocks ACH_WIN_ONE_GAME: sent at once
+    lFixture.Frame(*lAchievements);
+    CHECK(lStore.GetStatValue(OpaaxString("NumWins")) == 1);
+
+    lAchievements->ReportStat(OpaaxString("NumWins"), 4);
+    lFixture.Frame(*lAchievements);
+    CHECK(lStore.GetStatValue(OpaaxString("NumWins")) == 1);
+
+    lAchievements->Update(AchievementSubsystem::STAT_PUSH_INTERVAL);
+    lFixture.Frame(*lAchievements);
+    CHECK(lStore.GetStatValue(OpaaxString("NumWins")) == 5);
+}
+
+TEST_CASE("AchievementSubsystem: a count made offline adds to one made on another computer")
+{
+    AchievementFixture lFixture;
+
+    // This computer sent 50 wins, then counted 10 more offline.
+    const TStrongObjectPtr<AchievementSave> lSave = NewObject<AchievementSave>();
+    lSave->Stats.push_back(AchievementStatRecord{ OpaaxString("NumWins"), 60, true, 50, true });
+    REQUIRE(lFixture.Storage.Write(ISaveStorage::ACHIEVEMENTS_SLOT, SaveGameFile::Serialize(*lSave)) == ESaveResult::Ok);
+
+    // Another computer brought the store to 80. Epic adds what it is given: a count's delta.
+    FakeOnlineBackend& lStore = lFixture.UseStore(EFakeStoreProfile::Epic);
+    lStore.WriteStats({ OnlineStatWrite{ OpaaxString("NumWins"), 80, 80, true } }, [](EOnlineResult) {});
+
+    AchievementSubsystem* lAchievements = lFixture.StartGame();
+    REQUIRE(lAchievements != nullptr);
+    lFixture.Frame(*lAchievements);
+    lFixture.Frame(*lAchievements);
+
+    CHECK(lAchievements->GetStat(OpaaxString("NumWins")) == 90);
+    CHECK(lStore.GetStatValue(OpaaxString("NumWins")) == 90);
+
+    // Nothing new since: nothing more is added.
+    lAchievements->Update(AchievementSubsystem::STAT_PUSH_INTERVAL);
+    lFixture.Frame(*lAchievements);
+    CHECK(lStore.GetStatValue(OpaaxString("NumWins")) == 90);
+}

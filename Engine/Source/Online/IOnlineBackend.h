@@ -16,6 +16,7 @@ namespace Opaax
     using FOnEntries           = TFunction<void(EOnlineResult, const TDynArray<LeaderboardEntry>&)>;
     using FOnFile              = TFunction<void(EOnlineResult, const TDynArray<Uint8>&)>;
     using FOnAchievements      = TFunction<void(EOnlineResult, const TDynArray<OnlineAchievement>&)>;
+    using FOnStats             = TFunction<void(EOnlineResult, const TDynArray<OnlineStat>&)>;
     using FOnScreenshotAdded   = TFunction<void(EOnlineResult, const OnlineScreenshotId&)>;
 
     // =============================================================================
@@ -89,6 +90,22 @@ namespace Opaax
 
         /** Locks InName again. For development and tests: a shipped game never calls it. */
         virtual void Clear(const OpaaxString& InName, FOnOnlineDone InDone) = 0;
+    };
+
+    /** The player's stats. */
+    class IOnlineStats
+    {
+    public:
+        virtual ~IOnlineStats() = default;
+
+        /** Sends these values together; the store keeps them (Steam: one StoreStats). */
+        virtual void WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone) = 0;
+
+        /** The store's values of InNames; a name it has no value for comes with bSet false. */
+        virtual void ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone) = 0;
+
+        /** Clears InNames on the store. For development and tests: a shipped game never calls it. */
+        virtual void ResetStats(const TDynArray<OpaaxString>& InNames, FOnOnlineDone InDone) = 0;
     };
 
     /** The store's overlay. Its opening and closing come through the backend's listener. */
@@ -166,6 +183,7 @@ namespace Opaax
         virtual IOnlineLeaderboards* GetLeaderboards() { return nullptr; }
         virtual IOnlineFiles*        GetFiles()        { return nullptr; }
         virtual IOnlineAchievements* GetAchievements() { return nullptr; }
+        virtual IOnlineStats*        GetStats()        { return nullptr; }
         virtual IOnlineOverlay*      GetOverlay()      { return nullptr; }
         virtual IOnlineScreenshots*  GetScreenshots()  { return nullptr; }
 

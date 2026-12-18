@@ -61,7 +61,7 @@ namespace Opaax
     // =============================================================================
     class FakeOnlineBackend final : public IOnlineBackend, public IOnlineIdentity, public IOnlineLeaderboards,
                                     public IOnlineFiles, public IOnlineAchievements, public IOnlineOverlay,
-                                    public IOnlineScreenshots
+                                    public IOnlineScreenshots, public IOnlineStats
     {
         // =============================================================================
         // CTOR
@@ -151,6 +151,7 @@ namespace Opaax
         IOnlineLeaderboards* GetLeaderboards() override { return this; }
         IOnlineFiles*        GetFiles() override        { return m_Capabilities.bLeaderboardFiles ? this : nullptr; }
         IOnlineAchievements* GetAchievements() override { return this; }
+        IOnlineStats*        GetStats() override        { return this; }
         IOnlineOverlay*      GetOverlay() override      { return this; }
         IOnlineScreenshots*  GetScreenshots() override  { return m_Capabilities.bScreenshots ? this : nullptr; }
         //~End IOnlineBackend interface
@@ -187,6 +188,19 @@ namespace Opaax
         void GetAchievements(FOnAchievements InDone) override;
         void Clear(const OpaaxString& InName, FOnOnlineDone InDone) override;
         //~End IOnlineAchievements interface
+
+        //~Begin IOnlineStats interface
+    public:
+        /** Epic adds a count's delta (it aggregates); the others set the value sent. */
+        void WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone) override;
+
+        /** With no names: every stat the store has. */
+        void ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone) override;
+        void ResetStats(const TDynArray<OpaaxString>& InNames, FOnOnlineDone InDone) override;
+        //~End IOnlineStats interface
+
+        /** The store's value of InName; 0 when it has none. */
+        Int32 GetStatValue(const OpaaxString& InName) const;
 
         //~Begin IOnlineOverlay interface
     public:
@@ -254,6 +268,7 @@ namespace Opaax
 
         TDynArray<OnlineAchievement> m_Achievements;
         TDynArray<FakeProgressNotice> m_Notices;
+        TDynArray<OnlineStat>         m_Stats;
         bool                         m_bOverlayActive = false;
 
         TDynArray<FakeScreenshot> m_Screenshots;

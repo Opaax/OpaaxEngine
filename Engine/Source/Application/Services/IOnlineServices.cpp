@@ -44,6 +44,10 @@ namespace Opaax
             OnlineRequestId GetAchievements(FOnAchievements) override { return INVALID_ONLINE_REQUEST; }
             OnlineRequestId ClearAchievement(const OpaaxString&, FOnOnlineDone) override { return INVALID_ONLINE_REQUEST; }
 
+            OnlineRequestId WriteStats(const TDynArray<OnlineStatWrite>&, FOnOnlineDone) override { return INVALID_ONLINE_REQUEST; }
+            OnlineRequestId ReadStats(const TDynArray<OpaaxString>&, FOnStats) override { return INVALID_ONLINE_REQUEST; }
+            OnlineRequestId ResetStats(const TDynArray<OpaaxString>&, FOnOnlineDone) override { return INVALID_ONLINE_REQUEST; }
+
             bool                      IsOverlayActive() const override                         { return false; }
             bool                      OpenOverlay(EOverlayPage, const OnlinePlayerId&) override { return false; }
             TMulticastDelegate<bool>& OnOverlayChanged() override                              { return m_OnOverlayChanged; }
@@ -614,6 +618,54 @@ namespace Opaax
         }
 
         lAchievements->Clear(InName, Relay(lRequest, Move(InDone)));
+        return lRequest;
+    }
+
+    // =========================================================================
+    // Stats
+    // =========================================================================
+    OnlineRequestId OnlineServices::WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone)
+    {
+        const OnlineRequestId lRequest = Begin();
+        IOnlineStats* lStats = m_Backend->GetStats();
+
+        if (const EOnlineResult lCheck = CheckFeature(lStats); lCheck != EOnlineResult::Ok)
+        {
+            Fail(lRequest, InDone, lCheck);
+            return lRequest;
+        }
+
+        lStats->WriteStats(InWrites, Relay(lRequest, Move(InDone)));
+        return lRequest;
+    }
+
+    OnlineRequestId OnlineServices::ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone)
+    {
+        const OnlineRequestId lRequest = Begin();
+        IOnlineStats* lStats = m_Backend->GetStats();
+
+        if (const EOnlineResult lCheck = CheckFeature(lStats); lCheck != EOnlineResult::Ok)
+        {
+            Fail(lRequest, InDone, lCheck);
+            return lRequest;
+        }
+
+        lStats->ReadStats(InNames, Relay(lRequest, Move(InDone)));
+        return lRequest;
+    }
+
+    OnlineRequestId OnlineServices::ResetStats(const TDynArray<OpaaxString>& InNames, FOnOnlineDone InDone)
+    {
+        const OnlineRequestId lRequest = Begin();
+        IOnlineStats* lStats = m_Backend->GetStats();
+
+        if (const EOnlineResult lCheck = CheckFeature(lStats); lCheck != EOnlineResult::Ok)
+        {
+            Fail(lRequest, InDone, lCheck);
+            return lRequest;
+        }
+
+        lStats->ResetStats(InNames, Relay(lRequest, Move(InDone)));
         return lRequest;
     }
 

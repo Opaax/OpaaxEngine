@@ -141,13 +141,23 @@ TEST_CASE("AchievementRules: a notice is due each step passed, never at the targ
     CHECK_FALSE(AchievementRules::IsNoticeDue(20, 10, 10, 100));
 }
 
-TEST_CASE("AchievementRules: a stat merges with a store's copy by its kind")
+TEST_CASE("AchievementRules: a stat is reconciled with a store's copy by its kind, no count lost")
 {
     using enum EStatAggregation;
 
-    CHECK(AchievementRules::MergeStat(Sum, false, 0, 7) == 7);
-    CHECK(AchievementRules::MergeStat(Sum, true, 12, 7) == 12);
-    CHECK(AchievementRules::MergeStat(Max, true, 3, 7) == 7);
-    CHECK(AchievementRules::MergeStat(Min, true, 30, 25) == 25);
-    CHECK(AchievementRules::MergeStat(Latest, true, 30, 25) == 30);
+    // One side with no value gives the other's.
+    CHECK(AchievementRules::ReconcileStat(Sum, false, 0, false, 0, true, 7) == 7);
+    CHECK(AchievementRules::ReconcileStat(Sum, true, 12, false, 0, false, 0) == 12);
+
+    // Sent 50, counted 10 more here offline; another computer brought the store to 80: 90.
+    CHECK(AchievementRules::ReconcileStat(Sum, true, 60, true, 50, true, 80) == 90);
+    // Never sent from here: all of it is new.
+    CHECK(AchievementRules::ReconcileStat(Sum, true, 10, false, 0, true, 50) == 60);
+    // Nothing new here: the store's.
+    CHECK(AchievementRules::ReconcileStat(Sum, true, 50, true, 50, true, 80) == 80);
+
+    CHECK(AchievementRules::ReconcileStat(Max, true, 3, true, 3, true, 7) == 7);
+    CHECK(AchievementRules::ReconcileStat(Min, true, 30, true, 30, true, 25) == 25);
+    CHECK(AchievementRules::ReconcileStat(Latest, true, 30, true, 20, true, 25) == 30);
+    CHECK(AchievementRules::ReconcileStat(Latest, true, 20, true, 20, true, 25) == 25);
 }

@@ -87,6 +87,12 @@ namespace Opaax
             Sync();
         }
 
+        m_SinceStatPush += InDeltaTime;
+        if (m_bStatsUnsent && m_SinceStatPush >= STAT_PUSH_INTERVAL)
+        {
+            PushStats();
+        }
+
         m_SinceWrite += InDeltaTime;
         if (m_bDirty && (m_bUnlockedSince || m_SinceWrite >= STAT_WRITE_INTERVAL))
         {
@@ -131,7 +137,8 @@ namespace Opaax
 
         if (lStat.Value != lBefore || !bWasSet)
         {
-            m_bDirty = true;
+            m_bDirty       = true;
+            m_bStatsUnsent = true;
             m_OnStatChanged.Broadcast(InId, lStat.Value);
         }
 
@@ -188,6 +195,7 @@ namespace Opaax
 
         OPAAX_LOG(LogAchievements, Info, "Unlocked '{}'", InDefinition.Id.CStr());
         Push(InDefinition);
+        PushStats();   // the store's progress bar shows the value that unlocked it
         m_OnUnlocked.Broadcast(InDefinition.Id);
     }
 
@@ -274,6 +282,11 @@ namespace Opaax
         {
             Track(GetContext().Online.ClearAchievement(StoreName(*lAchievement), {}));
         }
+        const StatDefinition* lStatDef = lSchema != nullptr ? lSchema->FindStat(InId) : nullptr;
+        if (lStatDef != nullptr && HasStoreStats())
+        {
+            Track(GetContext().Online.ResetStats({ StatStoreName(*lStatDef) }, {}));
+        }
         bFound = bFound || lAchievement != nullptr || (lSchema != nullptr && lSchema->FindStat(InId) != nullptr);
         if (bFound)
         {
@@ -292,6 +305,15 @@ namespace Opaax
             {
                 Track(GetContext().Online.ClearAchievement(StoreName(lAchievement), {}));
             }
+        }
+        if (lSchema != nullptr && HasStoreStats())
+        {
+            TDynArray<OpaaxString> lNames;
+            for (const StatDefinition& lStat : lSchema->Stats)
+            {
+                lNames.push_back(StatStoreName(lStat));
+            }
+            Track(GetContext().Online.ResetStats(lNames, {}));
         }
 
         for (const AchievementStatRecord& lRecord : m_Save->Stats)
@@ -317,7 +339,28 @@ namespace Opaax
     // =========================================================================
     void AchievementSubsystem::Sync()
     {
-        if (!HasStoreAchievements() || m_Schema.Get() == nullptr)
+        const AchievementSchema* lSchema = m_Schema.Get();
+        if (lSchema == nullptr)
+        {
+            return;
+        }
+
+        // Stats first: an unlock answered before them would send the stats before they are reconciled.
+        if (HasStoreStats() && !lSchema->Stats.empty())
+        {
+            TDynArray<OpaaxString> lNames;
+            for (const StatDefinition& lStat : lSchema->Stats)
+            {
+                lNames.push_back(StatStoreName(lStat));
+            }
+            m_bStatsInFlight = true;
+            Track(GetContext().Online.ReadStats(lNames, [this](const EOnlineResult InResult, const TDynArray<OnlineStat>& InStats)
+            {
+                OnStoreStats(InResult, InStats);
+            }));
+        }
+
+        if (!HasStoreAchievements())
         {
             return;
         }
@@ -415,6 +458,137 @@ namespace Opaax
                           lId.CStr(), ToString(InResult));
             }
         }));
+    }
+
+    void AchievementSubsystem::OnStoreStats(const EOnlineResult InResult, const TDynArray<OnlineStat>& InStats)
+    {
+        m_bStatsInFlight = false;
+        const AchievementSchema* lSchema = m_Schema.Get();
+        if (InResult != EOnlineResult::Ok || lSchema == nullptr)
+        {
+            OPAAX_LOG(LogAchievements, Warn, "The store's stats were not read ({}): they are sent at the next start",
+                      ToString(InResult));
+            return;
+        }
+
+        for (const StatDefinition& lStatDef : lSchema->Stats)
+        {
+            const OpaaxString lName  = StatStoreName(lStatDef);
+            const auto        lFound = Algo::FindIf(InStats, [&lName](const OnlineStat& InStat) { return InStat.Name == lName; });
+            const bool  bStoreSet  = lFound != InStats.end() && lFound->bSet;
+            const Int32 lStoreValue = bStoreSet ? lFound->Value : 0;
+
+            const AchievementStatRecord* lKnown = FindStatRecord(lStatDef.Id);
+            if (lKnown == nullptr && !bStoreSet)
+            {
+                continue;
+            }
+
+            AchievementStatRecord& lStat = FindOrAddStat(lStatDef.Id);
+            const Int32 lValue = AchievementRules::ReconcileStat(lStatDef.Aggregation, lStat.bSet, lStat.Value, lStat.bPushedSet,
+                                                                 lStat.PushedValue, bStoreSet, lStoreValue);
+
+            // From now on a count's delta is counted from what the store has.
+            lStat.PushedValue = lStoreValue;
+            lStat.bPushedSet  = bStoreSet;
+            m_bDirty          = true;
+
+            if (lValue != lStat.Value || !lStat.bSet)
+            {
+                lStat.Value = lValue;
+                lStat.bSet  = true;
+                m_OnStatChanged.Broadcast(lStatDef.Id, lValue);
+            }
+            if (!bStoreSet || lStat.Value != lStoreValue)
+            {
+                m_bStatsUnsent = true;
+            }
+
+            // A value from another computer may reach a target here.
+            for (const AchievementDefinition& lAchievement : lSchema->Achievements)
+            {
+                if (lAchievement.Stat == lStatDef.Id && !IsUnlocked(lAchievement.Id)
+                    && AchievementRules::IsTargetReached(lStatDef.Aggregation, true, lStat.Value, lAchievement.Target))
+                {
+                    UnlockNow(lAchievement);
+                }
+            }
+        }
+
+        if (m_bStatsUnsent)
+        {
+            PushStats();
+        }
+    }
+
+    void AchievementSubsystem::PushStats()
+    {
+        const AchievementSchema* lSchema = m_Schema.Get();
+        if (lSchema == nullptr || !HasStoreStats())
+        {
+            return;
+        }
+        if (m_bStatsInFlight)
+        {
+            m_bStatsUnsent = true;   // after the one on its way
+            return;
+        }
+
+        TDynArray<OnlineStatWrite>           lWrites;
+        TDynArray<TPair<OpaaxString, Int32>> lSent;
+        for (const StatDefinition& lStatDef : lSchema->Stats)
+        {
+            const AchievementStatRecord* lStat = FindStatRecord(lStatDef.Id);
+            if (lStat == nullptr || !lStat->bSet || (lStat->bPushedSet && lStat->Value == lStat->PushedValue))
+            {
+                continue;
+            }
+
+            OnlineStatWrite lWrite;
+            lWrite.Name       = StatStoreName(lStatDef);
+            lWrite.Value      = lStat->Value;
+            lWrite.Delta      = lStat->Value - (lStat->bPushedSet ? lStat->PushedValue : 0);
+            lWrite.bIncrement = lStatDef.Aggregation == EStatAggregation::Sum;
+            lWrites.push_back(lWrite);
+            lSent.emplace_back(lStatDef.Id, lStat->Value);
+        }
+
+        m_bStatsUnsent  = false;
+        m_SinceStatPush = 0.0;
+        if (lWrites.empty())
+        {
+            return;
+        }
+
+        m_bStatsInFlight = true;
+        Track(GetContext().Online.WriteStats(lWrites, [this, lSent](const EOnlineResult InResult)
+        {
+            m_bStatsInFlight = false;
+            if (InResult != EOnlineResult::Ok)
+            {
+                OPAAX_LOG(LogAchievements, Warn, "The stats were not sent to the store ({}): they go again", ToString(InResult));
+                m_bStatsUnsent = true;
+                return;
+            }
+
+            for (const TPair<OpaaxString, Int32>& lOne : lSent)
+            {
+                AchievementStatRecord& lStat = FindOrAddStat(lOne.first);
+                lStat.PushedValue = lOne.second;
+                lStat.bPushedSet  = true;
+            }
+            m_bDirty = true;
+        }));
+    }
+
+    bool AchievementSubsystem::HasStoreStats() const
+    {
+        return GetContext().Online.IsAvailable() && GetContext().Online.GetCapabilities().bStats;
+    }
+
+    OpaaxString AchievementSubsystem::StatStoreName(const StatDefinition& InDefinition) const
+    {
+        return AchievementRules::StoreName(InDefinition.Id, InDefinition.StoreNames, GetContext().Online.GetBackend());
     }
 
     OpaaxString AchievementSubsystem::StoreName(const AchievementDefinition& InDefinition) const
@@ -560,7 +734,8 @@ namespace Opaax
                     { "id",          lStatDef.Id.CStr() },
                     { "aggregation", ToString(lStatDef.Aggregation) },
                     { "value",       lRecord != nullptr ? lRecord->Value : 0 },
-                    { "set",         lRecord != nullptr && lRecord->bSet } });
+                    { "set",         lRecord != nullptr && lRecord->bSet },
+                    { "pushed",      lRecord != nullptr && lRecord->bPushedSet && lRecord->Value == lRecord->PushedValue } });
             }
         }
 

@@ -237,6 +237,35 @@ namespace Opaax
         bool        bUnlocked = false;
     };
 
+    // =============================================================================
+    // Stats — integers only: the one kind every store takes (Epic takes nothing else)
+    // =============================================================================
+
+    /** A stat as the store has it. */
+    struct OnlineStat
+    {
+        OpaaxString Name;
+        Int32       Value = 0;
+
+        /** False when the store has no value for it yet. */
+        bool bSet = false;
+    };
+
+    /**
+     * A stat's new value sent to the store, with what changed since the store last took it: a store
+     * that sets values (Steam, GOG) takes Value; one that adds what it is given (Epic, for a count)
+     * takes Delta when bIncrement.
+     */
+    struct OnlineStatWrite
+    {
+        OpaaxString Name;
+        Int32       Value = 0;
+        Int32       Delta = 0;
+
+        /** A count (Sum): only ever added to. */
+        bool bIncrement = false;
+    };
+
     /** A page of the store's overlay. */
     enum class EOverlayPage : Uint8
     {
@@ -311,6 +340,9 @@ namespace Opaax
 
         /** A progress notice the store shows ("30/100"): Steam's; Epic and GOG have none. */
         bool bProgressNotice = false;
+
+        /** The player's stats, kept by the store (its stats page, an achievement's progress bar). */
+        bool bStats = false;
 
         /** A screenshot library the game adds its shots to. */
         bool bScreenshots = false;

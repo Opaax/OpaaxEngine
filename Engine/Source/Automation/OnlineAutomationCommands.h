@@ -48,6 +48,9 @@ namespace Opaax
         /** online.achievements {unlock | clear: name} or {}: {result, achievements: [{name, unlocked}]}. */
         AutomationResult Achievements(IOnlineServices& InOnline, const nlohmann::json& InParams);
 
+        /** online.stats: the store's stats, {names} or all the fake store has. */
+        AutomationResult Stats(IOnlineServices& InOnline, const nlohmann::json& InParams);
+
         /** online.overlay {active}: opens or closes the fake store's overlay, as the player's key does. */
         AutomationResult Overlay(IOnlineServices& InOnline, const nlohmann::json& InParams);
 
