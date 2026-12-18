@@ -382,7 +382,23 @@ subsystem's next `Update`.
   writes what was asked and never calls back into a game that is gone; a person can read a save.
 - **Against:** a save is turned into text on the main thread when it is asked, so a very large one
   costs that frame; the requests share one worker, so a long write delays the loads behind it;
-  text is larger than a binary format and nothing checks that a save was not edited by hand.
+  text is larger than a binary format.
+
+### Protected saves, over any storage
+
+A ship build's saves are encrypted (ChaCha20) and signed (HMAC-SHA256) by a storage that wraps another,
+as Godot's `FileAccessEncrypted` wraps a file: `ProtectedSaveStorage` takes text and hands bytes down.
+Godot checks a hash of the text, which finds damage; a signature made with a key also refuses a file
+someone else wrote. The key is the game's own (`Save.key`, compiled into its module), never the
+engine's, whose source is public. The ciphers are small functions in `Core/Crypto`, checked against the
+published vectors, rather than a library. Dev builds keep writing text.
+
+- **For:** the save classes, the game's subsystem and the games do not know; a platform's own storage is
+  protected the same way; a developer's saves stay readable, and a player's can be decoded; a save
+  written by a script's run is refused by the player's game, so the automation in a ship build is no
+  way around it.
+- **Against:** the key ships in the program, so it stops editing and not a determined person; losing the
+  key loses every player's saves; a damaged save cannot be repaired by hand.
 
 ### The player's settings over the project's configs
 

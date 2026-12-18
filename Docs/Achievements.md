@@ -89,7 +89,8 @@ A hidden achievement is the game's to show as unknown until unlocked; the engine
 ## What is kept
 
 The player's state is a save in the engine's own slot, `Achievements` (`<UserDir>/SaveGames/Achievements.opaaxsave`,
-[Saving.md](Saving.md#where-the-files-go)), plain text a person can read:
+[Saving.md](Saving.md#where-the-files-go)). In a dev build it is text a person can read; a ship build
+encrypts and signs it, so editing the file unlocks nothing ([Saving.md](Saving.md#protected-saves)):
 
 ```json
 {
