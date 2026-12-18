@@ -219,8 +219,9 @@ when the game quits, unless the player turned it off.
 
 **Achievements and stats** are those of the app's Stats & Achievements pages in the Steamworks portal,
 by their API names (the schema's ids, or its `StoreNames` for Steam: [Achievements.md](Achievements.md#filling-a-stores-portal)).
-Steam sends the player's stats by itself once it starts; until then the requests wait, 10 seconds at
-most (`TimedOut`). A write sets each value, then stores them all at once (`StoreStats`); a stat the
+Steam syncs the player's stats by itself once it starts; until then the requests wait, 10 seconds at
+most (`TimedOut`). The stats count as there when Steam says so (`UserStatsReceived_t`) or as soon as it
+lists the app's achievements: a real client may never send the first. A write sets each value, then stores them all at once (`StoreStats`); a stat the
 portal lacks, or one that is not an `INT`, is logged once and left out. Steam gives every stat its
 default before any is written, so a value of 0 reads as none: a best time (a Min stat) of 0 would beat
 every real one. An achievement Steam does not know answers `NotFound`.

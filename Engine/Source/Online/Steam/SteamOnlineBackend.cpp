@@ -663,7 +663,7 @@ namespace Opaax
             }
 
             /**
-             * Runs InRun once Steam sent the player's stats (UserStatsReceived_t, by itself after it starts);
+             * Runs InRun once Steam has the player's stats (it syncs them by itself after it starts);
              * InFail with TimedOut when they do not come in time, or Failed when Steam said it could not.
              */
             void WhenStatsReady(FOnOnlineDone InFail, TFunction<void()> InRun)
@@ -687,6 +687,8 @@ namespace Opaax
 
             void OnStatsReceived(const UserStatsReceived_t& InReceived)
             {
+                OPAAX_LOG(LogOnline, Info, "PROBE UserStatsReceived_t user {} result {}",
+                          InReceived.m_steamIDUser.ConvertToUint64(), static_cast<Int32>(InReceived.m_eResult));
                 // Only the player's own: the engine never asks for another player's stats.
                 if (InReceived.m_steamIDUser.ConvertToUint64() != m_Steam->SteamAPI_ISteamUser_GetSteamID(m_User))
                 {
@@ -704,6 +706,17 @@ namespace Opaax
 
             void CheckStatsWait()
             {
+                // Since SDK 1.61 the client syncs the stats itself and may send no UserStatsReceived_t:
+                // the achievement list being there means the stats are too.
+                if (m_StatsState == EStatsState::Waiting && m_Stats != nullptr
+                    && m_Steam->SteamAPI_ISteamUserStats_GetNumAchievements(m_Stats) > 0)
+                {
+                    OPAAX_LOG(LogOnline, Info, "PROBE stats ready from the achievement list, no UserStatsReceived_t");
+                    m_StatsState = EStatsState::Ready;
+                    RunStatsWaits(EOnlineResult::Ok);
+                    return;
+                }
+
                 if (m_StatsState == EStatsState::Waiting && !m_StatsWaits.empty()
                     && Clock::NowSeconds() - m_StatsWaitStart > SteamRules::STATS_WAIT_SECONDS)
                 {
@@ -973,6 +986,11 @@ namespace Opaax
 
             void Dispatch(const CallbackMsg_t& InMessage)
             {
+                if (InMessage.m_iCallback >= 1100 && InMessage.m_iCallback < 1200)
+                {
+                    OPAAX_LOG(LogOnline, Info, "PROBE Steam stats callback {}", InMessage.m_iCallback);
+                }
+
                 switch (InMessage.m_iCallback)
                 {
                     case SteamAPICallCompleted_t::k_iCallback:

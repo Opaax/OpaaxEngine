@@ -240,7 +240,7 @@ namespace Opaax::SteamRules
     /** The longest stat or achievement API name, its end included (k_cchStatNameMax). */
     inline constexpr Uint64 STAT_NAME_SIZE = 128;
 
-    /** Seconds the requests wait for the player's stats, which Steam sends by itself after it starts. */
+    /** Seconds the requests wait for the player's stats, which Steam syncs by itself after it starts. */
     inline constexpr double STATS_WAIT_SECONDS = 10.0;
 
     /**
