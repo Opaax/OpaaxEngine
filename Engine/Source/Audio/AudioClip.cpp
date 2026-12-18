@@ -2,7 +2,7 @@
 
 #include "Audio/AudioAPI.h"
 #include "Audio/AudioTypes.h"
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Core/String/OpaaxString.hpp"
 
 namespace Opaax
@@ -19,7 +19,7 @@ namespace Opaax
     bool AudioClip::LoadSource(const char* InAbsPath)
     {
         TDynArray<Uint8> lBytes;
-        if (!FileIO::ReadAllBytes(OpaaxString(InAbsPath), lBytes))
+        if (!ContentIO::ReadAllBytes(OpaaxString(InAbsPath), lBytes))
         {
             OPAAX_LOG(LogAudio, Error, "Audio clip '{}' cannot be read", InAbsPath);
             return false;

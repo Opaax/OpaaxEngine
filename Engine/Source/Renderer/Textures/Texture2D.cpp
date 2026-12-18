@@ -3,7 +3,7 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IEngine.h"
 #include "Core/Image/AlphaBleed.h"
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Core/Memory/Memory.h"
 #include "Renderer/RenderResources.h"
 #include "RHI/BlendState.h"
@@ -21,7 +21,7 @@ namespace Opaax
     {
         // Read the file ourselves: stbi_load(path) mishandles non-ASCII paths on MSVC.
         TDynArray<Uint8> lFileBytes;
-        if (!FileIO::ReadAllBytes(OpaaxString(InAbsPath), lFileBytes))
+        if (!ContentIO::ReadAllBytes(OpaaxString(InAbsPath), lFileBytes))
         {
             OPAAX_LOG(LogTexture2D, Error, "cannot read '{}'", InAbsPath);
             return false;

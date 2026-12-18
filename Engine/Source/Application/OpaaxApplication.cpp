@@ -9,6 +9,7 @@
 #include "Commands/CommandRegistry.h"
 #include "Platform/CrashHandler.h"
 #include "Platform/IPlatform.h"
+#include "Application/Services/IContentFiles.h"
 #include "Application/Services/IDates.h"
 #include "Application/Services/IPaths.h"
 #include "Core/Log/Logger.h"
@@ -107,6 +108,9 @@ void OpaaxApplication::Bootstrap()
     // Before anything reads the project's files.
     OnPathsResolved(lPath, m_CommandLine);
 
+    //Content — the configs and the project file are read from it.
+    BootContentFiles();
+
     //Config
     IConfigSystem& lConfigSystem = BootConfigSystem(lPath);
     PreRegisterConfig(lConfigSystem);
@@ -166,6 +170,11 @@ IPaths& OpaaxApplication::BootPaths()
 TUniquePtr<IPaths> OpaaxApplication::CreatePaths(const IPlatform& InPlatform, const CommandLine& InCommandLine)
 {
     return MakeUnique<Opaax::Paths>(InPlatform, InCommandLine);
+}
+
+IContentFiles& OpaaxApplication::BootContentFiles()
+{
+    return m_Services.Provide<IContentFiles, Opaax::ContentFiles>();
 }
 
 IConfigSystem& OpaaxApplication::BootConfigSystem(const IPaths& Paths)
@@ -758,6 +767,7 @@ IPlatform&          OpaaxApplication::Platform()        { return m_Services.Get<
 IDates&             OpaaxApplication::Dates()           { return m_Services.Get<IDates>();          }
 IPaths&             OpaaxApplication::Paths()           { return m_Services.Get<IPaths>();          }
 IProjectManager&    OpaaxApplication::ProjectManager()  { return m_Services.Get<IProjectManager>(); }
+IContentFiles&      OpaaxApplication::ContentFiles()    { return m_Services.Get<IContentFiles>();   }
 IConfigSystem&      OpaaxApplication::ConfigSystem()    { return m_Services.Get<IConfigSystem>();   }
 IJobSystem&         OpaaxApplication::JobSystem()       { return m_Services.Get<IJobSystem>();      }
 ISaveStorage&       OpaaxApplication::SaveStorage()     { return m_Services.Get<ISaveStorage>();    }

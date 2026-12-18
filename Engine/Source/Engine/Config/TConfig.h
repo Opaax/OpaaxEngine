@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "Application/Services/ContentIO.h"
 #include "Core/IO/FileIO.h"
 #include "Core/OpaaxMacro.hpp"
 #include "Core/Reflection/OpaaxProperty.h"
@@ -136,7 +137,7 @@ namespace Opaax
         {
             m_LoadedPath = InAbsPath;
 
-            const OpaaxString lText = FileIO::ReadAllText(InAbsPath);
+            const OpaaxString lText = ContentIO::ReadAllText(InAbsPath);
             if (lText.IsEmpty())
             {
                 // Missing or empty: the values stay as they are, the defaults at first.

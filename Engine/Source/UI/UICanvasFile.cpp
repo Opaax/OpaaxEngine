@@ -2,6 +2,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "Application/Services/ContentIO.h"
 #include "Core/IO/FileIO.h"
 #include "Core/String/OpaaxStringJson.h"
 #include "Object/ObjectClassRegistry.h"
@@ -358,7 +359,7 @@ namespace Opaax
 
     bool UICanvasFile::Load(const OpaaxString& InAbsPath, const ObjectClassRegistry& InClasses, UICanvasDoc& OutDoc)
     {
-        const OpaaxString lText = FileIO::ReadAllText(InAbsPath);
+        const OpaaxString lText = ContentIO::ReadAllText(InAbsPath);
 
         if (lText.IsEmpty())
         {

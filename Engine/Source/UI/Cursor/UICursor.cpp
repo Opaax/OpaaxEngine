@@ -1,7 +1,7 @@
 #include "UI/Cursor/UICursor.h"
 
 #include "Application/Services/IPaths.h"
-#include "Core/IO/FileIO.h"
+#include "Application/Services/ContentIO.h"
 #include "Core/Log/Logger.h"
 #include "Core/Maths/Maths.h"
 
@@ -25,7 +25,7 @@ namespace Opaax
         }
 
         TDynArray<Uint8> lBytes;
-        if (!FileIO::ReadAllBytes(InPaths.AssetToAbsolute(Image.Path), lBytes) || !DecodeImageRgba(lBytes, m_Pixels))
+        if (!ContentIO::ReadAllBytes(InPaths.AssetToAbsolute(Image.Path), lBytes) || !DecodeImageRgba(lBytes, m_Pixels))
         {
             OPAAX_LOG(LogUICursor, Warn, "Cursor picture '{}' did not load: the cursor falls back to the OS's",
                       Image.Path.CStr());

@@ -1,6 +1,7 @@
 #include "Automation/EngineAutomationCommands.h"
 
 #include "Application/OpaaxApplication.h"
+#include "Application/Services/ContentIO.h"
 #include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IEngine.h"
 #include "Application/Services/IPaths.h"
@@ -1168,7 +1169,7 @@ namespace Opaax::EngineAutomation
                 {
                     const OpaaxString lPath     = InParams.value("path", OpaaxString());
                     const OpaaxString lAbsolute = OpaaxApplication::GetAppService<IPaths>().AssetToAbsolute(lPath);
-                    if (lPath.IsEmpty() || !FileSystem::IsFile(lAbsolute))
+                    if (lPath.IsEmpty() || !ContentIO::IsFile(lAbsolute))
                     {
                         return AutomationResult::Fail("no level at '" + lPath + "' (paths are relative to the assets)");
                     }

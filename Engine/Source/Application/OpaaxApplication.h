@@ -16,6 +16,7 @@ namespace Opaax
     class ICommandRegistry;
 
     class IEngine;
+    class IContentFiles;
     class IConfigSystem;
     class IProjectManager;
     class ISaveStorage;
@@ -75,6 +76,8 @@ namespace Opaax
          */
         virtual void OnPathsResolved(const IPaths& /*InPaths*/, const CommandLine& /*InCommandLine*/) {}
     private:
+        /** The files the game ships, before anything reads one. */
+        IContentFiles&      BootContentFiles();
         IConfigSystem&      BootConfigSystem(const IPaths& Paths);
         IProjectManager&    BootProjectManager(const IPaths& Paths);
         IJobSystem&         BootJobSystem();
@@ -252,6 +255,7 @@ namespace Opaax
         IDates&             Dates();
         IPaths&             Paths();
         IProjectManager&    ProjectManager();
+        IContentFiles&      ContentFiles();
         IConfigSystem&      ConfigSystem();
         IJobSystem&         JobSystem();
         ISaveStorage&       SaveStorage();
