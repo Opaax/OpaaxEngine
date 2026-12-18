@@ -24,13 +24,19 @@ namespace Opaax
             return lJoined;
         }
 
-        /** Logs why a game's save cannot use InSlot, which is not a plain name or is the player's settings'. */
+        /** Logs why a game's save cannot use InSlot, which is not a plain name or is one the engine keeps. */
         void ReportInvalidSlot(const OpaaxStringView InSlot)
         {
             if (IUserSettings::IsSettingsSlot(InSlot))
             {
                 OPAAX_LOG(LogSaveGame, Error, "Slot '{}' holds the player's settings (IUserSettings): give the save "
                           "another name", InSlot);
+                return;
+            }
+            if (ISaveStorage::IsEngineSlot(InSlot))
+            {
+                OPAAX_LOG(LogSaveGame, Error, "Slot '{}' holds the player's stats and achievements "
+                          "(AchievementSubsystem): give the save another name", InSlot);
                 return;
             }
 
@@ -60,14 +66,14 @@ namespace Opaax
     bool SaveGameSubsystem::Exists(const OpaaxStringView InSlot) const
     {
         WaitForRequests();
-        return !IUserSettings::IsSettingsSlot(InSlot) && GetContext().Saves.Exists(InSlot);
+        return !ISaveStorage::IsEngineSlot(InSlot) && GetContext().Saves.Exists(InSlot);
     }
 
     ESaveResult SaveGameSubsystem::Delete(const OpaaxStringView InSlot)
     {
         WaitForRequests();
 
-        if (IUserSettings::IsSettingsSlot(InSlot))
+        if (ISaveStorage::IsEngineSlot(InSlot))
         {
             ReportInvalidSlot(InSlot);
             return ESaveResult::InvalidSlot;
@@ -87,7 +93,7 @@ namespace Opaax
 
         // The player's settings share the folder: not a save of the game's.
         TDynArray<OpaaxString> lSlots = GetContext().Saves.ListSlots();
-        Algo::RemoveIf(lSlots, [](const OpaaxString& InSlot) { return IUserSettings::IsSettingsSlot(InSlot); });
+        Algo::RemoveIf(lSlots, [](const OpaaxString& InSlot) { return ISaveStorage::IsEngineSlot(InSlot); });
         return lSlots;
     }
 
@@ -314,8 +320,8 @@ namespace Opaax
     {
         Outcome lOutcome;
 
-        // The player's settings are in the same folder, read and written by IUserSettings alone.
-        if (IUserSettings::IsSettingsSlot(InRequest.Slot))
+        // The engine's own slots (the player's settings, achievements) are in the same folder, written by their services alone.
+        if (ISaveStorage::IsEngineSlot(InRequest.Slot))
         {
             lOutcome.Result = ESaveResult::InvalidSlot;
             return lOutcome;

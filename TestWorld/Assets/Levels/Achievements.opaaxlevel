@@ -1,0 +1,8 @@
+{
+    "maps": [
+        "Maps/Achievements.opaaxmap"
+    ],
+    "name": "Achievements",
+    "persistentMap": "Maps/Achievements.opaaxmap",
+    "version": 1
+}

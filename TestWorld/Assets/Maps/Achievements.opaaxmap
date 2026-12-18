@@ -1,0 +1,57 @@
+{
+    "entities": [
+        {
+            "components": {
+                "Camera": {
+                    "BlendCurve": "EaseInOut",
+                    "BlendIn": 0.0,
+                    "OrthoSize": 300.0,
+                    "Priority": 0,
+                    "bRotateView": false
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "a1c4e2f0b3d54c6e8f7a9b0c1d2e3f41",
+            "name": "Camera",
+            "ownerMap": "Achievements"
+        },
+        {
+            "components": {
+                "AchievementsDemo": {
+                    "Canvas": "UI/Achievements.opaaxui",
+                    "Shown": "",
+                    "Toast": "",
+                    "Unlocks": 0,
+                    "bAchievements": false,
+                    "Font": "/Engine/Fonts/Roboto/roboto-latin-400-normal.ttf"
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "b2d5f3a1c4e64d7f9a8b0c1d2e3f4a52",
+            "name": "Demo",
+            "ownerMap": "Achievements"
+        }
+    ],
+    "mapId": "Achievements",
+    "version": 1
+}

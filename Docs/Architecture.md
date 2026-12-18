@@ -425,6 +425,22 @@ game runs, never linked; a store that does not start leaves the null backend, wh
   developer's machine with the store running; one store per run; what a store has beyond the shared
   interfaces needs a new interface first.
 
+### Achievements kept by the game, mirrored to the store
+
+A game reports facts as named stats, a schema asset says which stat unlocks which achievement, and the
+player's state is kept in their own save folder; the store gets a copy when one runs, and what was
+earned without it is sent when it comes back. This is Epic Online Services' and Unreal's model (stats
+drive achievements), but the truth stays with the game rather than the store, as a store's own
+achievements API assumes.
+
+- **For:** a DRM-free game, started without Steam, keeps what the player earned; designers add an
+  achievement with no code; one schema for every store (a per-store name where a portal needs one);
+  the same rules offline and online; a game without a schema has no subsystem at all
+  (`GameInstanceSubsystem::ShouldCreate`).
+- **Against:** two copies to reconcile (unlocks merged as a union, stats by their kind); the save is
+  plain text, so a player can edit it; only integer stats, the one kind every store takes; a store's
+  portal is still filled by hand (the schema's window copies each field).
+
 ### Screenshots tagged when taken, kept by the store
 
 A player's shot goes to the store's screenshot library when the store has one (Steam), through the

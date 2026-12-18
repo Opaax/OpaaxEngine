@@ -59,6 +59,13 @@ namespace Opaax
     // =========================================================================
     // ISaveStorage
     // =========================================================================
+    bool ISaveStorage::IsEngineSlot(const OpaaxStringView InSlot)
+    {
+        // Spelled here rather than taken from IUserSettings: the storage knows no service above it.
+        const OpaaxString lSlot = InSlot.ToString().ToLower();
+        return lSlot == "settings" || lSlot == OpaaxString(ACHIEVEMENTS_SLOT).ToLower();
+    }
+
     bool ISaveStorage::IsValidSlotName(const OpaaxStringView InSlot)
     {
         if (InSlot.IsEmpty() || InSlot.GetLength() > MAX_SLOT_NAME_LENGTH)

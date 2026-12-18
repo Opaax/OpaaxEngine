@@ -1,0 +1,102 @@
+{
+    "Class": "AchievementSchema",
+    "Properties": {
+        "Achievements": [
+            {
+                "Description": "Win one game.",
+                "Icon": "Achievements/Icons/Winner.png",
+                "Id": "ACH_WIN_ONE_GAME",
+                "LockedIcon": "",
+                "Name": "Winner",
+                "NoticeStep": 0,
+                "Stat": "NumWins",
+                "StoreNames": [],
+                "Target": 1,
+                "bHidden": false
+            },
+            {
+                "Description": "Win 100 games.",
+                "Icon": "Achievements/Icons/Champion.png",
+                "Id": "ACH_WIN_100_GAMES",
+                "LockedIcon": "",
+                "Name": "Champion",
+                "NoticeStep": 10,
+                "Stat": "NumWins",
+                "StoreNames": [],
+                "Target": 100,
+                "bHidden": false
+            },
+            {
+                "Description": "Travel 5280 feet in all.",
+                "Icon": "Achievements/Icons/Interstellar.png",
+                "Id": "ACH_TRAVEL_FAR_ACCUM",
+                "LockedIcon": "",
+                "Name": "Interstellar",
+                "NoticeStep": 0,
+                "Stat": "Feet",
+                "StoreNames": [],
+                "Target": 5280,
+                "bHidden": false
+            },
+            {
+                "Description": "Jump 500 feet at once.",
+                "Icon": "Achievements/Icons/Orbiter.png",
+                "Id": "ACH_TRAVEL_FAR_SINGLE",
+                "LockedIcon": "",
+                "Name": "Orbiter",
+                "NoticeStep": 0,
+                "Stat": "BestFeet",
+                "StoreNames": [],
+                "Target": 500,
+                "bHidden": false
+            },
+            {
+                "Description": "Finish a run in 30 seconds or less.",
+                "Icon": "Achievements/Icons/Quick.png",
+                "Id": "DEMO_FAST",
+                "LockedIcon": "",
+                "Name": "Quick",
+                "NoticeStep": 0,
+                "Stat": "BestTime",
+                "StoreNames": [],
+                "Target": 30,
+                "bHidden": false
+            },
+            {
+                "Description": "Find the hidden achievement.",
+                "Icon": "Achievements/Icons/Secret.png",
+                "Id": "DEMO_SECRET",
+                "LockedIcon": "",
+                "Name": "Found it",
+                "NoticeStep": 0,
+                "Stat": "",
+                "StoreNames": [],
+                "Target": 1,
+                "bHidden": true
+            }
+        ],
+        "Stats": [
+            {
+                "Aggregation": "Sum",
+                "Id": "NumWins",
+                "StoreNames": []
+            },
+            {
+                "Aggregation": "Sum",
+                "Id": "Feet",
+                "StoreNames": []
+            },
+            {
+                "Aggregation": "Max",
+                "Id": "BestFeet",
+                "StoreNames": []
+            },
+            {
+                "Aggregation": "Min",
+                "Id": "BestTime",
+                "StoreNames": []
+            }
+        ]
+    },
+    "Version": 1
+}

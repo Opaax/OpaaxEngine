@@ -30,6 +30,7 @@ set(OPAAX_TEST_SOURCES
     Achievements/AchievementRulesTests.cpp
     Achievements/AchievementSchemaTests.cpp
     Achievements/AchievementStorePageTests.cpp
+    Achievements/AchievementSubsystemTests.cpp
 
     # Audio
     Audio/AudioBankTests.cpp

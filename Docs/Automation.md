@@ -152,6 +152,10 @@ whole params. The line is checked against the declared parameters, and an error 
 | `expect.count` | `name`, `component`, check | Fails unless the number of matching entities passes the check |
 | `expect.entity` | `entity`, `exists` | Fails unless an entity with that name or id exists (or, with `exists: false`, none does) |
 | `expect.quit` | `seconds` | Waits for the game to close the app itself (`QuitGame`); fails if it is still open after `seconds` (10) |
+| `achievements.list` | | The player's stats (`id`, `aggregation`, `value`, `set`) and achievements (`id`, `unlocked`, `value`, `target`, `progress`, `unlockedAt`, `pushed`), and whether the `schema` loaded. Only in a game whose `Achievements.config` names a schema ([Achievements.md](Achievements.md)) |
+| `achievements.stat` | `id`, `value` | Reports a value to a stat as game code does (added for a Sum stat); a cheat. Answers as `achievements.list` |
+| `achievements.unlock` | `id` | Unlocks an achievement; a cheat. Answers as `achievements.list` |
+| `achievements.reset` | `id` | Locks one achievement or clears one stat, every one without `id`, and writes the save; dev builds only |
 | `save.list` | | The player's save slots: `folder`, `slots` (sorted) |
 | `save.get` | `slot` | A slot's save as its file holds it: `slot`, `path`, `class`, `classVersion`, `properties`. Fails for a slot without a save, or a file that is not a save this engine reads |
 | `save.set` | `slot`, `class`, `properties` | Writes a slot as the game writes a save of `class`: its defaults, `properties` merged. An unknown class, a property the class does not have (the error lists its properties) or a value of the wrong type writes nothing. With `slot`, `text` instead, the file is written as given, unchecked: an old or broken file, for a test |

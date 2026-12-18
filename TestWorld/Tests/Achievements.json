@@ -1,0 +1,288 @@
+[
+    {
+        "id": "play",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/Achievements.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.5
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "R",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "has-achievements",
+        "command": "expect.value",
+        "params": {
+            "entity": "Demo",
+            "path": "AchievementsDemo/bAchievements",
+            "equals": true
+        }
+    },
+    {
+        "id": "all-locked",
+        "command": "expect.value",
+        "params": {
+            "entity": "Demo",
+            "path": "AchievementsDemo/Shown",
+            "equals": "ACH_WIN_ONE_GAME: 0/1 | ACH_WIN_100_GAMES: 0/100 | ACH_TRAVEL_FAR_ACCUM: 0/5280 | ACH_TRAVEL_FAR_SINGLE: 0/500 | DEMO_FAST: 0/30 | DEMO_SECRET: locked"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "One",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "first-win",
+        "command": "expect.value",
+        "params": {
+            "entity": "Demo",
+            "path": "AchievementsDemo/Toast",
+            "equals": "Achievement unlocked: Winner"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Two",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Two",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Four",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Four",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Four",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Four",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Five",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Five",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Five",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Five",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Six",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "shown",
+        "command": "expect.value",
+        "params": {
+            "entity": "Demo",
+            "path": "AchievementsDemo/Shown",
+            "equals": "ACH_WIN_ONE_GAME: unlocked | ACH_WIN_100_GAMES: 21/100 | ACH_TRAVEL_FAR_ACCUM: 0/5280 | ACH_TRAVEL_FAR_SINGLE: unlocked | DEMO_FAST: unlocked | DEMO_SECRET: unlocked"
+        }
+    },
+    {
+        "id": "unlocks",
+        "command": "expect.value",
+        "params": {
+            "entity": "Demo",
+            "path": "AchievementsDemo/Unlocks",
+            "equals": 4
+        }
+    },
+    {
+        "id": "list",
+        "command": "achievements.list",
+        "expect": {
+            "schema": true,
+            "stats": [
+                {
+                    "id": "NumWins",
+                    "value": 21
+                },
+                {
+                    "id": "Feet",
+                    "set": false
+                },
+                {
+                    "id": "BestFeet",
+                    "value": 600
+                },
+                {
+                    "id": "BestTime",
+                    "value": 28
+                }
+            ]
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 2
+        }
+    },
+    {
+        "id": "written",
+        "command": "save.get",
+        "params": {
+            "slot": "Achievements"
+        },
+        "expect": {
+            "class": "AchievementSave"
+        }
+    },
+    {
+        "id": "shot",
+        "command": "screenshot",
+        "params": {
+            "path": "Achievements.png"
+        }
+    },
+    {
+        "id": "cheat-stat",
+        "command": "achievements.stat",
+        "params": {
+            "id": "Feet",
+            "value": 6000
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 2
+        }
+    },
+    {
+        "id": "cheat-unlocks",
+        "command": "expect.value",
+        "params": {
+            "entity": "Demo",
+            "path": "AchievementsDemo/Unlocks",
+            "equals": 5
+        }
+    },
+    {
+        "id": "unknown",
+        "command": "achievements.unlock",
+        "params": {
+            "id": "ACH_NOPE"
+        },
+        "expectFailure": true
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "R",
+            "action": "tap"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 3
+        }
+    },
+    {
+        "id": "reset",
+        "command": "expect.value",
+        "params": {
+            "entity": "Demo",
+            "path": "AchievementsDemo/Shown",
+            "equals": "ACH_WIN_ONE_GAME: 0/1 | ACH_WIN_100_GAMES: 0/100 | ACH_TRAVEL_FAR_ACCUM: 0/5280 | ACH_TRAVEL_FAR_SINGLE: 0/500 | DEMO_FAST: 0/30 | DEMO_SECRET: locked"
+        }
+    }
+]
