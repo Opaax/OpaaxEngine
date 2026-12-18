@@ -30,4 +30,10 @@ namespace Opaax::ConfigKeyMoves
      * @return How many values moved
      */
     Uint32 UpgradeFiles(const OpaaxString& InConfigsDir);
+
+    /**
+     * Reads the config files in InConfigsDir as UpgradeFiles does, and writes nothing.
+     * @return How many values UpgradeFiles would move
+     */
+    Uint32 FindMoves(const OpaaxString& InConfigsDir);
 }

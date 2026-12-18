@@ -56,6 +56,36 @@ namespace Opaax::ConfigKeyMoves
         {
             return PathString::Join(InConfigsDir, OpaaxString(InConfig) + ".config");
         }
+
+        /**
+         * The files a move touches, as one object of configs, as a player's settings hold them.
+         * @return False when there is no folder, or a file does not read: its config reports it when it loads
+         */
+        bool ReadFiles(const OpaaxString& InConfigsDir, nlohmann::json& OutConfigs)
+        {
+            if (InConfigsDir.IsEmpty())
+            {
+                return false;
+            }
+
+            OutConfigs = nlohmann::json::object();
+            for (const char* lName : ConfigsMoved())
+            {
+                const OpaaxString lPath = FileOf(InConfigsDir, lName);
+                if (!FileSystem::Exists(lPath))
+                {
+                    continue;
+                }
+
+                nlohmann::json lData = nlohmann::json::parse(FileIO::ReadAllText(lPath).CStr(), nullptr, false);
+                if (lData.is_discarded() || !lData.is_object())
+                {
+                    return false;
+                }
+                OutConfigs[lName] = Move(lData);
+            }
+            return true;
+        }
     }
 
     Uint32 Apply(nlohmann::json& InOutConfigs)
@@ -119,28 +149,10 @@ namespace Opaax::ConfigKeyMoves
 
     Uint32 UpgradeFiles(const OpaaxString& InConfigsDir)
     {
-        if (InConfigsDir.IsEmpty())
+        nlohmann::json lConfigs;
+        if (!ReadFiles(InConfigsDir, lConfigs))
         {
             return 0;
-        }
-
-        // The files as one object of configs, as a player's settings hold them.
-        nlohmann::json lConfigs = nlohmann::json::object();
-        for (const char* lName : ConfigsMoved())
-        {
-            const OpaaxString lPath = FileOf(InConfigsDir, lName);
-            if (!FileSystem::Exists(lPath))
-            {
-                continue;
-            }
-
-            nlohmann::json lData = nlohmann::json::parse(FileIO::ReadAllText(lPath).CStr(), nullptr, false);
-            if (lData.is_discarded() || !lData.is_object())
-            {
-                // Left as it is: the config reports a file it cannot read when it loads.
-                return 0;
-            }
-            lConfigs[lName] = Move(lData);
         }
 
         const nlohmann::json lBefore = lConfigs;
@@ -175,5 +187,11 @@ namespace Opaax::ConfigKeyMoves
         OPAAX_LOG(LogConfigKeyMoves, Info, "{} value(s) moved from Engine.config to Renderer.config (Backend, "
                   "bInterpolation, bVSync) in '{}'", lMoved, InConfigsDir.CStr());
         return lMoved;
+    }
+
+    Uint32 FindMoves(const OpaaxString& InConfigsDir)
+    {
+        nlohmann::json lConfigs;
+        return ReadFiles(InConfigsDir, lConfigs) ? Apply(lConfigs) : 0;
     }
 }

@@ -48,7 +48,7 @@ namespace Opaax
         virtual OpaaxString ToEffectiveText() const { return ToText(); }
 
         /**
-         * Loads the project's values from InAbsPath. A missing file is written with the defaults.
+         * Loads the project's values from InAbsPath. A missing file changes nothing. Never writes.
          * @return False if the file exists but could not be read (the defaults stay)
          */
         virtual bool Load(const OpaaxString& InAbsPath) = 0;
