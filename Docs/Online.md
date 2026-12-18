@@ -24,7 +24,7 @@ than learning it from an answer:
 |---|---|
 | `bIdentity`, `bLeaderboards`, `bAchievements`, `bOverlay` | The feature is there |
 | `bStats` | The store keeps the player's stats (`WriteStats`, `ReadStats`) |
-| `bProgressNotice` | The store shows an achievement's progress ("30/100") when asked (Steam); without it `IndicateAchievementProgress` answers `Unsupported` |
+| `bProgressNotice` | The store shows a notice of an achievement's progress when asked (Steam: a popup with its grey icon); without it `IndicateAchievementProgress` answers `Unsupported` |
 | `bLeaderboardsMadeAtRunTime` | The store makes a board the first time the game asks for it; otherwise it must exist in the store's portal |
 | `bFriendsRange` | The store gives the friends range itself; otherwise the services build it from the friends list |
 | `bLeaderboardFiles`, `MaxFileBytes` | A file can go on an entry, of this size at most. On Steam, off when the app or the player has the Steam Cloud off |

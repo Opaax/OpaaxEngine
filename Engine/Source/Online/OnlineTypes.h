@@ -338,7 +338,7 @@ namespace Opaax
         bool bAchievements = false;
         bool bOverlay      = false;
 
-        /** A progress notice the store shows ("30/100"): Steam's; Epic and GOG have none. */
+        /** A progress notice the store shows (Steam's popup); Epic and GOG have none. */
         bool bProgressNotice = false;
 
         /** The player's stats, kept by the store (its stats page, an achievement's progress bar). */
