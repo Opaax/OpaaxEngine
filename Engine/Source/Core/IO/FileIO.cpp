@@ -91,6 +91,37 @@ namespace Opaax::FileIO
         return true;
     }
 
+    bool ReadBytesAt(const OpaaxString& InAbsPath, const Uint64 InOffset, const Uint64 InSize, TDynArray<Uint8>& OutBytes)
+    {
+        if (InAbsPath.IsEmpty())
+        {
+            return false;
+        }
+
+        std::ifstream lFile(Utf8::ToFsPath(InAbsPath), std::ios::binary | std::ios::ate);
+        if (!lFile.is_open())
+        {
+            return false;
+        }
+
+        // Before any memory is asked for: a size read from a damaged file can be anything.
+        const std::streamoff lEnd = lFile.tellg();
+        if (lEnd < 0 || InOffset > static_cast<Uint64>(lEnd) || InSize > static_cast<Uint64>(lEnd) - InOffset)
+        {
+            return false;
+        }
+
+        TDynArray<Uint8> lBytes(static_cast<size_t>(InSize));
+        lFile.seekg(static_cast<std::streamoff>(InOffset), std::ios::beg);
+        if (InSize > 0 && !lFile.read(reinterpret_cast<char*>(lBytes.data()), static_cast<std::streamsize>(InSize)))
+        {
+            return false;
+        }
+
+        OutBytes = Move(lBytes);
+        return true;
+    }
+
     namespace
     {
         /** The parent folders of InPath, created if missing. */

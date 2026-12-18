@@ -22,6 +22,9 @@ if(NOT OPAAX_ROOT)
             # The readers themselves.
             "Engine/Source/Core/IO/,"
             "Engine/Source/Application/Services/IContentFiles.cpp,"
+            # A pak itself, and the files one is made from.
+            "Engine/Source/Core/Pak/PakFile.cpp,"
+            "Engine/Source/Resources/Pak/GamePak.cpp,"
             # The player's files.
             "Engine/Source/Application/Services/ISaveStorage.cpp,"
             "Engine/Source/Save/SaveFileDecoder.cpp,"

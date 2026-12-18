@@ -20,4 +20,10 @@ namespace Opaax::SaveKey
 
     /** The game's key, or nothing when it has none: its saves are then plain text. */
     TOptional<SaveProtection::GameKey> Get() noexcept;
+
+    /**
+     * The key in the text of a Save.key: 64 hex digits on one line; lines starting with # are comments.
+     * For a tool given the file: a game has its key compiled in.
+     */
+    TOptional<SaveProtection::GameKey> Parse(OpaaxStringView InText) noexcept;
 }

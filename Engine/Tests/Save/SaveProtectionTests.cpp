@@ -2,6 +2,7 @@
 // changed, cut, signed with another key, from a newer engine, or plain.
 #include <doctest.h>
 
+#include "Save/SaveKey.h"
 #include "Save/SaveProtection.h"
 
 using namespace Opaax;
@@ -119,4 +120,25 @@ TEST_CASE("SaveProtection: a newer format is NewerVersion, a plain save Corrupt 
     CHECK_FALSE(SaveProtection::IsProtected(SAVE_TEXT));
     CHECK(SaveProtection::Unprotect(SAVE_TEXT, PLAYER_KEYS, lRead, &lError) == ESaveResult::Corrupt);
     CHECK(lError == "it is not signed");
+}
+
+TEST_CASE("SaveKey: the key is read from the text of a Save.key, or nothing when it is not one")
+{
+    const OpaaxString lDigits = "000102030405060708090a0b0c0d0e0f101112131415161718191A1B1C1D1E1F";
+
+    // As MakeSaveKey writes it, with any line ends.
+    const OpaaxString lFiles[] = { lDigits, "# The key.\n# 2 lines: keep it\n" + lDigits + "\n",
+                                   "# The key.\r\n" + lDigits + "\r\n" };
+    for (const OpaaxString& lFile : lFiles)
+    {
+        const TOptional<SaveProtection::GameKey> lKey = SaveKey::Parse(lFile);
+        REQUIRE(lKey.has_value());
+        for (Uint32 lIndex = 0; lIndex < lKey->size(); ++lIndex) { CHECK((*lKey)[lIndex] == lIndex); }
+    }
+
+    CHECK_FALSE(SaveKey::Parse("").has_value());
+    CHECK_FALSE(SaveKey::Parse("# only a comment").has_value());
+    CHECK_FALSE(SaveKey::Parse(lDigits.SubString(1)).has_value());     // one digit short
+    CHECK_FALSE(SaveKey::Parse(lDigits + "0").has_value());            // one too many
+    CHECK_FALSE(SaveKey::Parse("g" + lDigits.SubString(1)).has_value());
 }

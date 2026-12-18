@@ -66,6 +66,8 @@ set(OPAAX_TEST_SOURCES
     Core/Image/PngWriterTests.cpp
     Core/IO/FileIOTests.cpp
     Core/IO/FileSystemTests.cpp
+    Core/Pak/GamePakTests.cpp
+    Core/Pak/PakTests.cpp
     Core/Log/LogHistoryTests.cpp
     Core/Log/LoggerTests.cpp
     Core/Maths/Affine2DTests.cpp
@@ -325,6 +327,7 @@ set(OPAAX_TEST_SOURCES
     Perf/AudioPerf.cpp
     Perf/EcsPerf.cpp
     Perf/MapCapturePerf.cpp
+    Perf/PakPerf.cpp
     Perf/ParticlePerf.cpp
 )
 

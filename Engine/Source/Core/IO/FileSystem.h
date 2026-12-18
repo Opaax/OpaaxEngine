@@ -29,6 +29,9 @@ namespace Opaax::FileSystem
     /** @return True if InPath is a regular file */
     bool IsFile(const OpaaxString& InPath);
 
+    /** @return The bytes of the file at InPath, or nothing if there is none */
+    TOptional<Uint64> FileSize(const OpaaxString& InPath);
+
     /** @return True if InPath is a directory */
     bool IsDirectory(const OpaaxString& InPath);
 
