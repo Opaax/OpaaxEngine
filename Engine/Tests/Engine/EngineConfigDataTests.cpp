@@ -223,9 +223,8 @@ TEST_CASE("TConfig::Load: an unreadable file resets to defaults, and that is a c
     CHECK(lProbe.GetData().Window.Width == 1280u);
 }
 
-TEST_CASE("TConfig::Load: a MISSING file writes the defaults and does NOT notify")
+TEST_CASE("TConfig::Load: a MISSING file keeps the defaults, writes nothing and does NOT notify")
 {
-    // Nothing in memory changed — the file was generated FROM memory.
     const TestTempDir lDir("ConfigNotifyMissing");
     const OpaaxString lPath = lDir.Sub("Probe.config");
 
@@ -236,7 +235,8 @@ TEST_CASE("TConfig::Load: a MISSING file writes the defaults and does NOT notify
     REQUIRE(lProbe.Load(lPath));
 
     CHECK(lMember.Calls == 0);
-    CHECK(FileSystem::Exists(lPath));   // proves the branch taken was the generate one
+    CHECK(lProbe.GetData().Window.Width == 1280u);
+    CHECK_FALSE(FileSystem::Exists(lPath));   // ConfigSystem writes the default file, where it may
 }
 
 // =============================================================================

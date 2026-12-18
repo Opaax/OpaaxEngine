@@ -1,6 +1,7 @@
 #include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IPaths.h"
 
+#include "Core/IO/FileSystem.h"
 #include "Core/Log/Logger.h"
 #include "Engine/Config/ConfigKeyMoves.h"
 #include "Core/String/OpaaxPathString.h"
@@ -96,11 +97,20 @@ namespace Opaax
     // =========================================================================
     // ConfigSystem
     // =========================================================================
-    ConfigSystem::ConfigSystem(const IPaths& InPaths)
+    ConfigSystem::ConfigSystem(const IPaths& InPaths, const EConfigFiles InFiles)
         : m_ConfigsDir(InPaths.ConfigsDir())
+        , m_Files(InFiles)
     {
         // Before any config reads its file: values that moved to another config are moved in the files.
-        ConfigKeyMoves::UpgradeFiles(m_ConfigsDir);
+        if (m_Files == EConfigFiles::Writable)
+        {
+            ConfigKeyMoves::UpgradeFiles(m_ConfigsDir);
+        }
+        else if (const Uint32 lMoves = ConfigKeyMoves::FindMoves(m_ConfigsDir); lMoves > 0)
+        {
+            OPAAX_LOG(LogConfigSystem, Warn, "{} value(s) in '{}' moved to another config and are not read: start a dev "
+                      "build of the game once, it rewrites the files.", lMoves, m_ConfigsDir.CStr());
+        }
     }
 
     OpaaxString ConfigSystem::JoinConfigPath(const char* InFileName) const
@@ -116,8 +126,8 @@ namespace Opaax
 
     void ConfigSystem::OnConfigRegistered(Config& InConfig)
     {
-        // Loads the file, or creates the default one if missing.
-        const OpaaxString lPath = JoinConfigPath(InConfig.FileName());
+        const OpaaxString lPath    = JoinConfigPath(InConfig.FileName());
+        const bool        bMissing = !FileSystem::Exists(lPath);
 
         // False means the file exists but could not be read: warn, since it runs on defaults.
         if (!InConfig.Load(lPath))
@@ -128,17 +138,37 @@ namespace Opaax
             return;
         }
 
+        // Written so that it can be found and edited.
+        if (bMissing && m_Files == EConfigFiles::Writable && !InConfig.Save(lPath))
+        {
+            OPAAX_LOG(LogConfigSystem, Warn, "Config [{}]: the default file '{}' could not be written.",
+                      InConfig.FileName(), lPath.CStr());
+        }
+
         OPAAX_LOG(LogConfigSystem, Trace, "Config [{}] Created", InConfig.FileName());
     }
 
     bool ConfigSystem::SaveConfig(const ObjectClass& InClass)
     {
+        if (m_Files == EConfigFiles::ReadOnly)
+        {
+            OPAAX_LOG(LogConfigSystem, Warn, "Config '{}' not saved: a ship build does not write the project's configs. "
+                      "What a player changes goes in their settings (IUserSettings).", InClass.GetName().CStr());
+            return false;
+        }
+
         Config* lConfig = FindConfig(InClass);
         return lConfig != nullptr && lConfig->Save();
     }
 
     void ConfigSystem::SaveAll()
     {
+        if (m_Files == EConfigFiles::ReadOnly)
+        {
+            OPAAX_LOG(LogConfigSystem, Warn, "Configs not saved: a ship build does not write the project's configs.");
+            return;
+        }
+
         for (const TStrongObjectPtr<Config>& lConfig : GetConfigs())
         {
             lConfig->Save();

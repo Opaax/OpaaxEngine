@@ -107,8 +107,8 @@ namespace Opaax
 
     // =============================================================================
     // TConfig — a config whose values are a TData. A concrete config derives from it, declares
-    //   OPAAX_OBJECT(Class, Config) and its file name; the base handles Load, Save, the default file,
-    //   what the editor draws (TData's OPAAX_PROPERTIES) and the player's values over the project's.
+    //   OPAAX_OBJECT(Class, Config) and its file name; the base handles Load, Save, what the editor
+    //   draws (TData's OPAAX_PROPERTIES) and the player's values over the project's.
     // =============================================================================
     template<class TData>
     class TConfig : public Config
@@ -139,8 +139,8 @@ namespace Opaax
             const OpaaxString lText = FileIO::ReadAllText(InAbsPath);
             if (lText.IsEmpty())
             {
-                // Missing or empty: write the default file, keep the defaults.
-                return FileIO::WriteAllText(InAbsPath, TConfigCodec<TData>::ToText(m_Project));
+                // Missing or empty: the values stay as they are, the defaults at first.
+                return true;
             }
 
             // Bad JSON or wrong-typed value: keep the defaults and return false

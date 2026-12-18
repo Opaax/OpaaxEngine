@@ -52,7 +52,7 @@ namespace Opaax
         // =============================================================================
 
         /**
-         * Registers and loads a config class (creates the default file if missing).
+         * Registers and loads a config class (a dev build writes the default file if missing).
          * @return The owned config
          */
         template<class T>
@@ -72,7 +72,7 @@ namespace Opaax
 
         /**
          * Saves T to its file.
-         * @return False if T was never registered
+         * @return False if T was never registered, or the files are read only (a ship build)
          */
         template<class T>
         requires CDerivedFrom<T, Config>
@@ -84,7 +84,7 @@ namespace Opaax
          */
         void RegisterClasses(const ObjectClassRegistry& InClasses);
 
-        // Saves every registered config.
+        // Saves every registered config, unless the files are read only.
         virtual void SaveAll() = 0;
 
         //----- null object ----------------------------------------------------
@@ -135,6 +135,13 @@ namespace Opaax
         FOnConfigAdded m_OnConfigAdded;
     };
 
+    /** Whether a ConfigSystem may write the project's config files. */
+    enum class EConfigFiles : Uint8
+    {
+        Writable,   // a dev build: a missing file is written with the defaults, an old one upgraded
+        ReadOnly    // a ship build: nothing is written where the game is installed
+    };
+
     // =============================================================================
     // ConfigSystem — registry backed by <ProjectRoot>/Configs/.
     // =============================================================================
@@ -144,7 +151,7 @@ namespace Opaax
         // CTOR
         // =============================================================================
     public:
-        explicit ConfigSystem(const IPaths& InPaths);
+        explicit ConfigSystem(const IPaths& InPaths, EConfigFiles InFiles = EConfigFiles::Writable);
 
         // =============================================================================
         // Copy - Move : Delete
@@ -170,6 +177,7 @@ namespace Opaax
     private:
         OpaaxString JoinConfigPath(const char* InFileName) const;
 
-        OpaaxString m_ConfigsDir;
+        OpaaxString  m_ConfigsDir;
+        EConfigFiles m_Files;
     };
 }

@@ -170,7 +170,9 @@ TUniquePtr<IPaths> OpaaxApplication::CreatePaths(const IPlatform& InPlatform, co
 
 IConfigSystem& OpaaxApplication::BootConfigSystem(const IPaths& Paths)
 {
-    return m_Services.Provide<IConfigSystem, Opaax::ConfigSystem>(Paths);
+    // A ship build writes nothing where it is installed.
+    return m_Services.Provide<IConfigSystem, Opaax::ConfigSystem>(
+        Paths, Build::IsDevBuild() ? EConfigFiles::Writable : EConfigFiles::ReadOnly);
 }
 
 IProjectManager& OpaaxApplication::BootProjectManager(const IPaths& Paths)

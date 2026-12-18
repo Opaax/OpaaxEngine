@@ -55,7 +55,14 @@ TEST_CASE("ConfigKeyMoves: a project's files are upgraded once; files with nothi
     REQUIRE(FileIO::WriteAllText(lEngine, OpaaxString(R"({"Render":{"Backend":"OpenGL"},"Window":{"Width":900}})")));
     CHECK_FALSE(FileSystem::Exists(lRenderer));
 
+    // Looking changes nothing.
+    const OpaaxString lBefore = FileIO::ReadAllText(lEngine);
+    CHECK(ConfigKeyMoves::FindMoves(lDir.Path()) == 1);
+    CHECK(FileIO::ReadAllText(lEngine) == lBefore);
+    CHECK_FALSE(FileSystem::Exists(lRenderer));
+
     CHECK(ConfigKeyMoves::UpgradeFiles(lDir.Path()) == 1);
+    CHECK(ConfigKeyMoves::FindMoves(lDir.Path()) == 0);
     CHECK((Json(FileIO::ReadAllText(lEngine).CStr()) == Json(R"({"Window":{"Width":900}})")));
     CHECK((Json(FileIO::ReadAllText(lRenderer).CStr()) == Json(R"({"Backend":"OpenGL"})")));
 

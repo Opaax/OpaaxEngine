@@ -144,10 +144,10 @@ OPAAX_REGISTER_OBJECT(Config_Gameplay);           // in a .cpp
 ```
 
 `IConfigSystem::Get<Config_Gameplay>().GetData()` reads it. The engine makes one of each registered
-config class at startup and loads its file (written with the defaults when missing), so the Config
-panel lists it before the game first reads it, draws its values from their properties, and saves or
-resets them. A missing key keeps its default. Subscribe to `OnChanged()` to follow edits made while
-the game runs.
+config class at startup and loads its file, so the Config panel lists it before the game first reads
+it, draws its values from their properties, and saves or resets them. A dev build writes a missing file
+with the defaults; a ship build never writes one, and `Save` answers false there. A missing key keeps
+its default. Subscribe to `OnChanged()` to follow edits made while the game runs.
 
 What a player changes in a settings menu goes over the project's values without touching its file:
 `GetUserSettings().SetConfigValues("Gameplay", R"({"SpawnRate": 3})")`, then `GetData()` reads 3 and

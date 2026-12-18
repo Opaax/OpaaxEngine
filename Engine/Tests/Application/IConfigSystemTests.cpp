@@ -2,14 +2,19 @@
 // calls (no real disk IO) so we can verify the registry mechanics: file-per-config path
 // resolution, same-instance Get, auto-register-on-miss (never null), configs named after their
 // files, registering every class of a registry, Save / SaveAll, and the null system staying in-memory.
+// Then, with a config that reads and writes its file: a ship build's system writes nothing.
 #include <doctest.h>
 
+#include "../TestTempDir.h"
+#include "Core/IO/FileIO.h"
+#include "Core/IO/FileSystem.h"
 #include "Core/OpaaxTypes.h"
 
 #include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IPaths.h"
 #include "Application/Services/AppServiceLocator.h"
 #include "Engine/Config/Config.h"
+#include "Engine/Config/TConfig.h"
 #include "Object/ObjectClassRegistry.h"
 
 using namespace Opaax;
@@ -68,6 +73,17 @@ namespace
     {
         OPAAX_ABSTRACT_OBJECT(AbstractTestConfig, Config)
     };
+
+    struct FileConfigData
+    {
+        int Value = 5;
+
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(FileConfigData, Value)
+        OPAAX_PROPERTIES(FileConfigData, OPAAX_PROP(Value))
+    };
+
+    // Config_FileProbe, read from and written to FileProbe.config.
+    DECLARE_T_CONFIG(FileProbe, FileConfigData)
 
     // Any other object class.
     class NotAConfig final : public Object
@@ -137,15 +153,58 @@ TEST_CASE("ConfigSystem: Get auto-registers a never-registered config (never nul
 
 TEST_CASE("ConfigSystem: Save<T> and SaveAll persist the config")
 {
-    StubPaths lPaths(OpaaxString("W:/proj/Configs"));
+    const TestTempDir lDir("ConfigSystemSave");
+    REQUIRE(FileIO::WriteAllText(lDir.Sub("test.config.json"), OpaaxString("{}")));
+
+    StubPaths lPaths(lDir.Path());
     ConfigSystem lConfig(lPaths);
     TestConfig& lA = lConfig.Register<TestConfig>();
+    CHECK(lA.SaveCount() == 0);   // its file is there: nothing to write
 
     CHECK(lConfig.Save<TestConfig>());
     CHECK(lA.SaveCount() == 1);
 
     lConfig.SaveAll();
     CHECK(lA.SaveCount() == 2);
+}
+
+TEST_CASE("ConfigSystem: a missing file is written with the defaults in a dev build")
+{
+    const TestTempDir lDir("ConfigSystemWritable");
+    StubPaths lPaths(lDir.Path());
+    ConfigSystem lConfig(lPaths, EConfigFiles::Writable);
+
+    CHECK(lConfig.Get<Config_FileProbe>().GetData().Value == 5);
+    CHECK(FileIO::ReadAllText(lDir.Sub("FileProbe.config")).Contains("\"Value\": 5"));
+}
+
+TEST_CASE("ConfigSystem: read only, as in a ship build, it reads the files and writes none")
+{
+    const TestTempDir lDir("ConfigSystemReadOnly");
+    const OpaaxString lEngine     = lDir.Sub("Engine.config");
+    const OpaaxString lEngineText = R"({"Window":{"bVSync":false}})";   // a value that moved since
+    REQUIRE(FileIO::WriteAllText(lEngine, lEngineText));
+
+    StubPaths lPaths(lDir.Path());
+    {
+        // No file: the defaults.
+        ConfigSystem lConfig(lPaths, EConfigFiles::ReadOnly);
+        CHECK(lConfig.Get<Config_FileProbe>().GetData().Value == 5);
+        CHECK_FALSE(lConfig.Save<Config_FileProbe>());
+        lConfig.SaveAll();
+    }
+
+    // Nothing added, nothing upgraded.
+    TDynArray<FileSystem::Entry> lEntries;
+    REQUIRE(FileSystem::ListDirectory(lDir.Path(), lEntries));
+    REQUIRE(lEntries.size() == 1);
+    CHECK(lEntries[0].Name == "Engine.config");
+    CHECK(FileIO::ReadAllText(lEngine) == lEngineText);
+
+    // A file that is there is read.
+    REQUIRE(FileIO::WriteAllText(lDir.Sub("FileProbe.config"), OpaaxString(R"({"Value":7})")));
+    ConfigSystem lConfig(lPaths, EConfigFiles::ReadOnly);
+    CHECK(lConfig.Get<Config_FileProbe>().GetData().Value == 7);
 }
 
 TEST_CASE("ConfigSystem: GetConfigs is REGISTRATION order, and FindConfig resolves by class")
