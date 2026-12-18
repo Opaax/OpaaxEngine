@@ -1,10 +1,11 @@
-// Suite: the save slot commands (save.list, save.get, save.set, save.clear) as functions of a save
+// Suite: the save slot commands (save.list, save.get, save.set, save.clear, save.decode) as functions of a save
 // storage in a temp directory, with a game's save class registered.
 #include <doctest.h>
 
 #include "../TestTempDir.h"
 #include "Application/Services/ISaveStorage.h"
 #include "Automation/SaveAutomationCommands.h"
+#include "Core/IO/FileIO.h"
 #include "Object/ObjectClassRegistry.h"
 #include "Save/SaveGame.h"
 
@@ -124,4 +125,44 @@ TEST_CASE("SaveAutomation: save.list lists the slots and their folder; save.clea
 
     CHECK(SaveAutomation::Clear(lFix.Storage, { { "all", true } }).Value.at("deleted") == nlohmann::json{ "A", "C" });
     CHECK(SaveAutomation::List(lFix.Storage).Value.at("slots") == nlohmann::json::array());
+}
+
+TEST_CASE("SaveAutomation: save.decode gives a protected file's JSON, the player's or a script's")
+{
+    const Fixture                           lFix;
+    const TOptional<SaveProtection::GameKey> lKey = SaveProtection::GameKey{ 5, 6, 7 };
+    const OpaaxString                       lPath = lFix.Temp.Sub("FromPlayer.opaaxsave");
+
+    for (const SaveProtection::EWriter lWriter : { SaveProtection::EWriter::Player, SaveProtection::EWriter::Script })
+    {
+        REQUIRE(FileIO::WriteAllText(lPath, SaveProtection::Protect("{ \"Class\": \"TestScoreSave\" }",
+                                                                    SaveProtection::DeriveKeys(*lKey, lWriter),
+                                                                    SaveProtection::NewNonce())));
+
+        const AutomationResult lShown = SaveAutomation::Decode(lKey, { { "path", lPath } });
+        REQUIRE(lShown.bOk);
+        CHECK(lShown.Value.at("save") == nlohmann::json{ { "Class", "TestScoreSave" } });
+    }
+
+    const OpaaxString lOut = lFix.Temp.Sub("Decoded/FromPlayer.json");
+    CHECK(SaveAutomation::Decode(lKey, { { "path", lPath }, { "out", lOut } }).bOk);
+    CHECK(FileIO::ReadAllText(lOut) == "{ \"Class\": \"TestScoreSave\" }");
+
+    // Never over the save, and never without the key it was written with.
+    CHECK_FALSE(SaveAutomation::Decode(lKey, { { "path", lPath }, { "out", lPath } }).bOk);
+    CHECK_FALSE(SaveAutomation::Decode(NullOpt, { { "path", lPath } }).bOk);
+    CHECK_FALSE(SaveAutomation::Decode(SaveProtection::GameKey{ 1 }, { { "path", lPath } }).bOk);
+    CHECK_FALSE(SaveAutomation::Decode(lKey, { { "path", lFix.Temp.Sub("None.opaaxsave") } }).bOk);
+    CHECK_FALSE(SaveAutomation::Decode(lKey, nlohmann::json::object()).bOk);
+}
+
+TEST_CASE("SaveAutomation: save.decode gives a plain save as it is, with no key")
+{
+    const Fixture     lFix;
+    const OpaaxString lPath = lFix.Temp.Sub("Dev.opaaxsave");
+    REQUIRE(FileIO::WriteAllText(lPath, "{ \"Class\": \"TestScoreSave\" }"));
+
+    const AutomationResult lShown = SaveAutomation::Decode(NullOpt, { { "path", lPath } });
+    REQUIRE(lShown.bOk);
+    CHECK(lShown.Value.at("save").at("Class") == "TestScoreSave");
 }

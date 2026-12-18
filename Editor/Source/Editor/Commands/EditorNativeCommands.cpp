@@ -42,6 +42,8 @@
 #include "Application/Services/ISaveStorage.h"
 #include "Core/IO/FileSystem.h"
 #include "Platform/Process.h"
+#include "Save/SaveFileDecoder.h"
+#include "Save/SaveKey.h"
 #include "Platform/IFileSystem.h"
 #include "Platform/Window/Window.h"
 #include "Engine/Registries/EngineRegistries.h"
@@ -247,6 +249,32 @@ namespace Opaax::Editor
         }
 
         OPAAX_LOG(LogEditorCommands, Info, "Showing the save folder '{}'", lFolder.CStr());
+    }
+
+    void ReadSaveFileCommand::Execute(EditorContext& InContext, const Params&)
+    {
+        const OpaaxString lFolder = OpaaxApplication::GetAppService<ISaveStorage>().GetSaveDirectory();
+        const OpaaxString lOutFolder = PathString::Join(InContext.Paths.UserDir(), "DecodedSaves");
+
+        InContext.Dialogs.OpenFile(MakeFileRequest("Read Save File", lFolder + "/",
+                                                   (OpaaxString("*") + ISaveStorage::SLOT_EXTENSION).CStr(), "Opaax Save"),
+            [lOutFolder](const OpaaxString& InPath)
+            {
+                const OpaaxString lOut = PathString::Join(lOutFolder, PathString::Stem(InPath).ToString() + ".json");
+
+                OpaaxString lError;
+                if (!SaveFileDecoder::DecodeToFile(InPath, lOut, SaveKey::Get(), lError))
+                {
+                    OPAAX_LOG(LogEditorCommands, Error, "Save file not read: {}", lError.CStr());
+                    return;
+                }
+
+                OPAAX_LOG(LogEditorCommands, Info, "Read '{}' as JSON: '{}'", InPath.CStr(), lOut.CStr());
+                if (!Process::OpenFolder(lOutFolder))
+                {
+                    OPAAX_LOG(LogEditorCommands, Error, "Could not show the folder '{}'", lOutFolder.CStr());
+                }
+            });
     }
 
     void QuitCommand::Execute(EditorContext& InContext, const Params&)

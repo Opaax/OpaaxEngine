@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include "Automation/AutomationRunner.h"
+#include "Save/SaveProtection.h"
 
 namespace Opaax
 {
@@ -18,15 +19,15 @@ namespace Opaax
     // =============================================================================
     namespace SaveAutomation
     {
-        /** Registers save.list, save.get, save.set and save.clear. */
+        /** Registers save.list, save.get, save.set and save.clear, and save.decode in a dev build. */
         void Register(ICommandRegistry& InCommands, IEngine& InEngine);
 
         /** save.list: {folder, slots}, the slots sorted. */
         AutomationResult List(const ISaveStorage& InStorage);
 
         /**
-         * save.get {slot}: {slot, path, class, classVersion, properties}, read from the slot's file as it
-         * is. Fails for a slot without a save, or a file that is not a save this engine reads.
+         * save.get {slot}: {slot, path, class, classVersion, protected, properties}, read from the slot's
+         * file. Fails for a slot without a save, or a file that is not a save this engine reads.
          */
         AutomationResult Get(const ISaveStorage& InStorage, const nlohmann::json& InParams);
 
@@ -40,5 +41,11 @@ namespace Opaax
 
         /** save.clear {slot} or {all: true}: deletes the saves, answering {deleted: [slots]}. */
         AutomationResult Clear(ISaveStorage& InStorage, const nlohmann::json& InParams);
+
+        /**
+         * save.decode {path} or {path, out}: any save file, protected or not, as JSON (SaveFileDecoder).
+         * Answers {path, save}, or {path, out} with the text written to out.
+         */
+        AutomationResult Decode(const TOptional<SaveProtection::GameKey>& InGameKey, const nlohmann::json& InParams);
     }
 }

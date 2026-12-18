@@ -88,6 +88,9 @@ build_e2g.log
 # OS's user folder).
 **/Save/SaveGames/
 
+# Saves the editor turned into JSON to read (File > Read Save File...).
+**/Save/DecodedSaves/
+
 # The dev console's history (<UserDir>/Console/History.txt), per user.
 **/Save/Console/
 
