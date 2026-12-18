@@ -61,6 +61,7 @@ namespace Opaax::OnlineAutomation
                 { "achievements",          InCapabilities.bAchievements },
                 { "overlay",               InCapabilities.bOverlay },
                 { "progressNotice",        InCapabilities.bProgressNotice },
+                { "stats",                 InCapabilities.bStats },
                 { "screenshots",           InCapabilities.bScreenshots },
                 { "screenshotKey",         InCapabilities.bScreenshotKey },
                 { "maxScreenshotPlayers",  InCapabilities.MaxScreenshotPlayers },
@@ -163,6 +164,12 @@ namespace Opaax::OnlineAutomation
                 .Param("unlock", ECommandParamType::String, "an achievement to unlock").Optional()
                 .Param("clear", ECommandParamType::String, "an achievement to clear").Optional(),
             [lOnline](const nlohmann::json& InParams) { return Achievements(lOnline(), InParams); });
+
+        InCommands.Add(CommandSpec("online.stats",
+            "The store's stats {names} (every one it has on the fake store when none is named): {result, stats: "
+            "[{name, value, set}]}.")
+                .Param("names", ECommandParamType::Any, "a list of stat names").Optional(),
+            [lOnline](const nlohmann::json& InParams) { return Stats(lOnline(), InParams); });
 
         InCommands.Add(CommandSpec("online.overlay", "Opens or closes the fake store's overlay, {active}, as the player's key does.")
                 .Param("active", ECommandParamType::Bool, "true opens it"),
@@ -399,6 +406,31 @@ namespace Opaax::OnlineAutomation
         {
             lList(EOnlineResult::Ok);
         }
+        return WaitFor(lAnswer);
+    }
+
+    AutomationResult Stats(IOnlineServices& InOnline, const nlohmann::json& InParams)
+    {
+        TDynArray<OpaaxString> lNames;
+        if (const auto lGiven = InParams.find("names"); lGiven != InParams.end() && lGiven->is_array())
+        {
+            for (const nlohmann::json& lName : *lGiven)
+            {
+                if (lName.is_string()) { lNames.push_back(lName.get<OpaaxString>()); }
+            }
+        }
+
+        TSharedPtr<StoreAnswer> lAnswer = MakeShared<StoreAnswer>();
+        InOnline.ReadStats(lNames, [lAnswer](const EOnlineResult InResult, const TDynArray<OnlineStat>& InStats)
+        {
+            nlohmann::json lStats = nlohmann::json::array();
+            for (const OnlineStat& lStat : InStats)
+            {
+                lStats.push_back(nlohmann::json{ { "name", lStat.Name }, { "value", lStat.Value }, { "set", lStat.bSet } });
+            }
+            lAnswer->Value = nlohmann::json{ { "result", ToString(InResult) }, { "stats", lStats } };
+            lAnswer->bDone = true;
+        });
         return WaitFor(lAnswer);
     }
 

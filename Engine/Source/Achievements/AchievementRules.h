@@ -136,6 +136,14 @@ namespace Opaax::AchievementRules
         return lProblems;
     }
 
+    /** InA + InB in Int32, saturating rather than wrapping. */
+    inline Int32 SaturatingAdd(const Int32 InA, const Int32 InB) noexcept
+    {
+        const Int64 lSum = static_cast<Int64>(InA) + InB;
+        return static_cast<Int32>(Maths::Min<Int64>(Maths::Max<Int64>(lSum, TNumericLimits<Int32>::min()),
+                                                    TNumericLimits<Int32>::max()));
+    }
+
     /** InCurrent after the game reports InReport. A stat never set takes the report as it is. */
     inline Int32 Aggregate(const EStatAggregation InAggregation, const bool bInSet, const Int32 InCurrent,
                            const Int32 InReport) noexcept
@@ -147,13 +155,8 @@ namespace Opaax::AchievementRules
 
         switch (InAggregation)
         {
-            case EStatAggregation::Sum:
-            {
-                // Kept in Int32, the one type every store takes: a count saturates rather than wraps.
-                const Int64 lSum = static_cast<Int64>(InCurrent) + InReport;
-                return static_cast<Int32>(Maths::Min<Int64>(Maths::Max<Int64>(lSum, TNumericLimits<Int32>::min()),
-                                                            TNumericLimits<Int32>::max()));
-            }
+            // Kept in Int32, the one type every store takes: a count saturates rather than wraps.
+            case EStatAggregation::Sum:    return SaturatingAdd(InCurrent, InReport);
             case EStatAggregation::Max:    return Maths::Max(InCurrent, InReport);
             case EStatAggregation::Min:    return Maths::Min(InCurrent, InReport);
             case EStatAggregation::Latest: return InReport;
@@ -195,13 +198,21 @@ namespace Opaax::AchievementRules
     }
 
     /**
-     * A stat's value once the player's own and a store's copy are merged: the store's when the player
-     * has none; the larger for Sum and Max (each copy counts what was pushed, and the player's may count
-     * more); the smaller for Min; the player's for Latest.
+     * A stat's value once the player's own and a store's copy are reconciled. The player's copy counts
+     * what the store took last (InPushed) and what came since; the store's may count what another
+     * computer sent. So for Sum, the store's value plus what was counted here since the last send:
+     * a count made on two computers is never lost. Max and Min keep the better; Latest keeps the
+     * player's unless it is still the value last sent (then the store's is newer). A side with no value
+     * gives the other's.
      */
-    inline Int32 MergeStat(const EStatAggregation InAggregation, const bool bInLocalSet, const Int32 InLocal,
-                           const Int32 InStore) noexcept
+    inline Int32 ReconcileStat(const EStatAggregation InAggregation, const bool bInLocalSet, const Int32 InLocal,
+                               const bool bInPushedSet, const Int32 InPushed, const bool bInStoreSet,
+                               const Int32 InStore) noexcept
     {
+        if (!bInStoreSet)
+        {
+            return InLocal;
+        }
         if (!bInLocalSet)
         {
             return InStore;
@@ -210,9 +221,13 @@ namespace Opaax::AchievementRules
         switch (InAggregation)
         {
             case EStatAggregation::Sum:
+            {
+                const Int64 lUnsent = static_cast<Int64>(InLocal) - (bInPushedSet ? InPushed : 0);
+                return SaturatingAdd(InStore, static_cast<Int32>(Maths::Max<Int64>(lUnsent, 0)));
+            }
             case EStatAggregation::Max:    return Maths::Max(InLocal, InStore);
             case EStatAggregation::Min:    return Maths::Min(InLocal, InStore);
-            case EStatAggregation::Latest: return InLocal;
+            case EStatAggregation::Latest: return (bInPushedSet && InLocal == InPushed) ? InStore : InLocal;
         }
         return InLocal;
     }

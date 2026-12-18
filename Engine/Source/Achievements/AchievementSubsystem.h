@@ -51,6 +51,8 @@ namespace Opaax
     //   The player's store mirrors it: when a store runs (at the start, or when the store changes),
     //   the store's unlocks are taken (earned on another computer) and those it lacks are sent (earned
     //   offline); later unlocks are sent at once, and a progress notice as a stat passes a step.
+    //   Stats are reconciled the same way (a count made on two computers adds up), then sent with each
+    //   unlock and every few seconds; what is unsent when the game ends goes at the next start.
     // =============================================================================
     class AchievementSubsystem final : public GameInstanceSubsystem
     {
@@ -59,6 +61,9 @@ namespace Opaax
     public:
         /** Seconds between two writes of the save when only stats changed. */
         static constexpr double STAT_WRITE_INTERVAL = 1.0;
+
+        /** Seconds between two sends of the stats to the store, which asks games not to write too often. */
+        static constexpr double STAT_PUSH_INTERVAL = 5.0;
 
         // =========================================================================
         // Subsystem
@@ -154,6 +159,10 @@ namespace Opaax
         bool        HasStoreAchievements() const;
         void        OnStoreAchievements(EOnlineResult InResult, const TDynArray<OnlineAchievement>& InList);
         void        Push(const AchievementDefinition& InDefinition);
+        bool        HasStoreStats() const;
+        OpaaxString StatStoreName(const StatDefinition& InDefinition) const;
+        void        OnStoreStats(EOnlineResult InResult, const TDynArray<OnlineStat>& InStats);
+        void        PushStats();
         void        Track(OnlineRequestId InRequest);
 
         TAssetHandle<AchievementSchema>   m_Schema;
@@ -171,6 +180,10 @@ namespace Opaax
         /** The store last synced with: a change (online.use, a store started late) syncs again. */
         EOnlineBackend            m_SyncedStore = EOnlineBackend::None;
         TDynArray<OnlineRequestId> m_Requests;
+
+        bool   m_bStatsUnsent    = false;   // a stat changed since the store last took the stats
+        bool   m_bStatsInFlight  = false;   // one write at a time: a count's delta is counted from the last one taken
+        double m_SinceStatPush   = 0.0;
 
         TMulticastDelegate<const OpaaxString&>        m_OnUnlocked;
         TMulticastDelegate<const OpaaxString&, Int32> m_OnStatChanged;

@@ -99,6 +99,16 @@ namespace Opaax
         virtual OnlineRequestId ClearAchievement(const OpaaxString& InName, FOnOnlineDone InDone) = 0;
 
         // =============================================================================
+        // Stats — integers, sent together (see OnlineStatWrite)
+        // =============================================================================
+    public:
+        virtual OnlineRequestId WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone) = 0;
+        virtual OnlineRequestId ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone) = 0;
+
+        /** Clears InNames on the store. For development and tests: a shipped game never calls it. */
+        virtual OnlineRequestId ResetStats(const TDynArray<OpaaxString>& InNames, FOnOnlineDone InDone) = 0;
+
+        // =============================================================================
         // Overlay
         // =============================================================================
     public:
@@ -222,6 +232,10 @@ namespace Opaax
                                                     FOnOnlineDone InDone) override;
         OnlineRequestId GetAchievements(FOnAchievements InDone) override;
         OnlineRequestId ClearAchievement(const OpaaxString& InName, FOnOnlineDone InDone) override;
+
+        OnlineRequestId WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone) override;
+        OnlineRequestId ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone) override;
+        OnlineRequestId ResetStats(const TDynArray<OpaaxString>& InNames, FOnOnlineDone InDone) override;
 
         bool                      IsOverlayActive() const override { return m_bOverlayActive; }
         bool                      OpenOverlay(EOverlayPage InPage, const OnlinePlayerId& InPlayer = {}) override;

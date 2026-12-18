@@ -172,6 +172,7 @@ whole params. The line is checked against the declared parameters, and an error 
 | `online.leaderboard.entries` | `board`, `range`, `first`, `last` | A board's entries: `World` (ranks `first` to `last`, 1 to 10), `AroundPlayer` (offsets, -5 to 5), `Friends`. Answers `result`, `entries` (`rank`, `score`, `name`, `id`, `details`, `file`) |
 | `online.file.get` | `file` | A file attached to an entry: `result`, `text`, `size` |
 | `online.achievements` | `unlock` or `clear` | The store's achievements, after unlocking or clearing one if asked: `result`, `achievements` (`name`, `unlocked`); on the fake store, `notices` (`name`, `current`, `max`): the progress notices it showed |
+| `online.stats` | `names` | The store's stats `names` (on the fake store, every one it has when none is named): `result`, `stats` (`name`, `value`, `set`) |
 | `online.overlay` | `active` | Opens or closes the fake store's overlay, as the player's key does. Fails on any other store |
 | `online.fake.player` | `name`, `friend`, `nameKnown`, `board`, `score` | Adds a player to the fake store, with a score on a board if given: `id`. `nameKnown: false` keeps the name from the store until asked |
 | `online.screenshots` | | The fake store's screenshot library, oldest first: `gameTakesScreenshots`, `screenshots` (`id`, `width`, `height`, `location`, `players`, `takenByStore`: a shot of its own key, with no pixels). Fails on any other store |

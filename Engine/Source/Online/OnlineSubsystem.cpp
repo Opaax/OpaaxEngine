@@ -107,6 +107,16 @@ namespace Opaax
         return Track(Online().GetAchievements(Move(InDone)));
     }
 
+    OnlineRequestId OnlineSubsystem::WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone)
+    {
+        return Track(Online().WriteStats(InWrites, Move(InDone)));
+    }
+
+    OnlineRequestId OnlineSubsystem::ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone)
+    {
+        return Track(Online().ReadStats(InNames, Move(InDone)));
+    }
+
     void OnlineSubsystem::Cancel(const OnlineRequestId InRequest)
     {
         Online().Cancel(InRequest);

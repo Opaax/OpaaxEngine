@@ -31,6 +31,7 @@ namespace Opaax
         lCapabilities.bLeaderboards = true;
         lCapabilities.bAchievements = true;
         lCapabilities.bOverlay      = true;
+        lCapabilities.bStats        = true;
 
         const bool bFiles = InProfile != EFakeStoreProfile::Epic;
         lCapabilities.bLeaderboardsMadeAtRunTime = InProfile != EFakeStoreProfile::Epic;
@@ -454,6 +455,55 @@ namespace Opaax
         }
 
         Reply([InDone = Move(InDone), bFound]() { InDone(bFound ? EOnlineResult::Ok : EOnlineResult::NotFound); });
+    }
+
+    // =========================================================================
+    // IOnlineStats
+    // =========================================================================
+    void FakeOnlineBackend::WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone)
+    {
+        for (const OnlineStatWrite& lWrite : InWrites)
+        {
+            auto lFound = Algo::FindIf(m_Stats, [&lWrite](const OnlineStat& InStat) { return InStat.Name == lWrite.Name; });
+            if (lFound == m_Stats.end())
+            {
+                m_Stats.push_back(OnlineStat{ lWrite.Name, 0, false });
+                lFound = m_Stats.end() - 1;
+            }
+
+            // Epic is given what happened (a count's delta) and aggregates it; Steam and GOG keep the value.
+            const bool bAdds = m_Profile == EFakeStoreProfile::Epic && lWrite.bIncrement;
+            lFound->Value = bAdds ? lFound->Value + lWrite.Delta : lWrite.Value;
+            lFound->bSet  = true;
+        }
+        Reply([InDone = Move(InDone)]() { InDone(EOnlineResult::Ok); });
+    }
+
+    void FakeOnlineBackend::ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone)
+    {
+        TDynArray<OnlineStat> lStats;
+        if (InNames.empty())
+        {
+            lStats = m_Stats;
+        }
+        for (const OpaaxString& lName : InNames)
+        {
+            const auto lFound = Algo::FindIf(m_Stats, [&lName](const OnlineStat& InStat) { return InStat.Name == lName; });
+            lStats.push_back(lFound != m_Stats.end() ? *lFound : OnlineStat{ lName, 0, false });
+        }
+        Reply([InDone = Move(InDone), lStats]() { InDone(EOnlineResult::Ok, lStats); });
+    }
+
+    void FakeOnlineBackend::ResetStats(const TDynArray<OpaaxString>& InNames, FOnOnlineDone InDone)
+    {
+        Algo::RemoveIf(m_Stats, [&InNames](const OnlineStat& InStat) { return Algo::Contains(InNames, InStat.Name); });
+        Reply([InDone = Move(InDone)]() { InDone(EOnlineResult::Ok); });
+    }
+
+    Int32 FakeOnlineBackend::GetStatValue(const OpaaxString& InName) const
+    {
+        const auto lFound = Algo::FindIf(m_Stats, [&InName](const OnlineStat& InStat) { return InStat.Name == InName; });
+        return lFound != m_Stats.end() ? lFound->Value : 0;
     }
 
     // =========================================================================

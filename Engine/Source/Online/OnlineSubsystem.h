@@ -43,6 +43,9 @@ namespace Opaax
                                                     FOnOnlineDone InDone = {});
         OnlineRequestId GetAchievements(FOnAchievements InDone);
 
+        OnlineRequestId WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone = {});
+        OnlineRequestId ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone);
+
         /** InRequest's callback never runs. */
         void Cancel(OnlineRequestId InRequest);
 

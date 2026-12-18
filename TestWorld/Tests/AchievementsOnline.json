@@ -127,6 +127,36 @@
         }
     },
     {
+        "command": "world.wait",
+        "params": {
+            "seconds": 5.5
+        }
+    },
+    {
+        "id": "stats-on-the-store",
+        "command": "online.stats",
+        "params": {
+            "names": [
+                "NumWins",
+                "BestFeet"
+            ]
+        },
+        "expect": {
+            "result": "Ok",
+            "stats": [
+                {
+                    "name": "NumWins",
+                    "value": 20,
+                    "set": true
+                },
+                {
+                    "name": "BestFeet",
+                    "set": false
+                }
+            ]
+        }
+    },
+    {
         "id": "list",
         "command": "achievements.list",
         "expect": {

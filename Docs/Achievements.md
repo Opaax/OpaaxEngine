@@ -123,6 +123,11 @@ When a store runs, it gets a copy:
 - **A progress notice** ("30/100" on Steam) is sent each time a stat passes a multiple of the
   achievement's `NoticeStep`, below its target, on a store that shows them (`bProgressNotice`; Epic and
   GOG have none). Only for a `Sum` or `Max` stat: a store follows nothing that goes down.
+- **Stats** are reconciled the same way at the start: a count (Sum) becomes the store's value plus
+  what was counted here since the last send, so a count made offline adds to one made on another
+  computer; Max and Min keep the better. They are then sent with each unlock and every 5 seconds
+  (stores ask games not to write too often), one write at a time. What is unsent when the game ends
+  goes at the next start: sending it as the game quits, with no answer heard, could count it twice.
 - **A reset** (`achievements.reset`) clears the store's copy too, where the store allows it (Steam,
   for development).
 

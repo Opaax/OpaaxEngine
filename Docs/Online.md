@@ -13,6 +13,7 @@ that says so.
 | Leaderboards: find or make, upload keeping the best, World / AroundPlayer / Friends | Yes | Yes |
 | A file on a leaderboard entry (a ghost, a replay, a level, a picture) | Yes, except the `epic` profile | Yes, with the Steam Cloud ([below](#steam)) |
 | Achievements | Yes | Not yet: `Unsupported` |
+| Stats: integers, written together, read back | Yes | Not yet: `Unsupported` |
 | The overlay, and its opening and closing | Yes (`online.overlay`) | Yes (Shift+Tab) |
 | A screenshot library, tagged with a location and players; the store's key taken over ([Screenshots.md](Screenshots.md)) | `full` and `steam` (`online.screenshot.key`) | Yes (F12) |
 
@@ -22,6 +23,7 @@ than learning it from an answer:
 | Field | Means |
 |---|---|
 | `bIdentity`, `bLeaderboards`, `bAchievements`, `bOverlay` | The feature is there |
+| `bStats` | The store keeps the player's stats (`WriteStats`, `ReadStats`) |
 | `bProgressNotice` | The store shows an achievement's progress ("30/100") when asked (Steam); without it `IndicateAchievementProgress` answers `Unsupported` |
 | `bLeaderboardsMadeAtRunTime` | The store makes a board the first time the game asks for it; otherwise it must exist in the store's portal |
 | `bFriendsRange` | The store gives the friends range itself; otherwise the services build it from the friends list |
@@ -53,7 +55,12 @@ for every store: a store that makes boards makes them from this, another finds t
 
 A board the config does not list answers `NotFound`, and the log says to add it.
 
-A game's achievements go through its `AchievementSubsystem` ([Achievements.md](Achievements.md)), which
+Stats are integers only, the one kind every store takes. A write carries each stat's new value and
+what changed since the store last took it (`OnlineStatWrite`): a store that keeps values (Steam, GOG)
+takes the value; one that adds what it is given (Epic, for a count) takes the change. The fake store's
+`epic` profile adds a count's change; the others keep the value.
+
+A game's achievements and stats go through its `AchievementSubsystem` ([Achievements.md](Achievements.md)), which
 keeps them in the player's save and sends them to the store: a game rarely calls the achievement
 requests below itself.
 
@@ -247,7 +254,7 @@ an `OnlineServices` over a `FakeOnlineBackend` and pumps it.
 ## Adding a store
 
 Each store is a backend behind `IOnlineBackend`, which gives the feature interfaces its store has
-(`IOnlineIdentity`, `IOnlineLeaderboards`, `IOnlineFiles`, `IOnlineAchievements`, `IOnlineOverlay`,
+(`IOnlineIdentity`, `IOnlineLeaderboards`, `IOnlineFiles`, `IOnlineAchievements`, `IOnlineStats`, `IOnlineOverlay`,
 `IOnlineScreenshots`) and null for the others; what it tells unasked (the overlay, its screenshot key, a
 shot it took itself) goes through `NotifyOverlayChanged`, `NotifyScreenshotRequested` and
 `NotifyScreenshotTakenByStore`. The services do the rest: answers at the next pump, the board handles, names,
