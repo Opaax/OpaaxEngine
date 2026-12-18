@@ -19,7 +19,8 @@ namespace Opaax
     //   the game's (SaveGameFile). A write is whole or not at all (FileIO::WriteAllTextAtomic), so a
     //   crash keeps the last good save. Calls on different slots may run on any thread at once; one
     //   slot is used by one caller at a time.
-    //   Virtual so a platform with a save API of its own (a console) can replace the files.
+    //   Virtual so a platform with a save API of its own (a console) can replace the files, and so the
+    //   saves can be protected over them (Save/ProtectedSaveStorage).
     // =============================================================================
     class ISaveStorage : public IAppService
     {
@@ -54,6 +55,12 @@ namespace Opaax
          * achievements ("Achievements"). A game's save there is refused, and ListSlots leaves them out.
          */
         static bool IsEngineSlot(OpaaxStringView InSlot);
+
+        /**
+         * True for a slot the player may read and edit by hand, case ignored: their settings
+         * ("Settings"). It is plain text even where the saves are protected (ProtectedSaveStorage).
+         */
+        static bool IsPlayerEditable(OpaaxStringView InSlot);
 
         /** The folder holding the slots. Empty when nothing is saved. */
         virtual OpaaxString GetSaveDirectory() const = 0;

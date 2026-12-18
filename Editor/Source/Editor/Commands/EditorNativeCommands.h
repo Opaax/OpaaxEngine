@@ -161,6 +161,16 @@ namespace Opaax::Editor
     };
 
     /**
+     * Asks for a save file, a player's protected one too, writes it as JSON in the user folder's
+     * DecodedSaves and shows that folder. The save itself is not touched.
+     */
+    struct ReadSaveFileCommand
+    {
+        using Params = NoParams;
+        void Execute(EditorContext& InContext, const Params&);
+    };
+
+    /**
      * Minimizes the window (the first caption button).
      */
     struct MinimizeWindowCommand

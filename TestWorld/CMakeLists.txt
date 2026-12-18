@@ -8,6 +8,20 @@ opaax_add_game(TestWorld ASSET_PATHS_ALLOWED Source/TestWorld/Probes)
 # (CI runs them on a virtual screen; `ctest -LE feature` leaves them out).
 opaax_add_game_feature_tests(TestWorld Tests)
 
+# A dev build's saves are plain text: the ship script that checks the protected ones runs here too, with
+# them asked for, in a player's folder of its own.
+if(OPAAX_BUILD_TESTS AND OPAAX_DEV_BUILD)
+    set(TESTWORLD_PROTECTED_RESULTS "${CMAKE_BINARY_DIR}/TestWorldResults")
+    add_test(NAME TestWorld.SavesProtected
+             COMMAND TestWorld --exec "${CMAKE_CURRENT_SOURCE_DIR}/Tests/Ship/SavesProtected.json"
+                               --exec-out "${TESTWORLD_PROTECTED_RESULTS}/SavesProtected.out.json"
+                               --user-dir "${TESTWORLD_PROTECTED_RESULTS}/UserProtected" --online fake
+                               --protect-saves
+             WORKING_DIRECTORY "${TESTWORLD_PROTECTED_RESULTS}")
+    set_tests_properties(TestWorld.SavesProtected PROPERTIES LABELS feature TIMEOUT 120
+                         FAIL_REGULAR_EXPRESSION "Leak at flush;Leak at device end")
+endif()
+
 # Quits while a painted texture is still held (released only when its world ends): no error at all in
 # the log, a GL one included, to the very end.
 if(TEST TestWorld.PaintTextureQuit)

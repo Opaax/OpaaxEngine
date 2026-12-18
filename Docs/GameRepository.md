@@ -13,6 +13,7 @@ MyGame/                          the game repository: the top-level CMake projec
   External/OpaaxEngine/          the engine, a git submodule
   MyGame/                        the game, as MakeOpaax makes it (QuickStart.md)
     MyGame.opaaxproj
+    Save.key                     what its saves are protected with (Saving.md): keep the repository private
     Assets/  Configs/  Source/  Editor/  Tests/
 ```
 
@@ -36,6 +37,10 @@ gets one that adds the engine by its path from the folder, with the presets and 
 (`OpaaxCreator/Workspace` in the engine); a file already there is kept. A second game is another
 `MakeOpaax` with the same folder. Give the folder every time: without one, the game goes into the
 engine's own checkout.
+
+A game made before `Save.key` existed gets one with
+`cmake -DGAME=MyGame -P External/OpaaxEngine/CMake/MakeSaveKey.cmake`, before its first release
+([Saving.md](Saving.md#the-games-key)).
 
 The two files, written by hand:
 

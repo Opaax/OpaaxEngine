@@ -72,7 +72,7 @@ how it ended, and logs the failures:
 |---|---|---|
 | `Ok` | Done | |
 | `Missing` | The slot has no save yet | Starts a new save: the only result that should |
-| `Corrupt` | The file is not a save (cut short, edited by hand) | Keeps the file: the player's progress may be recovered from it. Starts with a save in another slot, or asks the player |
+| `Corrupt` | The file is not a save, or not one this game wrote (cut short, edited by hand, not signed: [Protected saves](#protected-saves)) | Keeps the file: the player's progress may be recovered from it. Starts with a save in another slot, or asks the player |
 | `NewerVersion` | Written by a newer game or engine | Never saves over it: the newer game's data would be lost |
 | `WrongClass` | The file holds another class, or one the game no longer registers | As `Corrupt` |
 | `InvalidSlot` | The slot name is not a plain file name (below) | Fixes the name |
@@ -167,7 +167,8 @@ the folder above is the player's own (`IPaths::UserDir`, `ISaveStorage::GetSaveD
 build they stay in `<ProjectRoot>/Save`. In the editor, **File > Open Save Folder** shows the saves,
 and the log names the folder at startup (`user dir`).
 
-A slot is `<Slot>.opaaxsave`, text a person can read, keys sorted:
+A slot is `<Slot>.opaaxsave`. In a dev build it is text a person can read, keys sorted; a ship build
+encrypts and signs that same text ([Protected saves](#protected-saves)):
 
 ```json
 {
@@ -186,6 +187,73 @@ to `<Slot>.opaaxsave.tmp`, is flushed to the disk, then renamed over the slot in
 crash or a power cut the slot holds the last save or the new one, never half of one. What a crash
 leaves in the `.tmp` is never read, and the next save replaces it.
 
+## Protected saves
+
+A shipped game's saves are encrypted, so a text editor shows nothing, and signed, so a file that was
+changed is refused (`Corrupt`) and left as it is. Nothing changes in the game's code.
+
+| | Writes | Reads |
+|---|---|---|
+| Ship build | Protected | Protected only: a plain file is `Corrupt`, or anyone could write one |
+| Dev build | Plain text | Both |
+| Dev build with `--protect-saves` | Protected | Both |
+| A game with no `Save.key` | Plain text | Plain text |
+
+The `Settings` slot is plain text everywhere: a player may edit their settings
+([Settings.md](Settings.md)).
+
+### The game's key
+
+The key is the game's `Save.key`, beside its `.opaaxproj`: 64 hex digits. MakeOpaax makes one for a new
+game. For a game that has none:
+
+```
+cmake -DGAME=<game folder> -P CMake/MakeSaveKey.cmake
+```
+
+The build compiles it into the game, and never copies the file beside it. A release configure warns
+about a game that has none.
+
+- **Commit it, in a private repository.** Who has it can write any save.
+- **Never change or lose it once players have saves:** they would all be unreadable. The script refuses
+  to replace one.
+- A game that shipped without a key and gets one refuses the saves its players have. Add it before the
+  first release.
+
+### Reading a protected save
+
+A save a player sends with a bug report is read by a dev build of the same game, wherever the file is:
+
+- in the editor, **File > Read Save File...** writes it as JSON in `<UserDir>/DecodedSaves` and shows
+  the folder;
+- the dev command `save.decode {path}` answers it, and `{path, out}` writes it to a file
+  ([Automation.md](Automation.md)).
+
+### What it stops, and what it does not
+
+It stops a player from editing a save. It does not stop someone who takes the key out of the program
+or changes the game's memory while it runs, nor copying a friend's save or putting an older one back.
+
+A run driven by a script (`--exec`, `--automation`) can write any save with `save.set`, in a ship build
+too. It signs with keys of its own: the game a player starts refuses what a script wrote, and a script
+does not read the player's saves. Give a script on a ship build its own `--user-dir`, as the feature
+tests do, or the saves it writes replace the player's.
+
+### The file
+
+| Offset | Size | Holds |
+|---|---|---|
+| 0 | 4 | `OPXS` |
+| 4 | 2 | The format's version, 1. A higher one is `NewerVersion` |
+| 6 | 2 | 0 |
+| 8 | 12 | The nonce: random bytes, new for each write |
+| 20 | 4 | The size of the text |
+| 24 | 32 | HMAC-SHA256 of the 24 bytes above and the encrypted text |
+| 56 | | The text, encrypted with ChaCha20 |
+
+Numbers are little endian. The two keys that encrypt and sign are made from the game's. The signature
+is checked before anything is decrypted.
+
 ## Testing
 
 - A unit test starts the subsystem the way a game does, with its saves in a temp folder:
@@ -193,16 +261,21 @@ leaves in the `.tmp` is never read, and the next save replaces it.
   holds the background work until the test runs it, to check what the game sees before and after.
 - A feature test prepares and reads the slots with `save.set`, `save.get`, `save.list` and
   `save.clear` ([Automation.md](Automation.md)). `TestWorld/Tests/Saves.json` seeds a save, plays a
-  level that loads and saves it in the background, and checks the file.
+  level that loads and saves it in the background, and checks the file. `save.get` answers whether the
+  file is `protected`; `TestWorld/Tests/Ship/SavesProtected.json` checks it in a ship build, and in a
+  dev build with `--protect-saves`.
 
 ## How it is built
 
 `ISaveStorage` (`Application/Services/ISaveStorage.h`) is an app service: the slot files and their
 text, with no game needed, so the automation and the editor use it too. A platform with a save API of
-its own (a console) would replace it. `SaveGameFile` (`Save/SaveGameFile.h`) turns a save into text
+its own (a console) would replace it. `ProtectedSaveStorage` (`Save/ProtectedSaveStorage.h`) is a
+storage over another: it encrypts and signs what it hands down (`Save/SaveProtection.h`, over
+`Core/Crypto`), so its callers see text. The app puts it over the files when the game has a key
+(`Save/SaveKey.h`). `SaveGameFile` (`Save/SaveGameFile.h`) turns a save into text
 and back. `SaveGameSubsystem` (`Save/SaveGameSubsystem.h`) is the game's side: objects, versions, the
 background requests, and their end with the game. [Architecture.md](Architecture.md#saves-in-the-players-folder-written-whole)
 says why.
 
-Not there yet: compression or encryption of a save, a copy of the last good save beside it, and slots
+Not there yet: compression of a save, a copy of the last good save beside it, and slots
 in sub-folders.

@@ -59,6 +59,7 @@ set(OPAAX_TEST_SOURCES
     Core/AlgoTests.cpp
     Core/BuildInfoTests.cpp
     Core/ColorTests.cpp
+    Core/Crypto/CryptoTests.cpp
     Core/CStringTests.cpp
     Core/GuidTests.cpp
     Core/Image/ImageSampleTests.cpp
@@ -155,8 +156,10 @@ set(OPAAX_TEST_SOURCES
     Resources/ResourceSystemTests.cpp
 
     # Save
+    Save/ProtectedSaveStorageTests.cpp
     Save/SaveGameFileTests.cpp
     Save/SaveGameSubsystemTests.cpp
+    Save/SaveProtectionTests.cpp
 
     # World
     World/BehaviourRuntimeTests.cpp

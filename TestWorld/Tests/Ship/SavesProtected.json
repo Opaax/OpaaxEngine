@@ -1,0 +1,33 @@
+[
+    { "id": "clear", "command": "save.clear", "params": { "all": true } },
+    {
+        "id": "seed",
+        "command": "save.set",
+        "params": { "slot": "Probe", "class": "ProbeSave", "properties": { "Runs": 41 } }
+    },
+    {
+        "id": "seeded",
+        "command": "save.get",
+        "params": { "slot": "Probe" },
+        "expect": { "protected": true, "properties": { "Runs": 41 } }
+    },
+    { "id": "play", "command": "level.play", "params": { "path": "Levels/Saves.opaaxlevel" } },
+    { "command": "world.wait", "params": { "seconds": 1.0 } },
+    {
+        "id": "loaded",
+        "command": "expect.value",
+        "params": { "entity": "Saver", "path": "SaveProbe/LoadedRuns", "equals": 41 }
+    },
+    {
+        "id": "saved",
+        "command": "expect.value",
+        "params": { "entity": "Saver", "path": "SaveProbe/SaveAnswer", "equals": "Ok" }
+    },
+    {
+        "id": "written-protected",
+        "command": "save.get",
+        "params": { "slot": "Probe" },
+        "expect": { "protected": true, "class": "ProbeSave", "properties": { "Runs": 42, "LastLevel": "Saves" } }
+    },
+    { "id": "cleared", "command": "save.clear", "params": { "slot": "Probe" }, "expect": { "deleted": [ "Probe" ] } }
+]

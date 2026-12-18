@@ -14,6 +14,7 @@ namespace Opaax::Editor::Tags
 
     // Saves — the folder of the player's save slots, shown in the system's file browser.
     inline const OpaaxTag EDITOR_COMMAND_OPEN_SAVE_FOLDER = OpaaxTag("Editor.Command.OpenSaveFolder");
+    inline const OpaaxTag EDITOR_COMMAND_READ_SAVE_FILE   = OpaaxTag("Editor.Command.ReadSaveFile");
 
     //Window — the title bar buttons. Close is EDITOR_COMMAND_QUIT (the X and File/Exit are the same).
     inline const OpaaxTag EDITOR_COMMAND_MINIMIZE_WINDOW        = OpaaxTag("Editor.Command.MinimizeWindow");

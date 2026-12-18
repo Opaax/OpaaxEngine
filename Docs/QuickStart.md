@@ -18,6 +18,7 @@ with the engine as a submodule, give `MakeOpaax` that folder: [GameRepository.md
 ```
 MyGame/
   MyGame.opaaxproj              the project: its startup level
+  Save.key                      what its saves are protected with: commit it, never change it (Saving.md)
   Assets/                       levels, maps, textures, sounds, prefabs, assets
   Configs/                      window, renderer and editor settings
   Source/MyGame/                the game's code: components, behaviours, subsystems

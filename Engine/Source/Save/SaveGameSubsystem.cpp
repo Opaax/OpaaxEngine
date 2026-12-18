@@ -337,6 +337,7 @@ namespace Opaax
         lOutcome.Result = InStorage.Read(InRequest.Slot, lText);
         if (lOutcome.Result != ESaveResult::Ok)
         {
+            lOutcome.Error = OpaaxString("the save storage refused its file, and logged why");
             return lOutcome;
         }
 

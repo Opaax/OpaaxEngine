@@ -61,9 +61,13 @@ namespace Opaax
     // =========================================================================
     bool ISaveStorage::IsEngineSlot(const OpaaxStringView InSlot)
     {
+        return IsPlayerEditable(InSlot) || InSlot.ToString().ToLower() == OpaaxString(ACHIEVEMENTS_SLOT).ToLower();
+    }
+
+    bool ISaveStorage::IsPlayerEditable(const OpaaxStringView InSlot)
+    {
         // Spelled here rather than taken from IUserSettings: the storage knows no service above it.
-        const OpaaxString lSlot = InSlot.ToString().ToLower();
-        return lSlot == "settings" || lSlot == OpaaxString(ACHIEVEMENTS_SLOT).ToLower();
+        return InSlot.ToString().ToLower() == "settings";
     }
 
     bool ISaveStorage::IsValidSlotName(const OpaaxStringView InSlot)

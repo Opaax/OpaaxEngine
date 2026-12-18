@@ -3,14 +3,18 @@
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IEngine.h"
 #include "Application/Services/ISaveStorage.h"
+#include "Core/IO/FileIO.h"
 #include "Core/String/OpaaxStringJson.h"
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
 #include "Engine/Registries/EngineRegistries.h"
 #include "Object/ObjectClassRegistry.h"
+#include "Save/SaveFileDecoder.h"
 #include "Save/SaveGame.h"
 #include "Save/SaveGameFile.h"
 #include "Save/SaveGameSubsystem.h"
+#include "Save/SaveKey.h"
+#include "Save/SaveProtection.h"
 
 namespace Opaax::SaveAutomation
 {
@@ -42,6 +46,15 @@ namespace Opaax::SaveAutomation
             return lJoined;
         }
 
+        /** Whether the file at InPath is encrypted and signed, as it is on the disk. */
+        bool IsFileProtected(const OpaaxString& InPath)
+        {
+            TDynArray<Uint8> lBytes;
+            return FileIO::ReadAllBytes(InPath, lBytes) && !lBytes.empty()
+                && SaveProtection::IsProtected(OpaaxStringView(reinterpret_cast<const char*>(lBytes.data()),
+                                                               static_cast<Uint32>(lBytes.size())));
+        }
+
         /** Waits for the running game's background saves, so the files hold everything it asked for. */
         void FlushGameSaves(IEngine& InEngine)
         {
@@ -65,7 +78,7 @@ namespace Opaax::SaveAutomation
             });
 
         InCommands.Add(CommandSpec("save.get",
-            "A slot's save as its file holds it: {slot} answers {slot, path, class, classVersion, properties}.")
+            "A slot's save: {slot} answers {slot, path, class, classVersion, protected, properties}.")
                 .Param("slot", ECommandParamType::String, "the slot"),
             [&InEngine](const nlohmann::json& InParams)
             {
@@ -95,6 +108,13 @@ namespace Opaax::SaveAutomation
                 FlushGameSaves(InEngine);
                 return Clear(OpaaxApplication::GetAppService<ISaveStorage>(), InParams);
             });
+
+        InCommands.Add(CommandSpec("save.decode",
+            "Any save file of this game as JSON, a player's protected one too: {path} answers {path, save}; with "
+            "{out}, writes the JSON there and answers {path, out}.")
+                .Param("path", ECommandParamType::String, "the .opaaxsave file")
+                .Param("out", ECommandParamType::String, "the file to write").Optional().DevOnly(),
+            [](const nlohmann::json& InParams) { return Decode(SaveKey::Get(), InParams); });
     }
 
     AutomationResult List(const ISaveStorage& InStorage)
@@ -127,7 +147,8 @@ namespace Opaax::SaveAutomation
         }
         if (lRead != ESaveResult::Ok)
         {
-            return AutomationResult::Fail("slot '" + lSlot + "' could not be read ('" + lPath + "')");
+            return AutomationResult::Fail("slot '" + lSlot + "' could not be read (" + ToString(lRead) + ", '" + lPath
+                                          + "')");
         }
 
         SaveGameFile::Contents lContents;
@@ -142,6 +163,7 @@ namespace Opaax::SaveAutomation
             { "path",         lPath },
             { "class",        lContents.Class.CStr() },
             { "classVersion", lContents.ClassVersion },
+            { "protected",    IsFileProtected(lPath) },
             { "properties",   lContents.Properties } });
     }
 
@@ -259,5 +281,36 @@ namespace Opaax::SaveAutomation
         }
 
         return AutomationResult::Ok(nlohmann::json{ { "deleted", lDeleted } });
+    }
+
+    AutomationResult Decode(const TOptional<SaveProtection::GameKey>& InGameKey, const nlohmann::json& InParams)
+    {
+        const OpaaxString lPath = InParams.value("path", OpaaxString());
+        if (lPath.IsEmpty())
+        {
+            return AutomationResult::Fail("give the {path} of the save file");
+        }
+
+        const OpaaxString lOut = InParams.value("out", OpaaxString());
+        OpaaxString       lError;
+        if (!lOut.IsEmpty())
+        {
+            return SaveFileDecoder::DecodeToFile(lPath, lOut, InGameKey, lError)
+                       ? AutomationResult::Ok(nlohmann::json{ { "path", lPath }, { "out", lOut } })
+                       : AutomationResult::Fail(lError);
+        }
+
+        OpaaxString lText;
+        if (!SaveFileDecoder::Decode(lPath, InGameKey, lText, lError))
+        {
+            return AutomationResult::Fail(lError);
+        }
+
+        nlohmann::json lSave = nlohmann::json::parse(lText.CStr(), nullptr, false);
+        if (lSave.is_discarded())
+        {
+            return AutomationResult::Fail("'" + lPath + "' does not hold JSON ({out} writes its text as it is)");
+        }
+        return AutomationResult::Ok(nlohmann::json{ { "path", lPath }, { "save", Move(lSave) } });
     }
 }
