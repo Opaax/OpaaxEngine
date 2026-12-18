@@ -54,6 +54,7 @@
     X(SteamAPI_ISteamUserStats_GetStatInt32)                       \
     X(SteamAPI_ISteamUserStats_SetStatInt32)                       \
     X(SteamAPI_ISteamUserStats_StoreStats)                         \
+    X(SteamAPI_ISteamUserStats_ResetAllStats)                      \
     X(SteamAPI_SteamRemoteStorage_v016)                            \
     X(SteamAPI_ISteamRemoteStorage_IsCloudEnabledForAccount)       \
     X(SteamAPI_ISteamRemoteStorage_IsCloudEnabledForApp)           \

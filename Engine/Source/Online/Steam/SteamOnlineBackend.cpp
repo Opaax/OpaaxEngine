@@ -604,16 +604,20 @@ namespace Opaax
             {
                 WhenStatsReady(InDone, [this, InWrites, InDone]()
                 {
-                    // Steam keeps values: each stat takes the value sent, then one store for all. A stat the
-                    // portal lacks is said once and left out: the others are still kept.
+                    // Steam keeps values: each stat takes the value sent, then one store for all. A stat Steam
+                    // refuses is said once and left out: the others are still kept.
                     for (const OnlineStatWrite& lWrite : InWrites)
                     {
-                        if (!m_Steam->SteamAPI_ISteamUserStats_SetStatInt32(m_Stats, lWrite.Name.CStr(), lWrite.Value)
-                            && !Algo::Contains(m_UnknownStats, lWrite.Name))
+                        if (m_Steam->SteamAPI_ISteamUserStats_SetStatInt32(m_Stats, lWrite.Name.CStr(), lWrite.Value))
+                        {
+                            Remember(lWrite.Name);
+                        }
+                        else if (!Algo::Contains(m_UnknownStats, lWrite.Name))
                         {
                             m_UnknownStats.push_back(lWrite.Name);
-                            OPAAX_LOG(LogOnline, Warn, "Steam has no stat '{}' (or it is not an INT): add it in the "
-                                      "Steamworks portal, Stats tab", lWrite.Name.CStr());
+                            OPAAX_LOG(LogOnline, Warn, "Steam refused stat '{}' = {}: it is missing from the Steamworks "
+                                      "portal's Stats tab, is not an INT, or the value breaks one of its rules (increment "
+                                      "only, min / max, max change)", lWrite.Name.CStr(), lWrite.Value);
                         }
                     }
                     InDone(Store());
@@ -630,6 +634,10 @@ namespace Opaax
                     {
                         Int32 lValue = 0;
                         const bool bKnown = m_Steam->SteamAPI_ISteamUserStats_GetStatInt32(m_Stats, lName.CStr(), &lValue);
+                        if (bKnown)
+                        {
+                            Remember(lName);
+                        }
                         lStats.push_back(OnlineStat{ lName, lValue, bKnown && SteamRules::IsStatSet(lValue) });
                     }
                     InDone(EOnlineResult::Ok, lStats);
@@ -640,10 +648,40 @@ namespace Opaax
             {
                 WhenStatsReady(InDone, [this, InNames, InDone]()
                 {
+                    bool bRefused = false;
                     for (const OpaaxString& lName : InNames)
                     {
-                        m_Steam->SteamAPI_ISteamUserStats_SetStatInt32(m_Stats, lName.CStr(), 0);
+                        bRefused = !m_Steam->SteamAPI_ISteamUserStats_SetStatInt32(m_Stats, lName.CStr(), 0) || bRefused;
                     }
+                    if (!bRefused)
+                    {
+                        InDone(Store());
+                        return;
+                    }
+
+                    // An increment-only stat refuses to go back to 0: only resetting every stat of the app does it.
+                    // The game's other stats seen this run are put back, so resetting one leaves the rest.
+                    TDynArray<TPair<OpaaxString, Int32>> lKept;
+                    for (const OpaaxString& lName : m_KnownStats)
+                    {
+                        Int32 lValue = 0;
+                        if (!Algo::Contains(InNames, lName)
+                            && m_Steam->SteamAPI_ISteamUserStats_GetStatInt32(m_Stats, lName.CStr(), &lValue))
+                        {
+                            lKept.emplace_back(lName, lValue);
+                        }
+                    }
+                    if (!m_Steam->SteamAPI_ISteamUserStats_ResetAllStats(m_Stats, false))
+                    {
+                        InDone(EOnlineResult::Failed);
+                        return;
+                    }
+                    for (const TPair<OpaaxString, Int32>& lStat : lKept)
+                    {
+                        m_Steam->SteamAPI_ISteamUserStats_SetStatInt32(m_Stats, lStat.first.CStr(), lStat.second);
+                    }
+                    OPAAX_LOG(LogOnline, Info, "Steam refused to lower a stat (increment only): every stat of the app "
+                              "was reset, {} of the game's others put back", lKept.size());
                     InDone(Store());
                 });
             }
@@ -656,6 +694,15 @@ namespace Opaax
             bool IsLoggedOn() const { return m_Steam->SteamAPI_ISteamUser_BLoggedOn(m_User); }
 
         private:
+            /** Notes a stat Steam has, so a reset of every stat can put it back. */
+            void Remember(const OpaaxString& InName)
+            {
+                if (!Algo::Contains(m_KnownStats, InName))
+                {
+                    m_KnownStats.push_back(InName);
+                }
+            }
+
             /** Sends what was set to Steam's servers. Steam keeps it meanwhile: Ok unless Steam refused. */
             EOnlineResult Store()
             {
@@ -1092,6 +1139,7 @@ namespace Opaax
 
             /** The stat names Steam refused, each said once. */
             TDynArray<OpaaxString> m_UnknownStats;
+            TDynArray<OpaaxString> m_KnownStats;
         };
     }
 
