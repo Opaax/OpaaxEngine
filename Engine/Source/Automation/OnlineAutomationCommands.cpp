@@ -252,7 +252,9 @@ namespace Opaax::OnlineAutomation
         }
 
         OpaaxString lReason;
-        InOnline.ReplaceBackend(OnlineAPI::CreateFirstBackend(lChoice, InConfig, lReason), Move(lReason));
+        // Made first: arguments have no set order, and lReason could be moved before it is filled.
+        TUniquePtr<IOnlineBackend> lStarted = OnlineAPI::CreateFirstBackend(lChoice, InConfig, lReason);
+        InOnline.ReplaceBackend(Move(lStarted), Move(lReason));
         return Info(InOnline);
     }
 

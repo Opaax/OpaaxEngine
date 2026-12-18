@@ -37,7 +37,7 @@ An **Achievement Schema** asset (New Asset > Online > Achievement Schema) holds 
 | `bHidden` | Shown as unknown until unlocked |
 | `Stat` | The stat that unlocks it. Empty: game code unlocks it by its id |
 | `Target` | The stat's value that unlocks it: at or over it, at or under it for a `Min` stat |
-| `NoticeStep` | A store's progress notice each time the stat passes a multiple of it (Steam's "30/100"); 0: none |
+| `NoticeStep` | A store's progress notice each time the stat passes a multiple of it (Steam's popup); 0: none |
 | `Icon`, `LockedIcon` | Its pictures for the game's own screens. Empty `LockedIcon`: the game greys `Icon` |
 | `StoreNames` | Another name in a store's portal, when the id cannot be it |
 
@@ -120,9 +120,11 @@ When a store runs, it gets a copy:
   before the store answered) is sent.
 - **Each unlock** is sent at once. Until the store takes it, its record says `bPushed: false`, and it
   goes again at the next start. `GetAll()` gives `bPushed`, for a game that shows what waits.
-- **A progress notice** ("30/100" on Steam) is sent each time a stat passes a multiple of the
+- **A progress notice** is sent each time a stat passes a multiple of the
   achievement's `NoticeStep`, below its target, on a store that shows them (`bProgressNotice`; Epic and
-  GOG have none). Only for a `Sum` or `Max` stat: a store follows nothing that goes down.
+  GOG have none). Only for a `Sum` or `Max` stat: a store follows nothing that goes down. Steam draws
+  it: a popup with the achievement's grey icon, name and description. It is given the count and the
+  target, but showed neither on app 480, so a game that wants "30/100" on screen draws it itself.
 - **Stats** are reconciled the same way at the start: a count (Sum) becomes the store's value plus
   what was counted here since the last send, so a count made offline adds to one made on another
   computer; Max and Min keep the better. They are then sent with each unlock and every 5 seconds
@@ -153,6 +155,9 @@ achievement of each kind, with placeholder icons, greyed while locked, a progres
 each unlock. Keys report each kind of stat: 1 a win, 2 ten wins (Sum), 3 a thousand feet (Sum),
 4 a longer jump (Max), 5 a faster run (Min), 6 the hidden one-off, R resets everything.
 A line under the list says which store runs, and each unlock says whether the store took it.
+The schema uses Spacewar's four achievement ids and its `NumWins` stat, so with Steam running the same
+level talks to app 480 (`set SteamAppId=480`, `TestWorld --online steam`); its other stats are not on
+Spacewar, and the log says so once.
 `TestWorld/Tests/Achievements.json` plays it; `AchievementsOnline.json` unlocks one without a store
 (`online.use none`), then starts the fake Steam store and checks it was sent, with the progress
 notices.
@@ -180,6 +185,19 @@ achievement takes an achieved icon (256×256 PNG recommended, 64×64 at least) a
 Steam can generate in grey from the first. Publish the changes when done.
 
 `asset.achievements.copy` copies the same text from a script ([Automation.md](Automation.md)).
+
+On Steam, in short:
+
+1. **Stats tab**, for each stat: New Stat, paste its API Name, Type `INT`, Set By Client, Increment Only
+   for a Sum or Max stat. Give a Min stat (a best time) a default of 0: on Steam 0 reads as no value.
+2. **Achievements tab**, for each achievement: New Achievement, paste its API Name, Display Name and
+   Description, tick Hidden if it is, and for a Sum or Max stat paste its Progress Stat with the range
+   0 to its target (Steam then shows a bar, and unlocks it itself at the target).
+3. Upload each icon, Generate the unachieved one, then **Publish**: nothing is live before.
+
+Epic and GOG, when their backends come: the same lists in their portals (Epic: stats with SUM, MAX or
+MIN aggregation, achievements unlocked at a stat's threshold; GOG: achievements and stats by API key),
+by the names the schema's Store pages give for them.
 
 ## How it is built
 

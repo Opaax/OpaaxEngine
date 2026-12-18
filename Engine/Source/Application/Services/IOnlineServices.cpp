@@ -74,6 +74,7 @@ namespace Opaax
 
             IOnlineBackend& GetBackendObject() override { return m_Backend; }
             void            ReplaceBackend(TUniquePtr<IOnlineBackend>, OpaaxString) override {}
+            Uint32          GetBackendChanges() const noexcept override { return 0; }
 
         private:
             NullOnlineBackend                m_Backend;
@@ -147,6 +148,7 @@ namespace Opaax
 
         OnShutdown();
         Adopt(Move(InBackend), Move(InReason));
+        ++m_BackendChanges;
 
         if (bOverlayWasActive)
         {

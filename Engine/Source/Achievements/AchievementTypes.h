@@ -113,7 +113,7 @@ namespace Opaax
                          OPAAX_PROP(Target).SetTooltip("The stat's value that unlocks it: reached at or over it,\n"
                                                        "at or under it for a Min stat."),
                          OPAAX_PROP(NoticeStep).SetTooltip("A store's progress notice each time the stat passes\n"
-                                                           "a multiple of this (Steam's \"30/100\"). 0: none."),
+                                                           "a multiple of this (Steam's popup). 0: none."),
                          OPAAX_PROP(Icon).SetTooltip("Its picture, for the game's own screens.\n"
                                                      "Stores show the icons uploaded to their portal."),
                          OPAAX_PROP(LockedIcon).SetTooltip("Shown while locked. Empty: the game greys Icon."),

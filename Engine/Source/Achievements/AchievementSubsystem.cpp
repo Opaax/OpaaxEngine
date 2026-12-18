@@ -73,7 +73,7 @@ namespace Opaax
         Load();
         RegisterCommands();
 
-        m_SyncedStore = GetContext().Online.GetBackend();
+        m_SyncedBackendChanges = GetContext().Online.GetBackendChanges();
         Sync();
         return true;
     }
@@ -81,9 +81,9 @@ namespace Opaax
     void AchievementSubsystem::Update(const double InDeltaTime)
     {
         // A store that started or changed since (online.use): what each side lacks goes over.
-        if (GetContext().Online.GetBackend() != m_SyncedStore)
+        if (GetContext().Online.GetBackendChanges() != m_SyncedBackendChanges)
         {
-            m_SyncedStore = GetContext().Online.GetBackend();
+            m_SyncedBackendChanges = GetContext().Online.GetBackendChanges();
             Sync();
         }
 

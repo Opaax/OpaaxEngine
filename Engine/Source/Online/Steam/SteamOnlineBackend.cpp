@@ -4,6 +4,7 @@
 #include "Application/Services/IOnlineServices.h"
 #include "Core/Algo/Algo.h"
 #include "Core/Maths/Maths.h"
+#include "Core/Time/Clock.h"
 #include "Core/String/OpaaxPathString.h"
 #include "Online/Steam/SteamLibrary.h"
 #include "Online/SteamRules.h"
@@ -27,6 +28,7 @@ namespace Opaax
         static_assert(SteamRules::BOARD_NAME_SIZE == static_cast<Uint64>(k_cchLeaderboardNameMax));
         static_assert(SteamRules::MAX_FILE_BYTES == static_cast<Uint64>(k_unMaxCloudFileChunkSize));
         static_assert(SteamRules::FILE_NAME_SIZE == static_cast<Uint64>(k_cchFilenameMax));
+        static_assert(SteamRules::STAT_NAME_SIZE == static_cast<Uint64>(k_cchStatNameMax));
         static_assert(SteamRules::FileResult(k_EResultOK) == EOnlineResult::Ok);
         static_assert(SteamRules::FileResult(k_EResultFail) == EOnlineResult::Failed);
         static_assert(SteamRules::FileResult(k_EResultFileNotFound) == EOnlineResult::NotFound);
@@ -47,7 +49,7 @@ namespace Opaax
         //   comes through Pump (manual dispatch), on the main thread.
         // =====================================================================
         class SteamBackend final : public IOnlineBackend, public IOnlineIdentity, public IOnlineLeaderboards, public IOnlineFiles,
-                                   public IOnlineOverlay, public IOnlineScreenshots
+                                   public IOnlineOverlay, public IOnlineScreenshots, public IOnlineAchievements, public IOnlineStats
         {
         public:
             SteamBackend(TUniquePtr<SteamLibrary> InSteam, ISteamUser* InUser, ISteamFriends* InFriends, ISteamUtils* InUtils,
@@ -80,6 +82,9 @@ namespace Opaax
                     lCapabilities.MaxDetails                 = SteamRules::MAX_DETAILS;
                     lCapabilities.MaxFileBytes               = GetMaxFileBytes();
                     lCapabilities.bLeaderboardFiles          = lCapabilities.MaxFileBytes > 0;
+                    lCapabilities.bAchievements              = true;
+                    lCapabilities.bStats                     = true;
+                    lCapabilities.bProgressNotice            = true;
                 }
 
                 if (m_Screenshots != nullptr)
@@ -100,6 +105,7 @@ namespace Opaax
                 }
 
                 m_Steam->SteamAPI_ManualDispatch_RunFrame(m_Pipe);
+                CheckStatsWait();
 
                 CallbackMsg_t lMessage{};
                 while (m_Steam->SteamAPI_ManualDispatch_GetNextCallback(m_Pipe, &lMessage))
@@ -121,6 +127,7 @@ namespace Opaax
                 m_CallWaits.clear();
                 m_FilesInFlight.clear();
                 m_ShotWaits.clear();
+                m_StatsWaits.clear();
                 m_Steam->SteamAPI_Shutdown();
                 OPAAX_LOG(LogOnline, Info, "Steam shut down");
             }
@@ -130,6 +137,8 @@ namespace Opaax
             IOnlineFiles*        GetFiles() override        { return GetMaxFileBytes() > 0 ? this : nullptr; }
             IOnlineOverlay*      GetOverlay() override      { return this; }
             IOnlineScreenshots*  GetScreenshots() override  { return m_Screenshots != nullptr ? this : nullptr; }
+            IOnlineAchievements* GetAchievements() override { return m_Stats != nullptr ? this : nullptr; }
+            IOnlineStats*        GetStats() override        { return m_Stats != nullptr ? this : nullptr; }
             //~End IOnlineBackend interface
 
             //~Begin IOnlineIdentity interface
@@ -531,6 +540,153 @@ namespace Opaax
             }
             //~End IOnlineScreenshots interface
 
+            //~Begin IOnlineAchievements interface
+            void Unlock(const OpaaxString& InName, FOnOnlineDone InDone) override
+            {
+                WhenStatsReady(InDone, [this, InName, InDone]()
+                {
+                    if (!m_Steam->SteamAPI_ISteamUserStats_SetAchievement(m_Stats, InName.CStr()))
+                    {
+                        InDone(EOnlineResult::NotFound);
+                        return;
+                    }
+                    InDone(Store());
+                });
+            }
+
+            void IndicateProgress(const OpaaxString& InName, const Uint32 InCurrent, const Uint32 InMax, FOnOnlineDone InDone) override
+            {
+                WhenStatsReady(InDone, [this, InName, InCurrent, InMax, InDone]()
+                {
+                    // False for a name Steam does not know, or one already unlocked.
+                    const bool bShown = m_Steam->SteamAPI_ISteamUserStats_IndicateAchievementProgress(m_Stats, InName.CStr(),
+                                                                                                   InCurrent, InMax);
+                    InDone(bShown ? EOnlineResult::Ok : EOnlineResult::NotFound);
+                });
+            }
+
+            void GetAchievements(FOnAchievements InDone) override
+            {
+                const FOnOnlineDone lFail = [InDone](const EOnlineResult InResult) { InDone(InResult, {}); };
+                WhenStatsReady(lFail, [this, InDone]()
+                {
+                    TDynArray<OnlineAchievement> lList;
+                    const Uint32 lCount = m_Steam->SteamAPI_ISteamUserStats_GetNumAchievements(m_Stats);
+                    for (Uint32 lIndex = 0; lIndex < lCount; ++lIndex)
+                    {
+                        const char* lName     = m_Steam->SteamAPI_ISteamUserStats_GetAchievementName(m_Stats, lIndex);
+                        bool        bAchieved = false;
+                        if (lName != nullptr && m_Steam->SteamAPI_ISteamUserStats_GetAchievement(m_Stats, lName, &bAchieved))
+                        {
+                            lList.push_back(OnlineAchievement{ OpaaxString(lName), bAchieved });
+                        }
+                    }
+                    InDone(EOnlineResult::Ok, lList);
+                });
+            }
+
+            void Clear(const OpaaxString& InName, FOnOnlineDone InDone) override
+            {
+                WhenStatsReady(InDone, [this, InName, InDone]()
+                {
+                    if (!m_Steam->SteamAPI_ISteamUserStats_ClearAchievement(m_Stats, InName.CStr()))
+                    {
+                        InDone(EOnlineResult::NotFound);
+                        return;
+                    }
+                    InDone(Store());
+                });
+            }
+            //~End IOnlineAchievements interface
+
+            //~Begin IOnlineStats interface
+            void WriteStats(const TDynArray<OnlineStatWrite>& InWrites, FOnOnlineDone InDone) override
+            {
+                WhenStatsReady(InDone, [this, InWrites, InDone]()
+                {
+                    // Steam keeps values: each stat takes the value sent, then one store for all. A stat Steam
+                    // refuses is said once and left out: the others are still kept.
+                    for (const OnlineStatWrite& lWrite : InWrites)
+                    {
+                        if (m_Steam->SteamAPI_ISteamUserStats_SetStatInt32(m_Stats, lWrite.Name.CStr(), lWrite.Value))
+                        {
+                            Remember(lWrite.Name);
+                        }
+                        else if (!Algo::Contains(m_UnknownStats, lWrite.Name))
+                        {
+                            m_UnknownStats.push_back(lWrite.Name);
+                            OPAAX_LOG(LogOnline, Warn, "Steam refused stat '{}' = {}: it is missing from the Steamworks "
+                                      "portal's Stats tab, is not an INT, or the value breaks one of its rules (increment "
+                                      "only, min / max, max change)", lWrite.Name.CStr(), lWrite.Value);
+                        }
+                    }
+                    InDone(Store());
+                });
+            }
+
+            void ReadStats(const TDynArray<OpaaxString>& InNames, FOnStats InDone) override
+            {
+                const FOnOnlineDone lFail = [InDone](const EOnlineResult InResult) { InDone(InResult, {}); };
+                WhenStatsReady(lFail, [this, InNames, InDone]()
+                {
+                    TDynArray<OnlineStat> lStats;
+                    for (const OpaaxString& lName : InNames)
+                    {
+                        Int32 lValue = 0;
+                        const bool bKnown = m_Steam->SteamAPI_ISteamUserStats_GetStatInt32(m_Stats, lName.CStr(), &lValue);
+                        if (bKnown)
+                        {
+                            Remember(lName);
+                        }
+                        lStats.push_back(OnlineStat{ lName, lValue, bKnown && SteamRules::IsStatSet(lValue) });
+                    }
+                    InDone(EOnlineResult::Ok, lStats);
+                });
+            }
+
+            void ResetStats(const TDynArray<OpaaxString>& InNames, FOnOnlineDone InDone) override
+            {
+                WhenStatsReady(InDone, [this, InNames, InDone]()
+                {
+                    bool bRefused = false;
+                    for (const OpaaxString& lName : InNames)
+                    {
+                        bRefused = !m_Steam->SteamAPI_ISteamUserStats_SetStatInt32(m_Stats, lName.CStr(), 0) || bRefused;
+                    }
+                    if (!bRefused)
+                    {
+                        InDone(Store());
+                        return;
+                    }
+
+                    // An increment-only stat refuses to go back to 0: only resetting every stat of the app does it.
+                    // The game's other stats seen this run are put back, so resetting one leaves the rest.
+                    TDynArray<TPair<OpaaxString, Int32>> lKept;
+                    for (const OpaaxString& lName : m_KnownStats)
+                    {
+                        Int32 lValue = 0;
+                        if (!Algo::Contains(InNames, lName)
+                            && m_Steam->SteamAPI_ISteamUserStats_GetStatInt32(m_Stats, lName.CStr(), &lValue))
+                        {
+                            lKept.emplace_back(lName, lValue);
+                        }
+                    }
+                    if (!m_Steam->SteamAPI_ISteamUserStats_ResetAllStats(m_Stats, false))
+                    {
+                        InDone(EOnlineResult::Failed);
+                        return;
+                    }
+                    for (const TPair<OpaaxString, Int32>& lStat : lKept)
+                    {
+                        m_Steam->SteamAPI_ISteamUserStats_SetStatInt32(m_Stats, lStat.first.CStr(), lStat.second);
+                    }
+                    OPAAX_LOG(LogOnline, Info, "Steam refused to lower a stat (increment only): every stat of the app "
+                              "was reset, {} of the game's others put back", lKept.size());
+                    InDone(Store());
+                });
+            }
+            //~End IOnlineStats interface
+
             /** The app Steam runs the game as. */
             Uint32 GetAppId() const { return m_Steam->SteamAPI_ISteamUtils_GetAppID(m_Utils); }
 
@@ -538,6 +694,109 @@ namespace Opaax
             bool IsLoggedOn() const { return m_Steam->SteamAPI_ISteamUser_BLoggedOn(m_User); }
 
         private:
+            /** Notes a stat Steam has, so a reset of every stat can put it back. */
+            void Remember(const OpaaxString& InName)
+            {
+                if (!Algo::Contains(m_KnownStats, InName))
+                {
+                    m_KnownStats.push_back(InName);
+                }
+            }
+
+            /** Sends what was set to Steam's servers. Steam keeps it meanwhile: Ok unless Steam refused. */
+            EOnlineResult Store()
+            {
+                return m_Steam->SteamAPI_ISteamUserStats_StoreStats(m_Stats) ? EOnlineResult::Ok : EOnlineResult::Failed;
+            }
+
+            /**
+             * Runs InRun once Steam has the player's stats (it syncs them by itself after it starts);
+             * InFail with TimedOut when they do not come in time, or Failed when Steam said it could not.
+             */
+            void WhenStatsReady(FOnOnlineDone InFail, TFunction<void()> InRun)
+            {
+                if (m_StatsState == EStatsState::Ready)
+                {
+                    InRun();
+                    return;
+                }
+                if (m_StatsState == EStatsState::Failed)
+                {
+                    InFail(EOnlineResult::Failed);
+                    return;
+                }
+                if (m_StatsWaits.empty())
+                {
+                    m_StatsWaitStart = Clock::NowSeconds();
+                }
+                m_StatsWaits.push_back(StatsWait{ Move(InRun), Move(InFail) });
+            }
+
+            void OnStatsReceived(const UserStatsReceived_t& InReceived)
+            {
+                // Only the player's own: the engine never asks for another player's stats.
+                if (InReceived.m_steamIDUser.ConvertToUint64() != m_Steam->SteamAPI_ISteamUser_GetSteamID(m_User))
+                {
+                    return;
+                }
+
+                m_StatsState = InReceived.m_eResult == k_EResultOK ? EStatsState::Ready : EStatsState::Failed;
+                if (m_StatsState == EStatsState::Failed)
+                {
+                    OPAAX_LOG(LogOnline, Warn, "Steam could not send the player's stats (EResult {}): achievements and "
+                              "stats answer Failed this run", static_cast<Int32>(InReceived.m_eResult));
+                }
+                RunStatsWaits(m_StatsState == EStatsState::Ready ? EOnlineResult::Ok : EOnlineResult::Failed);
+            }
+
+            void CheckStatsWait()
+            {
+                // Since SDK 1.61 the client syncs the stats itself and may send no UserStatsReceived_t:
+                // the achievement list being there means the stats are too.
+                if (m_StatsState == EStatsState::Waiting && m_Stats != nullptr
+                    && m_Steam->SteamAPI_ISteamUserStats_GetNumAchievements(m_Stats) > 0)
+                {
+                    m_StatsState = EStatsState::Ready;
+                    RunStatsWaits(EOnlineResult::Ok);
+                    return;
+                }
+
+                if (m_StatsState == EStatsState::Waiting && !m_StatsWaits.empty()
+                    && Clock::NowSeconds() - m_StatsWaitStart > SteamRules::STATS_WAIT_SECONDS)
+                {
+                    OPAAX_LOG(LogOnline, Warn, "Steam did not send the player's stats in {} s: the requests waiting "
+                              "for them answer TimedOut", SteamRules::STATS_WAIT_SECONDS);
+                    RunStatsWaits(EOnlineResult::TimedOut);
+                }
+            }
+
+            /** Answers every waiting request: runs it once the stats came, else fails it with InResult. */
+            void RunStatsWaits(const EOnlineResult InResult)
+            {
+                // Out of the list first: an answer may ask again.
+                TDynArray<StatsWait> lWaits = Move(m_StatsWaits);
+                m_StatsWaits.clear();
+                for (StatsWait& lWait : lWaits)
+                {
+                    if (InResult == EOnlineResult::Ok)
+                    {
+                        lWait.Run();
+                    }
+                    else
+                    {
+                        lWait.Fail(InResult);
+                    }
+                }
+            }
+
+            enum class EStatsState : Uint8 { Waiting, Ready, Failed };
+
+            struct StatsWait
+            {
+                TFunction<void()> Run;
+                FOnOnlineDone     Fail;
+            };
+
             struct NameWait
             {
                 TDynArray<Uint64> Waiting;
@@ -799,6 +1058,24 @@ namespace Opaax
                         break;
                     }
 
+                    case UserStatsReceived_t::k_iCallback:
+                    {
+                        OnStatsReceived(*reinterpret_cast<const UserStatsReceived_t*>(InMessage.m_pubParam));
+                        break;
+                    }
+
+                    case UserStatsStored_t::k_iCallback:
+                    {
+                        const auto* lStored = reinterpret_cast<const UserStatsStored_t*>(InMessage.m_pubParam);
+                        if (lStored->m_eResult != k_EResultOK)
+                        {
+                            // Steam keeps what was set and tries again; a mismatch with the portal is the usual cause.
+                            OPAAX_LOG(LogOnline, Warn, "Steam did not store the stats (EResult {})",
+                                      static_cast<Int32>(lStored->m_eResult));
+                        }
+                        break;
+                    }
+
                     case PersonaStateChange_t::k_iCallback:
                     {
                         const auto* lChange = reinterpret_cast<const PersonaStateChange_t*>(InMessage.m_pubParam);
@@ -854,6 +1131,15 @@ namespace Opaax
 
             /** The game's shots Steam is writing. */
             TDynArray<ShotWait> m_ShotWaits;
+
+            /** The requests waiting for the player's stats, which Steam sends once after it starts. */
+            EStatsState          m_StatsState     = EStatsState::Waiting;
+            TDynArray<StatsWait> m_StatsWaits;
+            double               m_StatsWaitStart = 0.0;
+
+            /** The stat names Steam refused, each said once. */
+            TDynArray<OpaaxString> m_UnknownStats;
+            TDynArray<OpaaxString> m_KnownStats;
         };
     }
 

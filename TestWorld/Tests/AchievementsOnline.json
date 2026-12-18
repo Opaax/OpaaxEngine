@@ -172,6 +172,43 @@
         }
     },
     {
+        "id": "epic",
+        "command": "online.use",
+        "params": {
+            "backend": "fake",
+            "profile": "epic"
+        },
+        "expect": {
+            "backend": "Fake",
+            "reason": "fake store, epic profile, from online.use"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 6
+        }
+    },
+    {
+        "id": "sent-to-epic-too",
+        "command": "online.stats",
+        "params": {
+            "names": [
+                "NumWins"
+            ]
+        },
+        "expect": {
+            "result": "Ok",
+            "stats": [
+                {
+                    "name": "NumWins",
+                    "value": 20,
+                    "set": true
+                }
+            ]
+        }
+    },
+    {
         "id": "back-to-full",
         "command": "online.use",
         "params": {
