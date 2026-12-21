@@ -2,9 +2,20 @@
 
 #include "Core/IO/FileIO.h"
 #include "Core/IO/FileSystem.h"
+#include "Core/String/OpaaxStringJson.h"
 
 namespace Opaax::SaveFileDecoder
 {
+    namespace
+    {
+        /** InText indented as a plain save is, when it holds JSON; as it is otherwise. */
+        OpaaxString Readable(OpaaxString InText)
+        {
+            const nlohmann::json lJson = nlohmann::json::parse(InText.CStr(), nullptr, false);
+            return lJson.is_discarded() ? InText : ToJsonText(lJson, 4);
+        }
+    }
+
     bool Decode(const OpaaxString& InPath, const TOptional<SaveProtection::GameKey>& InGameKey, OpaaxString& OutText,
                 OpaaxString& OutError)
     {
@@ -32,9 +43,11 @@ namespace Opaax::SaveFileDecoder
         OpaaxString lError;
         for (const SaveProtection::EWriter lWriter : { SaveProtection::EWriter::Player, SaveProtection::EWriter::Script })
         {
-            if (SaveProtection::Unprotect(lFile, SaveProtection::DeriveKeys(*InGameKey, lWriter), OutText, &lError)
+            OpaaxString lText;
+            if (SaveProtection::Unprotect(lFile, SaveProtection::DeriveKeys(*InGameKey, lWriter), lText, &lError)
                 == ESaveResult::Ok)
             {
+                OutText = Readable(Move(lText));
                 return true;
             }
         }

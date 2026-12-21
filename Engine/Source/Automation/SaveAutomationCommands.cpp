@@ -235,7 +235,7 @@ namespace Opaax::SaveAutomation
                 return AutomationResult::Fail("wrong value type for " + lFields + ": nothing written");
             }
 
-            lText = SaveGameFile::Serialize(*lSave);
+            lText = SaveGameFile::Serialize(*lSave, InStorage.GetTextLayout(lSlot));
         }
 
         const ESaveResult lWritten = InStorage.Write(lSlot, lText);

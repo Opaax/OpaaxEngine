@@ -6,6 +6,7 @@
 #include "Core/String/OpaaxString.hpp"
 #include "Core/String/OpaaxStringView.hpp"
 #include "Save/SaveResult.h"
+#include "Save/SaveTextLayout.h"
 
 namespace Opaax
 {
@@ -80,6 +81,12 @@ namespace Opaax
          * @return InvalidSlot; IoError when the disk refuses (the slot keeps its last file)
          */
         virtual ESaveResult Write(OpaaxStringView InSlot, const OpaaxString& InText) = 0;
+
+        /**
+         * How the text written to InSlot should be laid out: compact where no one reads it (a slot this
+         * storage encrypts), readable everywhere else. Ask before making the text (SaveGameFile::Serialize).
+         */
+        virtual ESaveTextLayout GetTextLayout(OpaaxStringView /*InSlot*/) const { return ESaveTextLayout::Readable; }
 
         /** True when InSlot has a file. */
         virtual bool Exists(OpaaxStringView InSlot) const = 0;
