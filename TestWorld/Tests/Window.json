@@ -111,7 +111,7 @@
     {
         "command": "frames.wait",
         "params": {
-            "count": 3
+            "count": 30
         }
     },
     {
