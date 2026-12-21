@@ -2,6 +2,7 @@
 
 #include <GLFW/glfw3.h>
 
+#include "Core/EngineAPI.h"   // OPAAX_PLATFORM_*
 #include "Application/OpaaxApplication.h"
 #include "Application/Services/IConfigSystem.h"
 #include "Application/Services/IWindowManager.h"
@@ -282,6 +283,29 @@ namespace Opaax
 	void GlfwWindow::PollEvents()
     {
     	glfwPollEvents();
+
+		if (m_PollsUntilSettle == 0 || --m_PollsUntilSettle > 0 || m_Window == nullptr)
+		{
+			return;
+		}
+
+		// The size got next to the size asked, once the window manager answered.
+		int lWidth  = 0;
+		int lHeight = 0;
+		glfwGetWindowSize(m_Window, &lWidth, &lHeight);
+		const Uint32 lGotWidth  = static_cast<Uint32>(lWidth);
+		const Uint32 lGotHeight = static_cast<Uint32>(lHeight);
+
+		if (IsShownAsAsked(m_Data.Mode, m_AskedWidth, m_AskedHeight, lGotWidth, lGotHeight))
+		{
+			OPAAX_LOG(LogGlfwWindow, Info, "Window settled: {}, {}x{} ({}x{} asked)", ToString(m_Data.Mode),
+			          lGotWidth, lGotHeight, m_AskedWidth, m_AskedHeight);
+		}
+		else
+		{
+			OPAAX_LOG(LogGlfwWindow, Warn, "Window settled: {}, {}x{} but {}x{} asked: the window manager kept "
+			          "another size", ToString(m_Data.Mode), lGotWidth, lGotHeight, m_AskedWidth, m_AskedHeight);
+		}
     }
 
 	bool GlfwWindow::ShouldClose() const
@@ -340,8 +364,10 @@ namespace Opaax
 		// Found first: fullscreen, the window is on its screen; once it left, the centre decides.
 		GLFWmonitor* const lScreen = FindScreen();
 
-		// Out of fullscreen first, so the screen is back at its own mode before it is read.
-		if (InMode != EWindowMode::Fullscreen && glfwGetWindowMonitor(m_Window) != nullptr)
+		// Out of fullscreen first, so the screen is back at its own mode before it is read. Borderless that
+		// stays borderless (on Linux it holds the screen too) is already at the screen's own mode.
+		const bool bStaysBorderless = InMode == EWindowMode::Borderless && m_Data.Mode == EWindowMode::Borderless;
+		if (InMode != EWindowMode::Fullscreen && !bStaysBorderless && glfwGetWindowMonitor(m_Window) != nullptr)
 		{
 			glfwSetWindowMonitor(m_Window, nullptr, m_Data.PosX, m_Data.PosY, static_cast<int>(InWidth),
 			                     static_cast<int>(InHeight), GLFW_DONT_CARE);
@@ -351,6 +377,13 @@ namespace Opaax
 		{
 		case EWindowMode::Windowed:
 		{
+			// A window manager may have maximized a screen-sized window on its own: undo it, or it keeps the
+			// window at the screen's size.
+			if (glfwGetWindowAttrib(m_Window, GLFW_MAXIMIZED) == GLFW_TRUE)
+			{
+				glfwRestoreWindow(m_Window);
+			}
+
 			// The host's flag, not GLFW_TRUE: a window with a custom title bar is windowed and undecorated.
 			glfwSetWindowAttrib(m_Window, GLFW_DECORATED, m_Data.bDecorated ? GLFW_TRUE : GLFW_FALSE);
 			glfwSetWindowMonitor(m_Window, nullptr, m_Data.PosX, m_Data.PosY, static_cast<int>(InWidth),
@@ -368,6 +401,8 @@ namespace Opaax
 				return;
 			}
 
+#if defined(OPAAX_PLATFORM_WINDOWS)
+			// A plain window: GLFW's full screen form would make it always on top.
 			int lScreenX = 0;
 			int lScreenY = 0;
 			glfwGetMonitorPos(lScreen, &lScreenX, &lScreenY);
@@ -375,6 +410,14 @@ namespace Opaax
 			glfwSetWindowAttrib(m_Window, GLFW_DECORATED, GLFW_FALSE);
 			glfwSetWindowMonitor(m_Window, nullptr, lScreenX, lScreenY, lDesktop->width, lDesktop->height,
 			                     GLFW_DONT_CARE);
+#else
+			// GLFW's windowed full screen, at the screen's own mode: GLFW asks the window manager for full
+			// screen and takes it back on the way out. A plain screen-sized window is taken for full screen
+			// by some X11 window managers, which then keep it at that size.
+			glfwSetWindowAttrib(m_Window, GLFW_AUTO_ICONIFY, GLFW_FALSE);
+			glfwSetWindowMonitor(m_Window, lScreen, 0, 0, lDesktop->width, lDesktop->height,
+			                     lDesktop->refreshRate > 0 ? lDesktop->refreshRate : GLFW_DONT_CARE);
+#endif
 			break;
 		}
 
@@ -384,6 +427,11 @@ namespace Opaax
 			{
 				return;
 			}
+
+#if !defined(OPAAX_PLATFORM_WINDOWS)
+			// Borderless turned it off; full screen at another mode minimizes when it loses the focus.
+			glfwSetWindowAttrib(m_Window, GLFW_AUTO_ICONIFY, GLFW_TRUE);
+#endif
 
 			const DisplayMode lMode = ChooseDisplayMode(ModesOf(lScreen), InWidth, InHeight);
 			glfwSetWindowMonitor(m_Window, lScreen, 0, 0, static_cast<int>(lMode.Width), static_cast<int>(lMode.Height),
@@ -396,6 +444,11 @@ namespace Opaax
 		}
 
 		m_Data.Mode = InMode;
+
+		// The window manager answers a few frames later: the size is checked then (PollEvents).
+		m_AskedWidth       = InWidth;
+		m_AskedHeight      = InHeight;
+		m_PollsUntilSettle = SETTLE_POLLS;
 	}
 
 	TDynArray<DisplayMode> GlfwWindow::GetDisplayModes() const
@@ -483,7 +536,10 @@ namespace Opaax
 
 	bool GlfwWindow::IsDecorated() const
 	{
-		// Ask GLFW (Borderless turns decoration off without changing the preference).
+		// Borderless never shows a title bar; on Linux the window manager hides it, so GLFW's flag stays on.
+		if (m_Data.Mode == EWindowMode::Borderless) { return false; }
+
+		// Otherwise ask GLFW.
 		return m_Window != nullptr && glfwGetWindowAttrib(m_Window, GLFW_DECORATED) == GLFW_TRUE;
 	}
 

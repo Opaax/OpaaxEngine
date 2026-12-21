@@ -70,6 +70,18 @@ TEST_CASE("IsOtherWindowShape: a new mode or size moves the window; a new title 
     CHECK(IsOtherWindowShape(lShown, lWanted));
 }
 
+TEST_CASE("IsShownAsAsked: a windowed window keeps its size; borderless and fullscreen take the screen's")
+{
+    CHECK(IsShownAsAsked(EWindowMode::Windowed, 1280, 720, 1280, 720));
+
+    // A window manager that kept the screen's size after Borderless (Linux, Cinnamon).
+    CHECK_FALSE(IsShownAsAsked(EWindowMode::Windowed, 1280, 720, 1920, 1080));
+    CHECK_FALSE(IsShownAsAsked(EWindowMode::Windowed, 1280, 720, 1280, 1080));
+
+    CHECK(IsShownAsAsked(EWindowMode::Borderless, 1280, 720, 1920, 1080));
+    CHECK(IsShownAsAsked(EWindowMode::Fullscreen, 1366, 768, 1280, 720));
+}
+
 TEST_CASE("IWindowManager: no window, no display modes")
 {
     CHECK(IWindowManager::Null().GetDisplayModes().empty());

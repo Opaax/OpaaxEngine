@@ -56,8 +56,9 @@ namespace Opaax
         m_Window->SetWindowMode(lWanted.Mode, lWanted.Width, lWanted.Height);
         m_Shown = lWanted;
 
-        OPAAX_LOG(LogWindowManager, Info, "Main window: {}, {}x{}", ToString(m_Window->GetWindowMode()),
-                  m_Window->GetWidth(), m_Window->GetHeight());
+        // The size before the window manager answered; GlfwWindow logs the settled one a few frames later.
+        OPAAX_LOG(LogWindowManager, Info, "Main window: {}, {}x{} asked (now {}x{})", ToString(m_Window->GetWindowMode()),
+                  lWanted.Width, lWanted.Height, m_Window->GetWidth(), m_Window->GetHeight());
     }
 
     void WindowManager::OnShutdown()

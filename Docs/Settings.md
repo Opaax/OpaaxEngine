@@ -51,7 +51,7 @@ Everything changes at once, except the window's title (read when it opens).
 | Setting | What it does |
 |---|---|
 | `Window.Mode` `Windowed` | A window of `Width` x `Height`, back where it was before it left. |
-| `Window.Mode` `Borderless` | A window without borders over the whole screen it is on, at the screen's own resolution: no mode change, and switching to another program leaves it where it is. |
+| `Window.Mode` `Borderless` | A window without borders over the whole screen it is on, at the screen's own resolution: no mode change, and switching to another program leaves it where it is. On Windows, a plain window the screen's size. On Linux, full screen asked from the window manager at the screen's own mode, which it gives back on the way to `Windowed` (a plain screen-sized window is taken for full screen by some X11 window managers, which then keep it at that size). |
 | `Window.Mode` `Fullscreen` | The screen itself, at its mode closest to `Width` x `Height`, at that mode's highest refresh rate. |
 | `Window.Width`, `Height` | The window's size; in fullscreen, the resolution asked. |
 | `bVSync` (`Renderer.config`) | Waits for the screen's refresh: no tearing. |
@@ -61,6 +61,10 @@ Everything changes at once, except the window's title (read when it opens).
 - **A game's window follows** the mode and size the moment they change, on the screen holding its
   centre. The editor's window never does: it keeps the size the person gave it (`window.info` answers
   `follows`).
+- **The size got, next to the size asked**: half a second after a change (30 frames), the log reads
+  `Window settled: Windowed, 1280x720 (1280x720 asked)`. A windowed window kept at another size, by the
+  window manager, logs a warning instead. `Main window: ... asked (now ...)` is read right after the
+  change, before the window manager answered.
 - **The resolutions to offer**: `GetDisplayModes()` lists the fullscreen modes of the window's screen,
   smallest first, each with its refresh rate. A size the screen does not have gets the nearest it has.
 - **The frame cap holds while a game runs**: in the editor, during Play only, and never in a paced run
