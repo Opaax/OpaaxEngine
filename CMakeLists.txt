@@ -32,6 +32,14 @@ endif()
 include(OpaaxCompilerSettings)
 include(OpaaxGame)
 
+# Ninja links one executable at a time. The engine is a static library linked whole, so a debug
+# executable's link takes several GB; two at once can run a 16 GB machine out of memory. Compiles
+# still run in parallel. Visual Studio builds are unchanged.
+if(CMAKE_GENERATOR MATCHES "Ninja")
+    set_property(GLOBAL APPEND PROPERTY JOB_POOLS opaax_link_pool=1)
+    set(CMAKE_JOB_POOL_LINK opaax_link_pool)
+endif()
+
 # Output directories. Multi-config generators add a per-config sub-folder.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
