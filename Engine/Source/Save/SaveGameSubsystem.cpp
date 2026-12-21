@@ -52,11 +52,12 @@ namespace Opaax
     {
         WaitForRequests();
 
+        const GameInstanceContext& lContext = GetContext();
+
         Request lRequest;
         lRequest.Slot = InSlot.ToString();
-        lRequest.Text = SaveGameFile::Serialize(InSave);
+        lRequest.Text = SaveGameFile::Serialize(InSave, lContext.Saves.GetTextLayout(InSlot));
 
-        const GameInstanceContext& lContext = GetContext();
         const Outcome lOutcome = RunRequest(lContext.Saves, lContext.Resources.GetObjectClasses(), lRequest);
 
         ReportSave(InSlot, InSave.GetClass().GetName(), lOutcome.Result);
@@ -125,7 +126,7 @@ namespace Opaax
     {
         Request lRequest;
         lRequest.Slot      = InSlot.ToString();
-        lRequest.Text      = SaveGameFile::Serialize(InSave);
+        lRequest.Text      = SaveGameFile::Serialize(InSave, GetContext().Saves.GetTextLayout(InSlot));
         lRequest.SaveClass = InSave.GetClass().GetName();
         lRequest.OnSaved   = Move(InOnSaved);
 

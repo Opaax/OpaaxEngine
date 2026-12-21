@@ -7,6 +7,7 @@
 #include "Automation/SaveAutomationCommands.h"
 #include "Core/IO/FileIO.h"
 #include "Object/ObjectClassRegistry.h"
+#include "Save/ProtectedSaveStorage.h"
 #include "Save/SaveGame.h"
 
 using namespace Opaax;
@@ -146,7 +147,7 @@ TEST_CASE("SaveAutomation: save.decode gives a protected file's JSON, the player
 
     const OpaaxString lOut = lFix.Temp.Sub("Decoded/FromPlayer.json");
     CHECK(SaveAutomation::Decode(lKey, { { "path", lPath }, { "out", lOut } }).bOk);
-    CHECK(FileIO::ReadAllText(lOut) == "{ \"Class\": \"TestScoreSave\" }");
+    CHECK(FileIO::ReadAllText(lOut) == "{\n    \"Class\": \"TestScoreSave\"\n}");
 
     // Never over the save, and never without the key it was written with.
     CHECK_FALSE(SaveAutomation::Decode(lKey, { { "path", lPath }, { "out", lPath } }).bOk);
@@ -154,6 +155,52 @@ TEST_CASE("SaveAutomation: save.decode gives a protected file's JSON, the player
     CHECK_FALSE(SaveAutomation::Decode(SaveProtection::GameKey{ 1 }, { { "path", lPath } }).bOk);
     CHECK_FALSE(SaveAutomation::Decode(lKey, { { "path", lFix.Temp.Sub("None.opaaxsave") } }).bOk);
     CHECK_FALSE(SaveAutomation::Decode(lKey, nlohmann::json::object()).bOk);
+}
+
+TEST_CASE("SaveAutomation: save.set writes a protected save compact, and save.decode shows it indented")
+{
+    Fixture                                  lFix;
+    const SaveProtection::GameKey            lGameKey{ 5, 6, 7 };
+    const TOptional<SaveProtection::GameKey> lKey = lGameKey;
+
+    // A ship build's storage, as a script's run has it.
+    ProtectedSaveStorage::Settings lSettings;
+    lSettings.Keys = SaveProtection::DeriveKeys(lGameKey, SaveProtection::EWriter::Script);
+    ProtectedSaveStorage lStorage(MakeUnique<SaveStorage>(lFix.Temp.Sub("SaveGames")), lSettings);
+
+    REQUIRE(SaveAutomation::Set(lStorage, lFix.Classes, { { "slot", "Main" }, { "class", "TestScoreSave" },
+                                                         { "properties", { { "Score", 12 }, { "Name", "Ana" } } } }).bOk);
+
+    const OpaaxString lPath = lStorage.GetSlotPath("Main");
+    OpaaxString       lFile;
+    OpaaxString       lStored;
+    REQUIRE(lFix.Storage.Read("Main", lFile) == ESaveResult::Ok);
+    REQUIRE(SaveProtection::Unprotect(lFile, lSettings.Keys, lStored) == ESaveResult::Ok);
+    CHECK(lStored == "{\"Class\":\"TestScoreSave\",\"ClassVersion\":1,\"Properties\":{\"Name\":\"Ana\",\"Score\":12},"
+                     "\"Version\":1}");
+
+    const nlohmann::json lProperties = { { "Name", "Ana" }, { "Score", 12 } };
+
+    const AutomationResult lShown = SaveAutomation::Decode(lKey, { { "path", lPath } });
+    REQUIRE(lShown.bOk);
+    CHECK(lShown.Value.at("save").at("Properties") == lProperties);
+
+    const OpaaxString lOut = lFix.Temp.Sub("Decoded/Main.json");
+    REQUIRE(SaveAutomation::Decode(lKey, { { "path", lPath }, { "out", lOut } }).bOk);
+    CHECK(FileIO::ReadAllText(lOut) == "{\n"
+                                       "    \"Class\": \"TestScoreSave\",\n"
+                                       "    \"ClassVersion\": 1,\n"
+                                       "    \"Properties\": {\n"
+                                       "        \"Name\": \"Ana\",\n"
+                                       "        \"Score\": 12\n"
+                                       "    },\n"
+                                       "    \"Version\": 1\n"
+                                       "}");
+
+    const AutomationResult lGet = SaveAutomation::Get(lStorage, { { "slot", "Main" } });
+    REQUIRE(lGet.bOk);
+    CHECK(lGet.Value.at("protected") == true);
+    CHECK(lGet.Value.at("properties") == lProperties);
 }
 
 TEST_CASE("SaveAutomation: save.decode gives a plain save as it is, with no key")

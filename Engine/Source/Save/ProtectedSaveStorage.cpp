@@ -52,11 +52,21 @@ namespace Opaax
 
     ESaveResult ProtectedSaveStorage::Write(const OpaaxStringView InSlot, const OpaaxString& InText)
     {
-        if (!m_Settings.bWriteProtected || IsPlayerEditable(InSlot))
+        if (!ShouldProtect(InSlot))
         {
             return m_Files->Write(InSlot, InText);
         }
 
         return m_Files->Write(InSlot, SaveProtection::Protect(InText, m_Settings.Keys, SaveProtection::NewNonce()));
+    }
+
+    ESaveTextLayout ProtectedSaveStorage::GetTextLayout(const OpaaxStringView InSlot) const
+    {
+        return ShouldProtect(InSlot) ? ESaveTextLayout::Compact : m_Files->GetTextLayout(InSlot);
+    }
+
+    bool ProtectedSaveStorage::ShouldProtect(const OpaaxStringView InSlot) const
+    {
+        return m_Settings.bWriteProtected && !IsPlayerEditable(InSlot);
     }
 }

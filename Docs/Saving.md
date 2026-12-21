@@ -167,8 +167,8 @@ the folder above is the player's own (`IPaths::UserDir`, `ISaveStorage::GetSaveD
 build they stay in `<ProjectRoot>/Save`. In the editor, **File > Open Save Folder** shows the saves,
 and the log names the folder at startup (`user dir`).
 
-A slot is `<Slot>.opaaxsave`. In a dev build it is text a person can read, keys sorted; a ship build
-encrypts and signs that same text ([Protected saves](#protected-saves)):
+A slot is `<Slot>.opaaxsave`. In a dev build it is text a person can read, indented, keys sorted; a
+ship build encrypts and signs the same JSON on one line ([Protected saves](#protected-saves)):
 
 ```json
 {
@@ -202,6 +202,12 @@ changed is refused (`Corrupt`) and left as it is. Nothing changes in the game's 
 The `Settings` slot is plain text everywhere: a player may edit their settings
 ([Settings.md](Settings.md)).
 
+Under the encryption, a protected save is compact JSON: no indentation, keys still sorted, about 3x
+smaller than the indented text, on the player's disk and in a cloud save. Encrypted bytes do not
+compress, so it is done before. A plain save stays indented. Reading takes either, so a protected
+save written indented by an older engine still loads. The storage says which a slot gets
+(`ISaveStorage::GetTextLayout`), and the save is written that way from the start.
+
 ### The game's key
 
 The key is the game's `Save.key`, beside its `.opaaxproj`: 64 hex digits. MakeOpaax makes one for a new
@@ -230,6 +236,8 @@ A save a player sends with a bug report is read by a dev build of the same game,
 - the dev command `save.decode {path}` answers it, and `{path, out}` writes it to a file
   ([Automation.md](Automation.md)).
 
+Both show it indented, as a plain save is, though the file holds it on one line.
+
 ### What it stops, and what it does not
 
 It stops a player from editing a save. It does not stop someone who takes the key out of the program
@@ -246,7 +254,7 @@ tests do, or the saves it writes replace the player's.
 |---|---|---|
 | 0 | 4 | `OPXS` |
 | 4 | 2 | The format's version, 1. A higher one is `NewerVersion` |
-| 6 | 2 | 0 |
+| 6 | 2 | Flags, 0: kept for a later format (a compressed text) |
 | 8 | 12 | The nonce: random bytes, new for each write |
 | 20 | 4 | The size of the text |
 | 24 | 32 | HMAC-SHA256 of the 24 bytes above and the encrypted text |
@@ -272,9 +280,10 @@ is checked before anything is decrypted.
 text, with no game needed, so the automation and the editor use it too. A platform with a save API of
 its own (a console) would replace it. `ProtectedSaveStorage` (`Save/ProtectedSaveStorage.h`) is a
 storage over another: it encrypts and signs what it hands down (`Save/SaveProtection.h`, over
-`Core/Crypto`), so its callers see text. The app puts it over the files when the game has a key
-(`Save/SaveKey.h`). `SaveGameFile` (`Save/SaveGameFile.h`) turns a save into text
-and back. `SaveGameSubsystem` (`Save/SaveGameSubsystem.h`) is the game's side: objects, versions, the
+`Core/Crypto`), so its callers see text. It asks for compact text where it encrypts
+(`GetTextLayout`). The app puts it over the files when the game has a key
+(`Save/SaveKey.h`). `SaveGameFile` (`Save/SaveGameFile.h`) turns a save into text, in the layout the
+storage asks for, and back. `SaveGameSubsystem` (`Save/SaveGameSubsystem.h`) is the game's side: objects, versions, the
 background requests, and their end with the game. [Architecture.md](Architecture.md#saves-in-the-players-folder-written-whole)
 says why.
 

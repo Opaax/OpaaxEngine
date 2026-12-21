@@ -5,7 +5,7 @@
 
 namespace Opaax
 {
-    OpaaxString SaveGameFile::Serialize(const SaveGame& InSave)
+    OpaaxString SaveGameFile::Serialize(const SaveGame& InSave, const ESaveTextLayout InLayout)
     {
         const ObjectClass& lClass = InSave.GetClass();
 
@@ -13,10 +13,10 @@ namespace Opaax
         lContents.Class        = lClass.GetName();
         lContents.Properties   = lClass.WriteProperties(InSave);
         lContents.ClassVersion = InSave.GetSaveVersion();
-        return Serialize(lContents);
+        return Serialize(lContents, InLayout);
     }
 
-    OpaaxString SaveGameFile::Serialize(const Contents& InContents)
+    OpaaxString SaveGameFile::Serialize(const Contents& InContents, const ESaveTextLayout InLayout)
     {
         const nlohmann::json lJson = {
             { "Class",        InContents.Class.CStr() },
@@ -24,7 +24,7 @@ namespace Opaax
             { "Properties",   InContents.Properties.is_object() ? InContents.Properties : nlohmann::json::object() },
             { "Version",      FORMAT_VERSION }
         };
-        return ToJsonText(lJson, 4);
+        return ToJsonText(lJson, InLayout == ESaveTextLayout::Compact ? -1 : 4);
     }
 
     ESaveResult SaveGameFile::Parse(const OpaaxString& InText, Contents& OutContents, OpaaxString* OutError)

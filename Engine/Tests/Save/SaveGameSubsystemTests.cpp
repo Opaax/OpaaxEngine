@@ -20,6 +20,7 @@
 #include "Input/InputManager.h"
 #include "Object/ObjectClassRegistry.h"
 #include "Resources/ResourceManager.h"
+#include "Save/ProtectedSaveStorage.h"
 #include "Save/SaveGame.h"
 #include "Save/SaveGameSubsystem.h"
 #include "World/WorldManager.h"
@@ -96,14 +97,14 @@ namespace
             EndGame();
         }
 
-        /** A new game, its SaveGameSubsystem started the way a game starts it. */
-        SaveGameSubsystem& StartGame(IJobSystem& InJobs = IJobSystem::Null())
+        /** A new game, its SaveGameSubsystem started the way a game starts it. InStorage replaces Storage. */
+        SaveGameSubsystem& StartGame(IJobSystem& InJobs = IJobSystem::Null(), ISaveStorage* InStorage = nullptr)
         {
             EndGame();
 
             Game = NewObject<GameInstance>();
             Game->Init(GameInstanceContext{ Worlds, Resources, IPaths::Null(), Events, Input, Config,
-                                            InJobs, Storage });
+                                            InJobs, InStorage != nullptr ? *InStorage : Storage });
             Game->GetSubsystems().Add<SaveGameSubsystem>();
             Game->GetSubsystems().StartupAll();
             return *Game->GetSubsystems().GetSubsystem<SaveGameSubsystem>();
@@ -175,6 +176,59 @@ TEST_CASE("SaveGameSubsystem: a save made in one game loads in the next")
     TStrongObjectPtr<SaveGame> lAny;
     REQUIRE(lSaves.Load("Main", lAny) == ESaveResult::Ok);
     CHECK(lAny->IsA<TestRunSave>());
+}
+
+TEST_CASE("SaveGameSubsystem: a protected save is compact under its encryption, a plain one indented")
+{
+    TestManualJobs lJobs;
+    SaveFixture    lFixture;
+
+    ProtectedSaveStorage::Settings lSettings;
+    lSettings.Keys = SaveProtection::DeriveKeys(SaveProtection::GameKey{ 4, 2 }, SaveProtection::EWriter::Player);
+    ProtectedSaveStorage lProtected(MakeUnique<SaveStorage>(lFixture.Temp.Sub("SaveGames")), lSettings);
+
+    const TStrongObjectPtr<TestRunSave> lSave = NewObject<TestRunSave>();
+    lSave->Coins    = 42;
+    lSave->BestTime = 12.5f;
+
+    // The text under the slot's encryption, or the file as it is.
+    const auto lStoredText = [&lFixture, &lSettings](const OpaaxStringView InSlot)
+    {
+        OpaaxString lFile;
+        OpaaxString lText;
+        REQUIRE(lFixture.Storage.Read(InSlot, lFile) == ESaveResult::Ok);
+        if (!SaveProtection::IsProtected(lFile)) { return lFile; }
+        REQUIRE(SaveProtection::Unprotect(lFile, lSettings.Keys, lText) == ESaveResult::Ok);
+        return lText;
+    };
+
+    {
+        SaveGameSubsystem& lSaves = lFixture.StartGame(lJobs, &lProtected);
+        REQUIRE(lSaves.Save("Now", *lSave) == ESaveResult::Ok);
+        lSaves.SaveAsync("Later", *lSave);
+        lJobs.RunAll();
+        lSaves.Flush();
+    }
+    REQUIRE(lFixture.StartGame(lJobs).Save("Plain", *lSave) == ESaveResult::Ok);
+
+    const OpaaxString lCompact = R"({"Class":"TestRunSave","ClassVersion":1,"Properties":{"BestTime":12.5,"Coins":42},"Version":1})";
+    CHECK(lStoredText("Now")   == lCompact);
+    CHECK(lStoredText("Later") == lCompact);
+    CHECK(lStoredText("Plain").Contains("\n    \"Properties\": {\n"));
+
+    // Each loads, through the storage that wrote it, to the same save.
+    for (const bool bProtected : { true, false })
+    {
+        CAPTURE(bProtected);
+        TStrongObjectPtr<TestRunSave> lLoaded;
+        REQUIRE(lFixture.StartGame(lJobs, bProtected ? &lProtected : nullptr).Load(bProtected ? "Now" : "Plain", lLoaded)
+                == ESaveResult::Ok);
+        CHECK(lLoaded->Coins    == 42);
+        CHECK(lLoaded->BestTime == 12.5f);
+    }
+
+    // The game uses lProtected: it ends first.
+    lFixture.EndGame();
 }
 
 TEST_CASE("SaveGameSubsystem: only a slot without a save is Missing; one it cannot read says why")

@@ -8,6 +8,7 @@
 #include "Object/ObjectPtr.h"
 #include "Save/SaveGame.h"
 #include "Save/SaveResult.h"
+#include "Save/SaveTextLayout.h"
 
 namespace Opaax
 {
@@ -20,6 +21,8 @@ namespace Opaax
     //
     //   "Version" is the file format's, as in an asset file; "ClassVersion" is the save class's own
     //   (SaveGame::GetSaveVersion). Text only, no disk: writing a file whole is the storage's job.
+    //   Indented for a person to read, or on one line where only the game reads it (ESaveTextLayout,
+    //   given by the storage); reading takes either.
     // =============================================================================
     namespace SaveGameFile
     {
@@ -34,11 +37,15 @@ namespace Opaax
             Int32          ClassVersion = 1;
         };
 
-        /** InSave's class, versions and properties, keys sorted and indented: a person can read it. */
-        OpaaxString Serialize(const SaveGame& InSave);
+        /**
+         * InSave's class, versions and properties, keys sorted.
+         * @param InLayout Readable (indented) or Compact: ask the storage the file goes to
+         *   (ISaveStorage::GetTextLayout)
+         */
+        OpaaxString Serialize(const SaveGame& InSave, ESaveTextLayout InLayout = ESaveTextLayout::Readable);
 
         /** A file of InContents, laid out as Serialize lays out a save: for a file no SaveGame class reads. */
-        OpaaxString Serialize(const Contents& InContents);
+        OpaaxString Serialize(const Contents& InContents, ESaveTextLayout InLayout = ESaveTextLayout::Readable);
 
         /**
          * Reads a file's text into OutContents (untouched on failure). A file written by hand may leave

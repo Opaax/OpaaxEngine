@@ -665,7 +665,9 @@ namespace Opaax
             return;
         }
 
-        const ESaveResult lWritten = GetContext().Saves.Write(ISaveStorage::ACHIEVEMENTS_SLOT, SaveGameFile::Serialize(*m_Save));
+        ISaveStorage&     lSaves   = GetContext().Saves;
+        const ESaveResult lWritten = lSaves.Write(ISaveStorage::ACHIEVEMENTS_SLOT,
+            SaveGameFile::Serialize(*m_Save, lSaves.GetTextLayout(ISaveStorage::ACHIEVEMENTS_SLOT)));
         if (lWritten != ESaveResult::Ok)
         {
             OPAAX_LOG(LogAchievements, Error, "The player's achievements were not written ({}): kept for the next try",

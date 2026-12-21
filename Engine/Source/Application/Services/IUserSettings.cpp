@@ -312,7 +312,7 @@ namespace Opaax
         lContents.ClassVersion = FILE_VERSION;
         lContents.Properties   = m_Properties;
 
-        const ESaveResult lResult = m_Storage->Write(SLOT, SaveGameFile::Serialize(lContents));
+        const ESaveResult lResult = m_Storage->Write(SLOT, SaveGameFile::Serialize(lContents, m_Storage->GetTextLayout(SLOT)));
         if (lResult == ESaveResult::Ok)
         {
             m_Saved      = m_Properties;

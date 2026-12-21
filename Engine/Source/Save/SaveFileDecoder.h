@@ -12,7 +12,8 @@
 namespace Opaax::SaveFileDecoder
 {
     /**
-     * Reads the save file at InPath. A file that is not protected is given as it is.
+     * Reads the save file at InPath. A file that is not protected is given as it is. A protected one is
+     * written compact (ESaveTextLayout): its JSON is given indented, as a plain save is.
      * @param InGameKey The game's key (SaveKey::Get): a protected file needs it
      * @param OutText Receives the text. Untouched on failure.
      * @param OutError Why it failed
