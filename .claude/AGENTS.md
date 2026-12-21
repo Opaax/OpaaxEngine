@@ -4,6 +4,17 @@ Rules and commands for anyone changing this repository, AI agents included. The 
 [Docs/](Docs/); this file is about changing the engine and the editor safely. How the parts fit,
 and why they are built that way: [Docs/Architecture.md](Docs/Architecture.md).
 
+## Before starting
+
+The repository is worked on from more than one computer: this checkout may be behind.
+
+1. `git fetch --all --prune`, then `git status -sb`: on `main`, pull if it is behind
+   (`git pull --ff-only`); a local branch behind its remote is pulled too.
+2. Read what changed since you last knew it: `git log --oneline -20 origin/main` and the open
+   branches (`git branch -r --sort=-committerdate | head`, `gh pr list`). Notes or memory written on
+   another computer may be out of date: trust the history over them.
+3. After a pull that moved submodules, run `git submodule update --init --recursive`.
+
 ## Build and test
 
 | Windows | Linux, macOS | Does |
