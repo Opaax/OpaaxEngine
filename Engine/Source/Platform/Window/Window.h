@@ -36,6 +36,16 @@ namespace Opaax
 
         return "Windowed";
     }
+
+    /**
+     * Whether a window put in InMode shows the size it was asked for, once the system answered. Only a
+     * windowed window is held to its size: borderless and fullscreen take the screen's.
+     */
+    inline bool IsShownAsAsked(const EWindowMode InMode, const Uint32 InAskedWidth, const Uint32 InAskedHeight,
+                               const Uint32 InWidth, const Uint32 InHeight) noexcept
+    {
+        return InMode != EWindowMode::Windowed || (InWidth == InAskedWidth && InHeight == InAskedHeight);
+    }
 }
 
 OPAAX_ENUM_VALUES(Opaax::EWindowMode, Windowed, Borderless, Fullscreen)

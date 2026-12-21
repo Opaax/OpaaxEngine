@@ -159,6 +159,14 @@ namespace Opaax
         GLFWcursor* m_ChosenCursor    = nullptr;
         bool        m_bCursorVisible  = true;
         bool        m_bCursorConfined = false;
+
+        // The size the last SetWindowMode asked for, checked against the window once the window manager
+        // answered: some keep a window at another size than the one asked.
+        static constexpr Uint32 SETTLE_POLLS = 30;   // half a second at 60 Hz
+
+        Uint32 m_AskedWidth       = 0;
+        Uint32 m_AskedHeight      = 0;
+        Uint32 m_PollsUntilSettle = 0;   // 0: nothing to check
     };
 }
 
