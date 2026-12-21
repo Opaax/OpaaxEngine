@@ -52,6 +52,26 @@ TEST_CASE("SaveProtection: a text comes back whole, whatever it holds")
     }
 }
 
+TEST_CASE("SaveProtection: compact and indented text are kept byte for byte, flags left at 0")
+{
+    const char* const lCompact  = "{\"Class\":\"RunSave\",\"Properties\":{\"BestTime\":41.5}}";
+    const char* const lIndented = "{\n    \"Class\": \"RunSave\",\n    \"Properties\": {\n        \"BestTime\": 41.5\n    }\n}";
+
+    for (const char* lText : { lCompact, lIndented })
+    {
+        const OpaaxString lFile = SaveProtection::Protect(lText, PLAYER_KEYS, NONCE);
+        CHECK(lFile.GetLength() == SaveProtection::HEADER_SIZE + OpaaxString(lText).GetLength());
+
+        // Bytes 6 and 7: free for a later format (a compressed payload).
+        CHECK(lFile.CStr()[6] == 0);
+        CHECK(lFile.CStr()[7] == 0);
+
+        OpaaxString lRead;
+        REQUIRE(SaveProtection::Unprotect(lFile, PLAYER_KEYS, lRead) == ESaveResult::Ok);
+        CHECK(lRead == lText);
+    }
+}
+
 TEST_CASE("SaveProtection: the file shows nothing of the text, and two writes of it differ")
 {
     const OpaaxString lFirst  = SaveProtection::Protect(SAVE_TEXT, PLAYER_KEYS, SaveProtection::NewNonce());

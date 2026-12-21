@@ -7,6 +7,7 @@
 #include "Core/IO/FileSystem.h"
 #include "Platform/CommandLine.h"
 #include "Save/ProtectedSaveStorage.h"
+#include "Save/SaveGameFile.h"
 
 using namespace Opaax;
 
@@ -108,6 +109,82 @@ TEST_CASE("ProtectedSaveStorage: the player's settings stay text they can edit")
 
     CHECK_FALSE(ISaveStorage::IsPlayerEditable("Achievements"));
     CHECK_FALSE(ISaveStorage::IsPlayerEditable("Main"));
+}
+
+TEST_CASE("ProtectedSaveStorage: a slot it encrypts asks for compact text, a plain one for readable")
+{
+    const TestTempDir lTemp("protected_saves_layout");
+
+    const ProtectedSaveStorage lShip = MakeStorage(lTemp, false);
+    CHECK(lShip.GetTextLayout("Main")                         == ESaveTextLayout::Compact);
+    CHECK(lShip.GetTextLayout(ISaveStorage::ACHIEVEMENTS_SLOT) == ESaveTextLayout::Compact);
+    CHECK(lShip.GetTextLayout("Settings")                     == ESaveTextLayout::Readable);
+
+    CHECK(MakeStorage(lTemp, true).GetTextLayout("Main") == ESaveTextLayout::Readable);
+    CHECK(MakeStorage(lTemp, true, { OpaaxString("--protect-saves") }).GetTextLayout("Main") == ESaveTextLayout::Compact);
+    CHECK(MakeStorage(lTemp, false, { OpaaxString("--automation"), OpaaxString("t.json") }).GetTextLayout("Main")
+          == ESaveTextLayout::Compact);
+
+    CHECK(SaveStorage(lTemp.Sub("SaveGames")).GetTextLayout("Main") == ESaveTextLayout::Readable);
+}
+
+TEST_CASE("ProtectedSaveStorage: a save written for the slot is compact once protected, and readable plain")
+{
+    SaveGameFile::Contents lContents;
+    lContents.Class      = OPAAX_ID("RunSave");
+    lContents.Properties = nlohmann::json{ { "Runs", 12 }, { "Best", { 41.5, 39.25 } } };
+
+    for (const bool bDevBuild : { false, true })
+    {
+        CAPTURE(bDevBuild);
+        const TestTempDir    lTemp("protected_saves_written");
+        ProtectedSaveStorage lStorage = MakeStorage(lTemp, bDevBuild);
+
+        REQUIRE(lStorage.Write("Main", SaveGameFile::Serialize(lContents, lStorage.GetTextLayout("Main")))
+                == ESaveResult::Ok);
+
+        // The text under the encryption, as the game wrote it.
+        const OpaaxString lFile = FileOf(lTemp, "Main");
+        OpaaxString       lStored = lFile;
+        if (!bDevBuild)
+        {
+            REQUIRE(SaveProtection::IsProtected(lFile));
+            REQUIRE(SaveProtection::Unprotect(lFile, SaveProtection::DeriveKeys(GAME_KEY, SaveProtection::EWriter::Player),
+                                              lStored) == ESaveResult::Ok);
+        }
+        CHECK(lStored.Contains("\n") == bDevBuild);
+        CHECK(lStored == SaveGameFile::Serialize(lContents, bDevBuild ? ESaveTextLayout::Readable
+                                                                      : ESaveTextLayout::Compact));
+
+        OpaaxString            lText;
+        SaveGameFile::Contents lRead;
+        REQUIRE(lStorage.Read("Main", lText) == ESaveResult::Ok);
+        REQUIRE(SaveGameFile::Parse(lText, lRead) == ESaveResult::Ok);
+        CHECK(lRead.Class      == lContents.Class);
+        CHECK(lRead.Properties == lContents.Properties);
+    }
+}
+
+TEST_CASE("ProtectedSaveStorage: a protected save written indented, before saves were compact, still reads")
+{
+    const TestTempDir lTemp("protected_saves_indented");
+
+    SaveGameFile::Contents lContents;
+    lContents.Class      = OPAAX_ID("RunSave");
+    lContents.Properties = nlohmann::json{ { "Runs", 12 } };
+    const OpaaxString lIndented = SaveGameFile::Serialize(lContents, ESaveTextLayout::Readable);
+
+    const SaveProtection::Keys lKeys = SaveProtection::DeriveKeys(GAME_KEY, SaveProtection::EWriter::Player);
+    REQUIRE(SaveStorage(lTemp.Sub("SaveGames")).Write("Main", SaveProtection::Protect(lIndented, lKeys,
+                                                                                      SaveProtection::NewNonce()))
+            == ESaveResult::Ok);
+
+    OpaaxString            lText;
+    SaveGameFile::Contents lRead;
+    REQUIRE(MakeStorage(lTemp, false).Read("Main", lText) == ESaveResult::Ok);
+    CHECK(lText == lIndented);
+    REQUIRE(SaveGameFile::Parse(lText, lRead) == ESaveResult::Ok);
+    CHECK(lRead.Properties == lContents.Properties);
 }
 
 TEST_CASE("ProtectedSaveStorage: what a script's run writes is not the player's")

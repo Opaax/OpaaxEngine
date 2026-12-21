@@ -148,6 +148,37 @@ TEST_CASE("SaveGameFile: a save round-trips")
     CHECK(SaveGameFile::Serialize(*lLoaded) == lText);
 }
 
+TEST_CASE("SaveGameFile: compact text is the same save on one line, and reads back the same")
+{
+    const TestClasses lClasses;
+
+    const TStrongObjectPtr<TestProgressSave> lSaved = NewObject<TestProgressSave>();
+    lSaved->Records.push_back({ OpaaxString("Maps/One"), 12.5f });
+    lSaved->RunCount = 3;
+
+    const OpaaxString lCompact  = SaveGameFile::Serialize(*lSaved, ESaveTextLayout::Compact);
+    const OpaaxString lReadable = SaveGameFile::Serialize(*lSaved, ESaveTextLayout::Readable);
+
+    CHECK(lCompact == "{\"Class\":\"TestProgressSave\",\"ClassVersion\":2,\"Properties\":{\"Coins\":10,"
+                      "\"Records\":[{\"BestTime\":12.5,\"Level\":\"Maps/One\"}],\"RunCount\":3},\"Version\":1}");
+    CHECK(lReadable == SaveGameFile::Serialize(*lSaved));
+    CHECK(lCompact.GetLength() < lReadable.GetLength());
+
+    SaveGameFile::Contents lFromCompact;
+    SaveGameFile::Contents lFromReadable;
+    REQUIRE(SaveGameFile::Parse(lCompact, lFromCompact) == ESaveResult::Ok);
+    REQUIRE(SaveGameFile::Parse(lReadable, lFromReadable) == ESaveResult::Ok);
+    CHECK(lFromCompact.Class        == lFromReadable.Class);
+    CHECK(lFromCompact.ClassVersion == lFromReadable.ClassVersion);
+    CHECK(lFromCompact.Properties   == lFromReadable.Properties);
+
+    // A file written indented before saves were compact still loads.
+    TStrongObjectPtr<TestProgressSave> lLoaded;
+    REQUIRE(SaveGameFile::Read(lReadable, lClasses.Registry, SLOT, lLoaded) == ESaveResult::Ok);
+    CHECK(lLoaded->RunCount == 3);
+    CHECK(SaveGameFile::Serialize(*lLoaded, ESaveTextLayout::Compact) == lCompact);
+}
+
 TEST_CASE("SaveGameFile: a base class asked for reads the file's own class")
 {
     const TestClasses lClasses;
