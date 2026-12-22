@@ -1,7 +1,7 @@
 # Packaging
 
-What a player gets: the program and one file, `Game.pak`, which holds the game's content and the
-engine's. It makes taking a game's pictures, sounds and levels harder, not impossible. The editor and
+What a player gets: the program, one file, `Game.pak`, which holds the game's content and the
+engine's, and the licences of what others made. It makes taking a game's pictures, sounds and levels harder, not impossible. The editor and
 dev builds read the loose files; nothing changes in how a game is made.
 
 ## What ships
@@ -10,6 +10,8 @@ dev builds read the loose files; nothing changes in how a game is made.
 MyGame.exe
 MyGame_Data/Game.pak
 steam_api64.dll          when the build has a store's SDK (Online.md)
+Licenses/Engine/         the licences of the engine's font and libraries
+Licenses/Game/           the game's own Licenses folder, when it has one
 ```
 
 `build release` and an export ([QuickStart.md](QuickStart.md)) make the pak, each time they run. It holds:
@@ -31,6 +33,40 @@ The build stops, and says why, when:
 
 An export refuses a folder that holds an older export with loose files: the player would get them too.
 Pick an empty folder, or delete the old export.
+
+## Licences
+
+The engine's font and most of its libraries are free to use on one condition: each copy given away carries
+their copyright line and licence text. An export puts them in `Licenses/Engine`, for every game, with nothing
+to do.
+
+A game does the same for what it brings itself (a font, a sound, a library): put the licence files in a
+`Licenses` folder at the game's root, beside `Assets` and `Configs`. An export copies them as they are to
+`Licenses/Game`, subfolders included; files whose name starts with a dot stay out. Name each file after what
+it covers (`Oswald-OFL.txt`). A game without that folder exports as well.
+
+These files are not in the pak, because a player must be able to read them. A name in the credits does not
+replace the text. The credits can point to it: "Third-party licences: see the Licenses folder".
+
+What the engine puts in a game:
+
+| Part | Licence | In `Licenses/Engine` |
+|---|---|---|
+| Roboto (font) | OFL 1.1 | `Roboto-OFL.txt` |
+| Box2D | MIT | `Box2D.txt`, and `Box2D-qsort.txt` for the sort it borrows |
+| EnTT | MIT | `EnTT.txt` |
+| glm | MIT | `glm.txt` |
+| nlohmann/json | MIT | `nlohmann-json.txt` |
+| spdlog | MIT | `spdlog.txt` |
+| glad | MIT, Apache 2.0 for the OpenGL specification | `glad.txt`: not clearly asked for generated code, there to be safe |
+| FXAA shader | BSD 3-clause | `FXAA.txt`: the shader follows NVIDIA's FXAA 3.11, there to be safe |
+| fmt (in spdlog) | MIT | None: its licence makes an exception for compiled code |
+| GLFW | zlib | None: asked in source copies only |
+| stb, miniaudio | Public domain | None |
+
+The list is `CMake/OpaaxLicenses.cmake`. A library added to the engine gets its line there when its licence
+asks for one, and its row here. The text comes from the library's own licence file, or from
+`Engine/Licenses` when its folder has none.
 
 ## The key
 
@@ -109,7 +145,7 @@ goes through, over the disk or a pak. `CMake/OpaaxGame.cmake` runs the tool in a
 [Architecture.md](Architecture.md#one-pak-for-a-shipped-games-content) says why.
 
 In CTest: `TestWorld.Pak` packs TestWorld and compares every file with its source. In a ship build,
-`TestWorld.ShippedContent` exports the game and checks what is in the folder, and `TestWorld.ShippedRun`
+`TestWorld.ShippedContent` exports the game and checks what is in the folder, each licence included, and `TestWorld.ShippedRun`
 plays it from there, checks that it wrote nothing, and that a damaged pak stops it.
 
 Not there yet: compression, conversion to faster formats, patch paks, loose files over a pak for mods.

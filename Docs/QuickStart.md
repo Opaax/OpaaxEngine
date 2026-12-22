@@ -31,6 +31,9 @@ MyGame/
 Every `.cpp` and `.h` under `Source/MyGame/` is compiled, and every type registers itself with one
 line: there is no list to keep up to date.
 
+A font, a sound or a library made by others often comes with a licence that players must get too: put its
+file in `MyGame/Licenses/`, a folder to add when needed ([Packaging.md](Packaging.md#licences)).
+
 ## 2. A behaviour
 
 A behaviour is gameplay code on an entity: fields that are saved and edited like a component's, and
@@ -142,8 +145,9 @@ build export MyGame C:\Exports\MyGame
 ```
 
 The folder holds the release build (`MyGame.exe`) and its content with the engine's, in one file
-(`MyGame_Data/Game.pak`): copy it anywhere and run it. The export builds from the files on disk, so save
-first. [Packaging.md](Packaging.md) says what goes in the pak and how to look into one.
+(`MyGame_Data/Game.pak`), and the licences to give with them (`Licenses/`): copy it anywhere and run it. The
+export builds from the files on disk, so save first. [Packaging.md](Packaging.md) says what goes in the pak
+and how to look into one.
 
 ## Next
 
