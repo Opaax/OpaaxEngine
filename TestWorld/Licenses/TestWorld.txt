@@ -1,0 +1,5 @@
+TestWorld's own licence file.
+
+A game puts the licences of what it brings itself (fonts, sounds, pictures, libraries) in its Licenses
+folder, and an export copies them to Licenses/Game (Docs/Packaging.md). This one is there for the
+TestWorld.ShippedContent test.
