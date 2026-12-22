@@ -6,6 +6,7 @@
 #   <Name>.opaaxproj                  project file (startup level, ...)
 #   Assets/  Configs/                 content
 #   Save.key                          what its saves are protected with (CMake/MakeSaveKey.cmake); optional
+#   Licenses/                         the licences of what the game brings itself, for the players; optional
 #   Source/<Name>/                    game module      -> static library <Name>Module
 #   Source/<Name>Runtime/             runtime host     -> executable <Name>
 #   Editor/Source/<Name>Editor/       editor host      -> executable <Name>Editor (editor builds only)
@@ -17,6 +18,8 @@
 #
 #   <Name>(.exe)                      the game
 #   <Name>_Data/Game.pak              its content and the engine's (Docs/Packaging.md)
+#   Licenses/Engine/                  the licences of the engine's font and libraries (CMake/OpaaxLicenses.cmake)
+#   Licenses/Game/                    the game's Licenses folder, when it has one
 #
 # The game's tests are declared after it: opaax_add_game_tests, opaax_add_game_feature_tests.
 #
@@ -305,4 +308,22 @@ function(_opaax_install_game InName InRoot)
 
     install(TARGETS ${InName} RUNTIME DESTINATION . COMPONENT ${InName})
     install(FILES "$<TARGET_FILE_DIR:${InName}>/${InName}_Data/Game.pak" DESTINATION ${InName}_Data COMPONENT ${InName})
+
+    # The licences, loose: a player must be able to read them, and the pak hides what it holds.
+    # Included here: a game of another repository does not see the variables of the engine's folder.
+    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/OpaaxLicenses.cmake")
+    foreach(lNotice IN LISTS OPAAX_ENGINE_NOTICES)
+        string(REPLACE "|" ";" lNotice "${lNotice}")
+        list(GET lNotice 0 lFile)
+        list(GET lNotice 1 lSource)
+        set(lSource "${OPAAX_ENGINE_ASSETS_DIR}/../${lSource}")
+        if(NOT EXISTS "${lSource}")
+            message(FATAL_ERROR "The licence '${lSource}' is missing.\nRun: git submodule update --init --recursive")
+        endif()
+        install(FILES "${lSource}" DESTINATION Licenses/Engine RENAME "${lFile}" COMPONENT ${InName})
+    endforeach()
+
+    # Optional: a game that brings nothing of others has no such folder. Dot files stay out, as in the pak.
+    install(DIRECTORY "${InRoot}/Licenses/" DESTINATION Licenses/Game COMPONENT ${InName} OPTIONAL
+            REGEX "/[.][^/]*$" EXCLUDE)
 endfunction()

@@ -147,6 +147,9 @@ Match the code around you. In short:
   content converted with `--upgrade-assets`. A class read from files of its own format (a `.png`)
   lists their extensions with `OPAAX_ASSET_SOURCE` and reads one in `LoadSource`. See
   [Docs/Objects.md](Docs/Objects.md).
+- **Vendored library** (or font, or code taken from elsewhere) that ends up in a game: its line in
+  `CMake/OpaaxLicenses.cmake` when its licence asks for its text in binary copies, and its row in
+  `Docs/Packaging.md`, with the reason when it needs none.
 - **Renderer feature:** the CPU side (packing, layout, limits) as tested pure functions; the shader in
   `Engine/Assets/Shaders` with its bindings checked in `EngineShaderTests`; a TestWorld level and a
   screenshot looked at.

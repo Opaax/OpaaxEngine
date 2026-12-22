@@ -14,6 +14,7 @@ MyGame/                          the game repository: the top-level CMake projec
   MyGame/                        the game, as MakeOpaax makes it (QuickStart.md)
     MyGame.opaaxproj
     Save.key                     what its saves (Saving.md) and its pak (Packaging.md) are protected with: keep the repository private
+    Licenses/                    the licences of what the game brings itself, optional (Packaging.md)
     Assets/  Configs/  Source/  Editor/  Tests/
 ```
 

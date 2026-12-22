@@ -1,8 +1,8 @@
 # =============================================================================
 # CheckShippedGame — a game as a player gets it (Docs/Packaging.md). Two steps, each a CTest test:
 #
-#   STEP=Content   exports the game into DEST and checks that it is the program, its pak and a store's
-#                  library, nothing else; then the pak itself (CheckPak).
+#   STEP=Content   exports the game into DEST and checks that it is the program, its pak, a store's
+#                  library and the licences, nothing else; then the pak itself (CheckPak).
 #   STEP=Run       plays SCRIPT in that export, then checks the game wrote nothing where it is
 #                  installed, and that a copy with a damaged pak stops and says why. It opens a window.
 #
@@ -23,6 +23,48 @@ function(describe_export OutText)
     set(${OutText} "${lText}" PARENT_SCOPE)
 endfunction()
 
+# The export's Licenses folder is the engine's licences and the game's Licenses folder, byte for byte.
+function(check_licenses)
+    include("${CMAKE_CURRENT_FUNCTION_LIST_DIR}/OpaaxLicenses.cmake")
+
+    # Every file that should be there, as "<path in Licenses>|<source file>".
+    set(lExpected "")
+    foreach(lNotice IN LISTS OPAAX_ENGINE_NOTICES)
+        string(REPLACE "|" "|${ENGINE}/../" lNotice "${lNotice}")
+        list(APPEND lExpected "Engine/${lNotice}")
+    endforeach()
+    file(GLOB_RECURSE lFiles RELATIVE "${PROJECT}/Licenses" "${PROJECT}/Licenses/*")
+    foreach(lFile IN LISTS lFiles)
+        if(NOT "/${lFile}" MATCHES "/[.]")
+            list(APPEND lExpected "Game/${lFile}|${PROJECT}/Licenses/${lFile}")
+        endif()
+    endforeach()
+
+    # By name, whatever the list says: every game ships the engine's font.
+    if(NOT EXISTS "${DEST}/Licenses/Engine/Roboto-OFL.txt")
+        message(FATAL_ERROR "The export has no Licenses/Engine/Roboto-OFL.txt, the licence of the engine's font.")
+    endif()
+
+    file(GLOB_RECURSE lExported RELATIVE "${DEST}/Licenses" "${DEST}/Licenses/*")
+    foreach(lPair IN LISTS lExpected)
+        string(REPLACE "|" ";" lPair "${lPair}")
+        list(GET lPair 0 lFile)
+        list(GET lPair 1 lSource)
+        if(NOT EXISTS "${DEST}/Licenses/${lFile}")
+            message(FATAL_ERROR "Licenses/${lFile} is missing from the export.")
+        endif()
+        file(SHA256 "${lSource}" lWanted)
+        file(SHA256 "${DEST}/Licenses/${lFile}" lGot)
+        if(NOT lWanted STREQUAL lGot)
+            message(FATAL_ERROR "Licenses/${lFile} is not the same as its source '${lSource}'.")
+        endif()
+        list(REMOVE_ITEM lExported "${lFile}")
+    endforeach()
+    if(lExported)
+        message(FATAL_ERROR "The export's Licenses folder holds files that come from nowhere: ${lExported}")
+    endif()
+endfunction()
+
 if(STEP STREQUAL "Content")
     file(REMOVE_RECURSE "${DEST}")
     execute_process(COMMAND "${CMAKE_COMMAND}" --install "${BUILD}" --config "${CONFIG}" --component "${GAME}" --prefix "${DEST}"
@@ -34,10 +76,12 @@ if(STEP STREQUAL "Content")
     file(GLOB_RECURSE lFiles RELATIVE "${DEST}" "${DEST}/*")
     foreach(lFile IN LISTS lFiles)
         if(NOT lFile MATCHES "^${GAME}([.]exe)?$" AND NOT lFile STREQUAL "${GAME}_Data/Game.pak"
-           AND NOT lFile MATCHES "^[^/]+[.](dll|so|dylib)$")
+           AND NOT lFile MATCHES "^[^/]+[.](dll|so|dylib)$" AND NOT lFile MATCHES "^Licenses/")
             message(FATAL_ERROR "The export holds '${lFile}', which a player should not get.")
         endif()
     endforeach()
+
+    check_licenses()
 
     set(PAK "${DEST}/${GAME}_Data/Game.pak")
     set(PACK OFF)
