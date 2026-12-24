@@ -13,6 +13,7 @@ namespace Opaax::Tests
     public:
         //~Begin Window interface
         void PollEvents() override {}
+        void SetMaxGamepads(Uint32) override {}
         void SwapBuffers() override {}
         bool ShouldClose() const override { return false; }
         void RequestClose() override {}

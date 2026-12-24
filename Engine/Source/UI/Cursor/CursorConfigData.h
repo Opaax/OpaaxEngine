@@ -21,12 +21,15 @@ namespace Opaax
         float HideAfterIdle = 2.f;
         bool  bHideOnKey    = true;
 
+        // Hidden while the player plays with a gamepad, menus included.
+        bool  bHideOnGamepad = true;
+
         // Kept in the window: borderless and fullscreen, never a plain window.
         bool  bConfineInFullscreen = true;
 
         // _WITH_DEFAULT: a missing key keeps its default.
         NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(CursorConfigData, Default, bHideInGame, bShowOnMove, HideAfterIdle,
-                                                    bHideOnKey, bConfineInFullscreen)
+                                                    bHideOnKey, bHideOnGamepad, bConfineInFullscreen)
 
         OPAAX_PROPERTIES(CursorConfigData,
                          OPAAX_PROP(Default).SetTooltip("The game's cursor when no widget and no call sets one. "
@@ -37,6 +40,8 @@ namespace Opaax
                          OPAAX_PROP(HideAfterIdle).SetRange(0.f, 60.f).SetDragStep(0.1f)
                                                   .SetTooltip("Seconds still before it hides again. 0: never."),
                          OPAAX_PROP(bHideOnKey).SetTooltip("A keyboard key press hides it again."),
+                         OPAAX_PROP(bHideOnGamepad).SetTooltip("Hidden while the player uses a gamepad, menus included. "
+                                                               "The mouse or the keyboard gives it back."),
                          OPAAX_PROP(bConfineInFullscreen).SetTooltip("Kept inside the window in Borderless and Fullscreen "
                                                                      "(never in a plain window), freed while it lost the focus."))
     };

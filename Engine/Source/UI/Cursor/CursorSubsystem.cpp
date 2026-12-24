@@ -10,7 +10,9 @@
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceContext.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
+#include "Input/Device/InputDeviceSubsystem.h"
 #include "Input/InputManager.h"
+#include "Input/Mapping/InputMappingSubsystem.h"
 #include "UI/Cursor/Config_Cursor.h"
 #include "UI/Cursor/CursorPolicy.h"
 #include "UI/Cursor/WidgetCursor.h"
@@ -23,7 +25,9 @@ namespace Opaax
         // Every subsystem exists before any Startup, so the sibling is found whatever the order.
         if (GameInstance* lGame = OpaaxApplication::GetAppService<IEngine>().GetGameInstances().GetGameInstance())
         {
-            m_UI = lGame->GetSubsystems().GetSubsystem<UISubsystem>();
+            m_UI      = lGame->GetSubsystems().GetSubsystem<UISubsystem>();
+            m_Device  = lGame->GetSubsystems().GetSubsystem<InputDeviceSubsystem>();
+            m_Mapping = lGame->GetSubsystems().GetSubsystem<InputMappingSubsystem>();
         }
 
         m_Config = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Cursor>();
@@ -68,12 +72,22 @@ namespace Opaax
         const bool bPolicy = m_Config == nullptr
                           || CursorPolicy::IsVisible(m_Config->GetData(), lMode, bMoved,
                                                      lInput.WasKeyboardPressedThisFrame(), m_IdleSeconds,
-                                                     m_bShownByMove);
+                                                     m_bShownByMove,
+                                                     m_Device != nullptr && m_Device->IsUsingGamepad());
 
         // Shown in GameOnly only because the mouse moved: hidden again by the idle time or a key.
         m_bShownByMove = bPolicy && lMode == EUIInputMode::GameOnly;
 
         return m_ForcedVisible.has_value() ? *m_ForcedVisible : bPolicy;
+    }
+
+    bool CursorSubsystem::IsHiddenByGamepad() const
+    {
+        // In GameOnly no one points: a click is the game's (it fires), whatever hides the cursor.
+        return !m_bVisible && !m_ForcedVisible.has_value()
+            && m_Config != nullptr && m_Config->GetData().bHideOnGamepad
+            && m_Device != nullptr && m_Device->IsUsingGamepad()
+            && m_UI != nullptr && m_UI->GetInputMode() != EUIInputMode::GameOnly;
     }
 
     CursorSubsystem::CursorInUse CursorSubsystem::ChooseCursor() const
@@ -126,10 +140,18 @@ namespace Opaax
         m_InUse    = ChooseCursor();
         m_bVisible = UpdateVisible(static_cast<float>(InDeltaTime));
 
+        // A click on a hidden cursor only brings it back: the player could not see what it was on.
+        m_Wake.Update(GetContext().Input, m_bHiddenByGamepad);
+        m_bHiddenByGamepad = IsHiddenByGamepad();
+        if (m_Wake.IsHolding() && m_Mapping != nullptr)
+        {
+            m_Mapping->ConsumeThisFrame(m_Wake.GetHeld());
+        }
+
         // What cannot be seen cannot be pointed with: the UI's pointer is off while hidden.
         if (m_UI != nullptr)
         {
-            m_UI->SetCursorHidden(!m_bVisible);
+            m_UI->SetCursorHidden(!m_bVisible || m_Wake.IsHolding());
         }
 
         CursorWish lWish;
@@ -164,8 +186,10 @@ namespace Opaax
             m_UI->SetCursorHidden(false);
         }
         m_Pictures.clear();
-        m_Config = nullptr;
-        m_UI     = nullptr;
-        m_Window = nullptr;
+        m_Config  = nullptr;
+        m_UI      = nullptr;
+        m_Window  = nullptr;
+        m_Device  = nullptr;
+        m_Mapping = nullptr;
     }
 }

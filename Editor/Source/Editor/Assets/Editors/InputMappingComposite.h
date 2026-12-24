@@ -47,26 +47,4 @@ namespace Opaax::Editor
                  lMake(InUp,    false, true),
                  lMake(InDown,  true,  true) };
     }
-
-    /**
-     * InMappings with the row at InIndex replaced by the four rows of a composite on its action.
-     * Replaced, not kept: keeping the template row would bind a fifth key.
-     * @return False when InIndex is out of range or its row names no action (nothing changes)
-     */
-    inline bool ReplaceWithComposite2D(TDynArray<InputMappingEntry>& InOutMappings, const Uint32 InIndex,
-                                       const EKeyCode InUp, const EKeyCode InDown,
-                                       const EKeyCode InLeft, const EKeyCode InRight)
-    {
-        if (InIndex >= InOutMappings.size() || InOutMappings[InIndex].Action.IsEmpty())
-        {
-            return false;
-        }
-
-        const TDynArray<InputMappingEntry> lComposite =
-            MakeComposite2D(InOutMappings[InIndex], InUp, InDown, InLeft, InRight);
-
-        InOutMappings.erase(InOutMappings.begin() + InIndex);
-        InOutMappings.insert(InOutMappings.begin() + InIndex, lComposite.begin(), lComposite.end());
-        return true;
-    }
 }

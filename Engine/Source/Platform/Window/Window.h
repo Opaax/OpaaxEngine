@@ -110,6 +110,10 @@ namespace Opaax
         // =============================================================================
     public:
         virtual void PollEvents()           = 0;
+
+        /** How many gamepads PollEvents reads (GamepadSettings::GetReadCount): none until it is told. */
+        virtual void SetMaxGamepads(Uint32 InCount) = 0;
+
         virtual void SwapBuffers()          = 0;
         virtual bool ShouldClose() const    = 0;
 

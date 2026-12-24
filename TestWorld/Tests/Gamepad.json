@@ -337,6 +337,111 @@
         }
     },
     {
+        "id": "only-gamepad-keys",
+        "command": "input.keys",
+        "params": {
+            "context": "Input/Controls.opaaxasset",
+            "device": "Gamepad"
+        },
+        "expect": {
+            "contexts": [
+                {
+                    "keys": [
+                        {
+                            "action": "Move",
+                            "key": "Gamepad_Left2D",
+                            "device": "Gamepad"
+                        },
+                        {
+                            "action": "Move",
+                            "key": "Gamepad_DPad_Left"
+                        },
+                        {
+                            "action": "Charge",
+                            "key": "Gamepad_FaceButton_Bottom"
+                        },
+                        {
+                            "action": "Charge",
+                            "key": "Gamepad_RightTrigger"
+                        }
+                    ]
+                }
+            ]
+        }
+    },
+    {
+        "id": "wait-for-a-button",
+        "command": "input.capture",
+        "params": {
+            "action": "Charge",
+            "default": "Gamepad_FaceButton_Bottom"
+        },
+        "expect": {
+            "capturing": true
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "G"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "keyboard-not-taken",
+        "command": "input.keys",
+        "params": {},
+        "expect": {
+            "capturing": true
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Top"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "button-taken",
+        "command": "input.keys",
+        "params": {},
+        "expect": {
+            "capturing": false,
+            "captured": "Gamepad_FaceButton_Top"
+        }
+    },
+    {
+        "id": "keyboard-on-a-button-refused",
+        "command": "input.rebind",
+        "params": {
+            "action": "Charge",
+            "default": "Gamepad_FaceButton_Bottom",
+            "key": "G"
+        },
+        "expectFailure": true
+    },
+    {
+        "id": "axis-for-a-stick-refused",
+        "command": "input.rebind",
+        "params": {
+            "action": "Move",
+            "default": "Gamepad_Left2D",
+            "key": "Gamepad_LeftX"
+        },
+        "expectFailure": true
+    },
+    {
         "command": "input.stick",
         "params": {
             "x": 1

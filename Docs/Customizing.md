@@ -207,6 +207,7 @@ can be `const` members.
 | `bShowOnMove` | `true` | A mouse move shows it again while hidden |
 | `HideAfterIdle` | `2.0` | Seconds still before it hides again; `0`: never |
 | `bHideOnKey` | `true` | A keyboard key press hides it again |
+| `bHideOnGamepad` | `true` | Hidden while the player uses a gamepad, in every mode, until the mouse or the keyboard is used ([Input.md](Input.md#which-device-the-player-uses)) |
 | `bConfineInFullscreen` | `true` | Kept inside the window in Borderless and Fullscreen (never in a plain window), freed while another program has the focus, held again when it comes back |
 
 A cursor picture is a `UICursor` asset ("UI Cursor" in the editor): an `Image` (any texture file), its

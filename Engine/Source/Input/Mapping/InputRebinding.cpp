@@ -2,6 +2,7 @@
 
 #include "Core/Algo/Algo.h"
 #include "Core/String/OpaaxStringJson.h"
+#include "Input/Device/InputDevice.h"
 #include "Input/InputKeyNames.h"
 
 namespace Opaax
@@ -30,6 +31,14 @@ namespace Opaax
         bool HasSlot(const InputContextLayout& InLayout, const InputKeySlot& InSlot)
         {
             return Algo::AnyOf(InLayout.Slots, [&InSlot](const InputKeySlot& InCandidate) { return InCandidate == InSlot; });
+        }
+
+        /** Whether InKey can take the place of InDefault: Rebound, WrongDevice or WrongKind. */
+        ERebindResult CheckKey(const EKeyCode InDefault, const EKeyCode InKey) noexcept
+        {
+            if (DeviceOf(InKey) != DeviceOf(InDefault)) { return ERebindResult::WrongDevice; }
+            if (KindOf(InKey) != KindOf(InDefault))     { return ERebindResult::WrongKind; }
+            return ERebindResult::Rebound;
         }
 
         void Drop(TDynArray<OpaaxString>* OutDropped, OpaaxString InWhy)
@@ -73,6 +82,14 @@ namespace Opaax
         if (InKey != EKeyCode::None && !IsKeyCodeBindable(InKey))
         {
             return lRefuse(ERebindResult::InvalidKey);
+        }
+        if (InKey != EKeyCode::None)
+        {
+            const ERebindResult lCheck = CheckKey(InSlot.DefaultKey, InKey);
+            if (lCheck != ERebindResult::Rebound)
+            {
+                return lRefuse(lCheck);
+            }
         }
 
         const EKeyCode lOld = GetKey(InSlot);
@@ -177,6 +194,12 @@ namespace Opaax
             if (!HasSlot(InLayout, InEntry.Slot))
             {
                 Drop(OutDropped, Describe(InEntry.Slot) + ": the context has no such mapping");
+                return true;
+            }
+            if (InEntry.Key != EKeyCode::None
+                && CheckKey(InEntry.Slot.DefaultKey, InEntry.Key) != ERebindResult::Rebound)
+            {
+                Drop(OutDropped, Describe(InEntry.Slot) + ": " + ToString(InEntry.Key) + " cannot replace it");
                 return true;
             }
             return false;

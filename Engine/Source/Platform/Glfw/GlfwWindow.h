@@ -48,6 +48,7 @@ namespace Opaax
         Uint32 GetRefreshRate() const override;
 
 		virtual void PollEvents() override;
+        void SetMaxGamepads(const Uint32 InCount) override { m_MaxGamepads = InCount; }
         virtual bool ShouldClose() const override;
         virtual void RequestClose() override;
         virtual void SwapBuffers() override;
@@ -153,6 +154,7 @@ namespace Opaax
 
         // The gamepads, read at every poll: they speak through this window's callback.
         GlfwGamepads m_Gamepads;
+        Uint32       m_MaxGamepads = 0;
 
         // Cursors made for this window, kept until Shutdown: pictures by key, OS shapes by shape.
         TUnorderedMap<Uint64, GLFWcursor*> m_ImageCursors;

@@ -70,8 +70,8 @@ TEST_CASE("InputAutomation: input.keys lists each known context's keys, as a con
     REQUIRE(lContexts.size() == 2);
     CHECK(lContexts[0] == nlohmann::json::parse(R"({
         "context": "Input/Controls.opaaxasset", "rebindable": true, "added": true,
-        "keys": [ { "action": "Jump", "default": "Space", "key": "Space", "rebound": false },
-                  { "action": "Use",  "default": "E",     "key": "E",     "rebound": false } ] })"));
+        "keys": [ { "action": "Jump", "default": "Space", "key": "Space", "device": "KeyboardMouse", "rebound": false },
+                  { "action": "Use",  "default": "E",     "key": "E",     "device": "KeyboardMouse", "rebound": false } ] })"));
     CHECK(lContexts[1].at("context") == "Input/Menu.opaaxasset");
     CHECK(lContexts[1].at("rebindable") == false);
     CHECK(lContexts[1].at("added") == false);
@@ -107,7 +107,7 @@ TEST_CASE("InputAutomation: input.rebind gives a mapping a key, and a refusal sa
     const AutomationResult lSwap = lFix.Rebind({ { "action", "Jump" }, { "key", "E" }, { "policy", "Swap" } });
     REQUIRE(lSwap.bOk);
     CHECK(lSwap.Value.at("others") == nlohmann::json::parse(R"([ { "context": "Input/Controls.opaaxasset",
-        "action": "Use", "default": "E", "key": "G", "rebound": true } ])"));
+        "action": "Use", "default": "E", "key": "G", "device": "KeyboardMouse", "rebound": true } ])"));
     CHECK(lFix.KeyOf(CONTROLS_PATH, "Use") == "G");
 
     // The locked menu's Escape, its own Pause, keys that are none.
@@ -211,6 +211,30 @@ TEST_CASE("InputAutomation: input.capture waits for the next key, and input.keys
     CHECK(lNone.Error.Contains("input.capture starts one"));
 }
 
+TEST_CASE("InputAutomation: input.capture for a mapping waits for a key it can have; input.keys filters by device")
+{
+    KeysFixture lFix("inputCaptureSlot");
+
+    REQUIRE(InputAutomation::Capture(lFix.Actions, { { "action", "Jump" } }).bOk);
+    lFix.Game.Press(lFix.Actions, EKeyCode::Gamepad_FaceButton_Bottom);
+    CHECK(lFix.Actions.IsCapturingKey());
+    lFix.Game.Press(lFix.Actions, EKeyCode::G);
+    CHECK_FALSE(lFix.Actions.IsCapturingKey());
+
+    CHECK_FALSE(InputAutomation::Capture(lFix.Actions, { { "action", "Nope" } }).bOk);
+
+    const nlohmann::json lKeyboard = InputAutomation::Keys(lFix.Actions, { { "context", CONTROLS_PATH }, { "device", "KeyboardMouse" } }).Value;
+    CHECK(lKeyboard.at("contexts")[0].at("keys").size() == 2);
+    CHECK(lKeyboard.at("contexts")[0].at("keys")[0].at("device") == "KeyboardMouse");
+    CHECK(InputAutomation::Keys(lFix.Actions, { { "context", CONTROLS_PATH }, { "device", "Gamepad" } })
+              .Value.at("contexts")[0].at("keys").empty());
+    CHECK_FALSE(InputAutomation::Keys(lFix.Actions, { { "device", "Wheel" } }).bOk);
+
+    const AutomationResult lWrong = lFix.Rebind({ { "action", "Jump" }, { "key", "Gamepad_FaceButton_Top" } });
+    CHECK_FALSE(lWrong.bOk);
+    CHECK(lWrong.Error.StartsWith("WrongDevice"));
+}
+
 TEST_CASE("InputAutomation: input.text types its characters in one frame, and holds the queue that frame")
 {
     InputManager lInput;
@@ -257,7 +281,21 @@ TEST_CASE("InputAutomation: input.gamepad plugs a gamepad in and out")
 
     CHECK(InputAutomation::Gamepad(lInput, nlohmann::json::object()).Value.at("gamepads").empty());
 
-    const AutomationResult lIn = InputAutomation::Gamepad(lInput, nlohmann::json{ { "type", "Switch" }, { "pad", 1 } });
+    // One gamepad is read by default: there is no second, and none at all once turned off.
+    const nlohmann::json   lSecond{ { "type", "Switch" }, { "pad", 1 } };
+    const AutomationResult lTooMany = InputAutomation::Gamepad(lInput, lSecond);
+    CHECK_FALSE(lTooMany.bOk);
+    CHECK(lTooMany.Error.Contains("MaxGamepads"));
+
+    GamepadSettings lSettings;
+    lSettings.MaxGamepads = 0;
+    lInput.SetGamepadSettings(lSettings);
+    CHECK_FALSE(InputAutomation::Gamepad(lInput, nlohmann::json{ { "type", "Switch" } }).bOk);
+
+    lSettings.MaxGamepads = 4;
+    lInput.SetGamepadSettings(lSettings);
+
+    const AutomationResult lIn = InputAutomation::Gamepad(lInput, lSecond);
     REQUIRE(lIn.bOk);
     REQUIRE(lIn.Value.at("gamepads").size() == 1);
     CHECK(lIn.Value.at("gamepads")[0].at("pad") == 1);

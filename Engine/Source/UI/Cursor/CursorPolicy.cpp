@@ -5,8 +5,15 @@
 namespace Opaax::CursorPolicy
 {
     bool IsVisible(const CursorConfigData& InConfig, const EUIInputMode InMode, const bool bInMoved,
-                   const bool bInKeyPressed, const float InIdleSeconds, const bool bInShownByMove)
+                   const bool bInKeyPressed, const float InIdleSeconds, const bool bInShownByMove,
+                   const bool bInGamepad)
     {
+        // Pointed with a stick, not the mouse: a cursor left on a button would hover it.
+        if (InConfig.bHideOnGamepad && bInGamepad)
+        {
+            return false;
+        }
+
         // The UI takes the pointer: the player needs to see it.
         if (InMode != EUIInputMode::GameOnly || !InConfig.bHideInGame)
         {

@@ -8,17 +8,6 @@ namespace Opaax
 {
     namespace
     {
-        /** The place of a gamepad code among a gamepad's. */
-        Uint16 PadKeyIndex(const EKeyCode InKey) noexcept
-        {
-            return static_cast<Uint16>(static_cast<Uint16>(InKey) - GAMEPAD_FIRST_CODE);
-        }
-
-        Uint16 PadAxisIndex(const EKeyCode InAxis) noexcept
-        {
-            return static_cast<Uint16>(static_cast<Uint16>(InAxis) - static_cast<Uint16>(EKeyCode::Gamepad_LeftTriggerAxis));
-        }
-
         float LengthOf(const Vector2F InValue) noexcept
         {
             return Maths::Sqrt(InValue.x * InValue.x + InValue.y * InValue.y);
@@ -183,14 +172,14 @@ namespace Opaax
 
     Vector2F InputManager::StickOf(const GamepadState& InPad, const bool bInRight) const noexcept
     {
-        const Vector2F lRaw{ InPad.Axes[PadAxisIndex(bInRight ? EKeyCode::Gamepad_RightX : EKeyCode::Gamepad_LeftX)],
-                             InPad.Axes[PadAxisIndex(bInRight ? EKeyCode::Gamepad_RightY : EKeyCode::Gamepad_LeftY)] };
+        const Vector2F lRaw{ InPad.Axes[GamepadAxisIndex(bInRight ? EKeyCode::Gamepad_RightX : EKeyCode::Gamepad_LeftX)],
+                             InPad.Axes[GamepadAxisIndex(bInRight ? EKeyCode::Gamepad_RightY : EKeyCode::Gamepad_LeftY)] };
         return PastDeadZone(lRaw, m_GamepadSettings.StickDeadZone, m_GamepadSettings.StickFullAt);
     }
 
     float InputManager::TriggerOf(const GamepadState& InPad, const bool bInRight) const noexcept
     {
-        const float lRaw = InPad.Axes[PadAxisIndex(bInRight ? EKeyCode::Gamepad_RightTriggerAxis
+        const float lRaw = InPad.Axes[GamepadAxisIndex(bInRight ? EKeyCode::Gamepad_RightTriggerAxis
                                                             : EKeyCode::Gamepad_LeftTriggerAxis)];
         return PastDeadZone(Vector2F{lRaw, 0.f}, m_GamepadSettings.TriggerDeadZone, 1.f).x;
     }
@@ -369,7 +358,7 @@ namespace Opaax
 
         GamepadState& lPad = m_Gamepads[InPad];
         const bool bTrigger = InAxis == EKeyCode::Gamepad_LeftTriggerAxis || InAxis == EKeyCode::Gamepad_RightTriggerAxis;
-        lPad.Axes[PadAxisIndex(InAxis)] = Maths::Clamp(InValue, bTrigger ? 0.f : -1.f, 1.f);
+        lPad.Axes[GamepadAxisIndex(InAxis)] = Maths::Clamp(InValue, bTrigger ? 0.f : -1.f, 1.f);
 
         switch (InAxis)
         {
@@ -406,7 +395,7 @@ namespace Opaax
 
     void InputManager::SetGamepadButtonFrom(const Uint32 InPad, const EKeyCode InButton, const float InValue)
     {
-        const bool  bHeld     = m_Gamepads[InPad].Held[PadKeyIndex(InButton)];
+        const bool  bHeld     = m_Gamepads[InPad].Held[GamepadKeyIndex(InButton)];
         const float lPressAt  = m_GamepadSettings.PressAt;
         const float lStaysFor = Maths::Min(m_GamepadSettings.ReleaseAt, lPressAt);
 
@@ -420,12 +409,16 @@ namespace Opaax
             return;
         }
 
-        const Uint16 lPadKey = PadKeyIndex(InButton);
+        const Uint16 lPadKey = GamepadKeyIndex(InButton);
         if (m_Gamepads[InPad].Held[lPadKey] == bInDown)
         {
             return;
         }
         m_Gamepads[InPad].Held[lPadKey] = bInDown;
+        if (bInDown)
+        {
+            m_LastGamepad = InPad;
+        }
 
         bool bHeldByAny = false;
         for (const GamepadState& lPad : m_Gamepads)

@@ -7,6 +7,7 @@ namespace Opaax
 {
     class IFramebuffer;   // engine RHI types, held by reference
     class ITexture2D;
+    class InputManager;
 }
 
 namespace Opaax::Editor
@@ -83,5 +84,15 @@ namespace Opaax::Editor
          * @return An invalid image when the texture is not uploaded yet (normal; draw a fallback)
          */
         virtual EditorImage GetTextureImage(ITexture2D& InTexture) = 0;
+
+        // =============================================================================
+        // Input
+    public:
+        /**
+         * Feeds InOutInput one frame of what the player holds: the keys, the mouse's buttons and wheel, in
+         * whichever of the editor's OS windows has the focus, and the gamepads. For a tool that listens for
+         * a key: an asset's window can be an OS window of its own, whose keys the application never hears.
+         */
+        virtual void FeedInput(InputManager& InOutInput) = 0;
     };
 }

@@ -18,16 +18,29 @@ namespace Opaax
         // =============================================================================
     public:
         /**
-         * Reads every gamepad, once a frame after glfwPollEvents.
+         * Reads the gamepads, once a frame after glfwPollEvents.
          * @param bInFocused The window has the focus. Without it only a connection is sent; a button held
          *        when it comes back is not a press.
+         * @param InMaxGamepads How many are read, up to MAX_GAMEPADS. One more plugged in waits for a place;
+         *        0 does not touch GLFW's joysticks at all
          * @param InSend Told of each event, within the call
          */
-        void Poll(bool bInFocused, const TFunction<void(Event&)>& InSend);
+        void Poll(bool bInFocused, Uint32 InMaxGamepads, const TFunction<void(Event&)>& InSend);
 
     private:
-        /** Joysticks come and go: each gamepad has a place in m_Pads while it is connected. */
-        void UpdateConnections(const TFunction<void(Event&)>& InSend);
+        /** Joysticks come and go: each gamepad read has a place in m_Pads while it is connected. */
+        void UpdateConnections(Uint32 InMaxGamepads, const TFunction<void(Event&)>& InSend);
+
+        /** Frees the places of the gamepads unplugged, and those past InMaxGamepads. @return Whether one was */
+        bool DropGamepads(Uint32 InMaxGamepads, const TFunction<void(Event&)>& InSend);
+
+        /** Gives the free places to the gamepads that have none. */
+        void AddGamepads(Uint32 InMaxGamepads, const TFunction<void(Event&)>& InSend);
+
+        void Connect(Uint32 InPad, Int32 InJoystick, const TFunction<void(Event&)>& InSend);
+
+        /** Whether a gamepad in m_Pads is GLFW's InJoystick. */
+        bool IsRead(Int32 InJoystick) const noexcept;
 
         // =============================================================================
         // Members

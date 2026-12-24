@@ -793,7 +793,7 @@ text in the selected face and what a style request resolves to.
 backend, physics (gravity, world bounds) and audio settings; `Renderer.config` the renderer's;
 `Cursor.config` the game's mouse cursor (its default, when it hides, whether it stays in the window:
 [Customizing.md](Customizing.md#the-mouse-cursor)); `Input.config` how a gamepad's sticks and triggers are
-read ([Input.md](Input.md#dead-zones-inputconfig)); `EditorImgui.config` the editor's look. They are edited in the editor's Config panel; a missing key
+read ([Input.md](Input.md#settings-inputconfig)); `EditorImgui.config` the editor's look. They are edited in the editor's Config panel; a missing key
 keeps its default. Automation reads them with `config.get` and changes one for a run with `config.set`.
 
 The audio settings name the mix tree under the master, `Audio.Bus` (a listed `Buses` replaces the

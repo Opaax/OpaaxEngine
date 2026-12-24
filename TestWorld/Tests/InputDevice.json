@@ -1,0 +1,293 @@
+[
+    {
+        "id": "play",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/UI.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.2
+        }
+    },
+    {
+        "id": "keyboard-first",
+        "command": "input.device",
+        "expect": {
+            "device": "KeyboardMouse"
+        }
+    },
+    {
+        "id": "pointer-on-button",
+        "command": "ui.hover",
+        "params": {
+            "widget": "ClickButton"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "plug-in",
+        "command": "input.gamepad",
+        "params": {
+            "type": "Switch"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "plugged-in-is-not-used",
+        "command": "input.device",
+        "expect": {
+            "device": "KeyboardMouse",
+            "gamepadType": "Switch"
+        }
+    },
+    {
+        "id": "cursor-shown",
+        "command": "cursor.info",
+        "expect": {
+            "visible": true,
+            "pointer": true
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Up"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "gamepad-used",
+        "command": "input.device",
+        "expect": {
+            "device": "Gamepad",
+            "gamepadType": "Switch"
+        }
+    },
+    {
+        "id": "cursor-hidden",
+        "command": "cursor.info",
+        "expect": {
+            "visible": false,
+            "forced": false,
+            "pointer": false
+        }
+    },
+    {
+        "id": "click-refused",
+        "command": "ui.click",
+        "params": {
+            "widget": "ClickButton"
+        },
+        "expectFailure": true
+    },
+    {
+        "id": "click-wakes-the-cursor",
+        "command": "input.key",
+        "params": {
+            "key": "Mouse_Left"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "cursor-back",
+        "command": "cursor.info",
+        "expect": {
+            "visible": true,
+            "pointer": true
+        }
+    },
+    {
+        "id": "back-on-the-mouse",
+        "command": "input.device",
+        "expect": {
+            "device": "KeyboardMouse"
+        }
+    },
+    {
+        "id": "wake-clicked-no-button",
+        "command": "expect.value",
+        "params": {
+            "entity": "Hud",
+            "path": "UIProbe/Clicks",
+            "equals": 0
+        }
+    },
+    {
+        "id": "wake-reached-no-game",
+        "command": "expect.value",
+        "params": {
+            "entity": "Hud",
+            "path": "UIProbe/GameClicks",
+            "equals": 0
+        }
+    },
+    {
+        "id": "click",
+        "command": "ui.click",
+        "params": {
+            "widget": "ClickButton"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "clicked",
+        "command": "expect.value",
+        "params": {
+            "entity": "Hud",
+            "path": "UIProbe/Clicks",
+            "equals": 1
+        }
+    },
+    {
+        "command": "input.mouse",
+        "params": {
+            "x": 400,
+            "y": 300
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "command": "input.stick",
+        "params": {
+            "x": 1
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "stick-used",
+        "command": "input.device",
+        "expect": {
+            "device": "Gamepad"
+        }
+    },
+    {
+        "command": "input.mouse",
+        "params": {
+            "x": 403,
+            "y": 300
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "mouse-bumped",
+        "command": "input.device",
+        "expect": {
+            "device": "Gamepad"
+        }
+    },
+    {
+        "command": "input.mouse",
+        "params": {
+            "x": 460,
+            "y": 300
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "mouse-moved-stick-still-held",
+        "command": "input.device",
+        "expect": {
+            "device": "KeyboardMouse"
+        }
+    },
+    {
+        "id": "cursor-back-by-moving",
+        "command": "cursor.info",
+        "expect": {
+            "visible": true
+        }
+    },
+    {
+        "command": "input.stick",
+        "params": {}
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Bottom"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "unplug",
+        "command": "input.gamepad",
+        "params": {
+            "connected": false
+        },
+        "expect": {
+            "gamepads": []
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "unplugged-gives-the-keyboard-back",
+        "command": "input.device",
+        "expect": {
+            "device": "KeyboardMouse"
+        }
+    }
+]

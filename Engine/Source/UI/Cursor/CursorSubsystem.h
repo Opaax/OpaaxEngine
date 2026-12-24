@@ -4,11 +4,14 @@
 #include "Engine/GameInstance/GameInstanceSubsystem.h"
 #include "Resources/Asset/AssetHandle.h"
 #include "UI/Cursor/CursorController.h"
+#include "UI/Cursor/PointerWake.h"
 #include "UI/Cursor/UICursor.h"
 
 namespace Opaax
 {
     class Config_Cursor;
+    class InputDeviceSubsystem;
+    class InputMappingSubsystem;
     class UISubsystem;
     class Window;
 
@@ -121,6 +124,9 @@ namespace Opaax
         /** Whether the cursor shows this frame: forced, else Cursor.config's policy. */
         bool UpdateVisible(float InDeltaSeconds);
 
+        /** Whether a menu's cursor is hidden because the player uses a gamepad. */
+        bool IsHiddenByGamepad() const;
+
         // =========================================================================
         // Members
         // =========================================================================
@@ -128,6 +134,11 @@ namespace Opaax
         Config_Cursor*   m_Config = nullptr;   // resolved in Startup
         UISubsystem*     m_UI     = nullptr;   // resolved in Startup; may be null
         Window*          m_Window = nullptr;   // the game's window, resolved in Startup; null in the editor
+
+        // Resolved in Startup; may be null.
+        InputDeviceSubsystem*  m_Device  = nullptr;
+        InputMappingSubsystem* m_Mapping = nullptr;
+
         CursorController m_Controller;
 
         CursorChoice m_GameCursor;
@@ -139,6 +150,10 @@ namespace Opaax
         bool            m_bConfined     = false;
         bool            m_bShownByMove  = false;
         float           m_IdleSeconds   = 0.f;
+
+        // The click that brings the cursor back.
+        PointerWake m_Wake;
+        bool        m_bHiddenByGamepad = false;
 
         // Pictures loaded, by asset path: kept so each loads once.
         TUnorderedMap<OpaaxString, TAssetHandle<UICursor>> m_Pictures;

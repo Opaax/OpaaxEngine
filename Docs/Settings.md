@@ -110,6 +110,8 @@ for (const Opaax::InputKeyMapping& lMapping : lInput.GetKeyMappings("Input/Contr
 {
     // lMapping.Slot.Action, lMapping.Key (the player's), lMapping.IsRebound()
 }
+// One device's, for a menu with a keyboard page and a gamepad page:
+// lInput.GetKeyMappings("Input/Controls.opaaxasset", Opaax::EInputDevice::Gamepad)
 
 const Opaax::InputKeySlot lJump{ "Input/Controls.opaaxasset", OPAAX_ID("Jump"), Opaax::EKeyCode::Space };
 const Opaax::InputRebindResult lResult = lInput.Rebind(lJump, Opaax::EKeyCode::E, Opaax::EKeyConflictPolicy::Swap);
@@ -124,6 +126,9 @@ GetUserSettings().Save();                                     // kept with the o
 - **Conflicts** are within the mapping's own context: another context (a vehicle's) is active at
   other times, or above it. `Refuse` changes nothing and lists the mappings on the key, for the menu to
   ask; `Swap` gives the other mapping the key the rebound one had; `Replace` clears it.
+- **A mapping keeps its device:** a gamepad's never takes a key of the keyboard (`WrongDevice`), so the
+  player rebinds one without losing the other. It keeps what it gives too: a button takes a button, a whole
+  stick a whole stick, a trigger's value another axis (`WrongKind`).
 - **Locked contexts:** an asset with `bRebindable` off (a menu's Escape) is not the player's to
   change (`Locked`), and once known its keys are never given to another mapping (`Reserved`),
   whatever the policy.
@@ -147,7 +152,7 @@ GetUserSettings().Save();                                     // kept with the o
 
 ```cpp
 lInput.OnKeyCaptured().AddMember(this, &ControlsMenu::HandleKeyCaptured);   // RemoveAll(this) when it goes
-lInput.BeginKeyCapture();                                                    // "Press a key for Jump..."
+lInput.BeginKeyCapture(m_Slot);                                              // "Press a key for Jump..."
 
 void ControlsMenu::HandleKeyCaptured(const Opaax::EKeyCode InKey)
 {
@@ -158,11 +163,14 @@ void ControlsMenu::HandleKeyCaptured(const Opaax::EKeyCode InKey)
 }
 ```
 
-- The next key or mouse button pressed is taken, a wheel notch included. A key held when the capture
+- `BeginKeyCapture(Slot)` takes a key that mapping can have: on its device, and a stick for a stick.
+  `BeginKeyCapture()` takes any button of any device.
+- The next key or button pressed is taken, a wheel notch included. A key held when the capture
   begins (the click or the Enter that asked) counts only once released and pressed again.
-- **Escape cancels** (`EKeyCode::None`), and so does `CancelKeyCapture`.
+- **Escape cancels** (`EKeyCode::None`), and so do a gamepad's View button (Share, -) and
+  `CancelKeyCapture`.
 - While it waits, no key drives an action, and **the UI gets no input**: the click that gives
-  `Mouse_Left` presses no button. The key taken, or the Escape that cancelled, drives nothing until
+  `Mouse_Left` presses no button. The key taken, or the one that cancelled, drives nothing until
   released, so binding Jump to Space does not jump.
 - `IsCapturingKey` says it waits; `IsHoldingInput` also covers the key still held.
   `GetLastCapturedKey` is the key the last capture took, for a menu that reads it instead of listening.
