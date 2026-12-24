@@ -7,9 +7,9 @@
 namespace Opaax
 {
     // =============================================================================
-    // UISoundModifier — plays its widget's sounds through the canvas's audio (IUIAudio): on hover, press,
-    //   click (the Activate stage), show and hide. On a widget following a button, its button's hover
-    //   and click. A disabled button is never hovered, so it is silent. A Preset (a UISoundSet asset)
+    // UISoundModifier — plays its widget's sounds through the canvas's audio (IUIAudio): on hover, focus
+    //   (a direction came to it), press, click (the Activate stage), show and hide. On a widget
+    //   following a button, its button's hover and click. A disabled button is never hovered, so it is silent. A Preset (a UISoundSet asset)
     //   wins over its own Sounds when it names one that loads.
     // =============================================================================
     class UISoundModifier final : public UIModifier
@@ -24,7 +24,7 @@ namespace Opaax
         OPAAX_PROPERTIES(UISoundModifier,
                          OPAAX_PROP(Preset).SetTooltip("A UI Sounds asset. When set, its sounds are used\n"
                                                        "instead of the ones below."),
-                         OPAAX_PROP(Sounds).SetTooltip("What plays on hover, press, click, show and hide."))
+                         OPAAX_PROP(Sounds).SetTooltip("What plays on hover, focus, press, click, show and hide."))
 
         /** The sounds in use: the Preset's through the owner's canvas, else Sounds (one warning). */
         const UISounds& GetSounds() const;

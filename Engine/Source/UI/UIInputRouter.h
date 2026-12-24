@@ -8,6 +8,7 @@ namespace Opaax
 {
     class InputManager;
     class UICanvas;
+    class UINavigator;
 
     // =============================================================================
     // UIInputRouter — routes one frame of raw input to the UI canvas and reports which keys
@@ -29,13 +30,19 @@ namespace Opaax
 
             // A Move this frame whatever the mouse did (a script put the pointer on a widget).
             bool bForceMove = false;
+
+            // Turns the keys and the gamepad into directions, Accept and Back for the screen that has the
+            // focus; null moves in no menu. DeltaTime is the frame's, for a held direction's repeat.
+            UINavigator* Navigator = nullptr;
+            double       DeltaTime = 0.0;
         };
 
         /**
          * Routes this frame according to the mode:
-         *  - GameOnly:  nothing routed or consumed.
+         *  - GameOnly:  nothing routed; consumed are only the keys a menu used and that are still held.
          *  - GameAndUI: pointer, wheel and keys routed; what a widget handled is marked in OutConsumed
-         *               (a scroll it handled: every wheel code).
+         *               (a scroll it handled: every wheel code), and the keys that move in the menus
+         *               while a screen has the focus (UICanvas::FocusScreen).
          *  - UIOnly:    routed, and every key is marked in OutConsumed (but the mouse's while the
          *               pointer is off).
          * @param OutConsumed Pass it to InputMappingSubsystem::ConsumeThisFrame

@@ -13,6 +13,7 @@
 #include "Object/ObjectMacros.h"
 #include "Object/ObjectPtr.h"
 #include "UI/Cursor/UICursor.h"   // complete: a widget visits its cursor reference
+#include "UI/Navigation/UINavigation.h"
 #include "UI/UIEvents.h"
 #include "UI/UIAssetProvider.h"
 #include "UI/UIModifier.h"
@@ -85,6 +86,8 @@ namespace Opaax
         EUIStateSource StateSource = EUIStateSource::Self;
         /** The mouse cursor while the pointer is over me; unset: my parent's, else the game's. */
         CursorChoice   Cursor;
+        /** How the directions, Accept and Back use me (the arrows, a gamepad). */
+        UINavigation   Navigation;
 
         OPAAX_PROPERTIES(UIWidget,
                          OPAAX_PROP(Name),
@@ -95,7 +98,8 @@ namespace Opaax
                          OPAAX_PROP(StateSource).SetTooltip("Button: show the state of the nearest button above\n"
                                                             "(its hover, press, disabled), not my own."),
                          OPAAX_PROP(Cursor).SetTooltip("The mouse cursor while the pointer is over this widget.\n"
-                                                       "Unset: the parent's, else the game's."))
+                                                       "Unset: the parent's, else the game's."),
+                         OPAAX_PROP(Navigation).SetTooltip("Moving in a menu with the arrows or a gamepad."))
 
         void SetRect(const UIRect& InRect);
 
@@ -233,6 +237,9 @@ namespace Opaax
          */
         virtual bool HoldsPress() const { return true; }
 
+        /** Whether a direction can bring the focus to me now: focusable, taking input, shown and not hiding. */
+        bool CanTakeFocus() const;
+
         /** True while the pointer is over me or a widget in me. */
         bool IsUnderPointer() const;
 
@@ -257,7 +264,8 @@ namespace Opaax
         /**
          * My state now: my preview state when set; my button's when I follow one (StateSource); else
          * from my canvas's pointer and focus: Disabled, else Pressed (held on me or a widget in me, and
-         * the pointer still over it), else Hovered, else Focused, else Normal.
+         * the pointer still over it, or held with Accept), else Hovered, else Focused (while the canvas
+         * shows the focus), else Normal.
          */
         EUIInteractionState GetInteractionState() const;
 
@@ -274,6 +282,12 @@ namespace Opaax
 
         /** Whether I and every parent have bVisible on. */
         bool IsShownInTree() const noexcept;
+
+        /** Whether I or a parent is between Hide() and the end of its tweens. */
+        bool IsHidingInTree() const noexcept;
+
+        /** Whether I am InAncestor or under it. */
+        bool IsInTreeOf(const UIWidget& InAncestor) const noexcept;
 
         // =============================================================================
         // Show and hide — with the modifiers that animate them. Writing bVisible stays the instant way.
@@ -339,6 +353,16 @@ namespace Opaax
     public:
         virtual EUIReply OnPointerEvent(const UIPointerEvent& InEvent) { (void)InEvent; return EUIReply::Unhandled; }
         virtual EUIReply OnKeyEvent(const UIKeyEvent& InEvent)         { (void)InEvent; return EUIReply::Unhandled; }
+
+        /**
+         * A direction, Accept or Back, asked of the focused widget then its parents up to the screen's root.
+         * Unhandled, the canvas acts: a direction moves the focus, Back clicks the screen's BackButton. A
+         * slider handles Left and Right here.
+         */
+        virtual EUIReply OnNavEvent(const UINavEvent& InEvent)         { (void)InEvent; return EUIReply::Unhandled; }
+
+        /** The focus came to a widget under me, at InBounds: a scroll box scrolls to show it. */
+        virtual void RevealBounds(const Bounds2D& InBounds)            { (void)InBounds; }
 
         // =============================================================================
         // Bindings — read once per frame, before the walk

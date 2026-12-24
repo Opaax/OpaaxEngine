@@ -1,0 +1,11 @@
+{
+    "Class": "InputActionAsset",
+    "Properties": {
+        "Description": "In a menu: presses the focused button.",
+        "HoldSeconds": 0.5,
+        "Modifiers": [],
+        "Name": "UI.Accept",
+        "ValueType": "Bool"
+    },
+    "Version": 1
+}

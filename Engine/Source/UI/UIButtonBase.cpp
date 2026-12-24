@@ -52,6 +52,46 @@ void Opaax::UIButtonBase::SetEnabled(bool bInEnabled)
     }
 }
 
+void Opaax::UIButtonBase::StartPress()
+{
+    bIsPressed = true;
+    OnPressedStart.Broadcast();
+}
+
+void Opaax::UIButtonBase::StopPress(const bool bInClick)
+{
+    if (!bIsPressed)
+    {
+        return;
+    }
+
+    bIsPressed = false;
+    OnPressedStop.Broadcast();
+
+    if (bInClick)
+    {
+        NotifyActivated();   // before OnClick: a click handler may close the canvas
+        OnClick.Broadcast();
+    }
+}
+
+Opaax::EUIReply Opaax::UIButtonBase::OnNavEvent(const UINavEvent& InEvent)
+{
+    if (!bIsEnabled || InEvent.Action != EUINavAction::Accept)
+    {
+        return EUIReply::Unhandled;
+    }
+
+    switch (InEvent.Phase)
+    {
+    case EUINavPhase::Pressed:   StartPress();     break;
+    case EUINavPhase::Released:  StopPress(true);  break;
+    case EUINavPhase::Cancelled: StopPress(false); break;
+    case EUINavPhase::Repeated:  break;
+    }
+    return EUIReply::Handled;
+}
+
 Opaax::EUIReply Opaax::UIButtonBase::OnPointerEvent(const UIPointerEvent& InEvent)
 {
     // A disabled button does not take clicks (they fall through).
@@ -68,12 +108,8 @@ Opaax::EUIReply Opaax::UIButtonBase::OnPointerEvent(const UIPointerEvent& InEven
 
     case EUIPointerEventType::Leave:
         // Leaving cancels the press: it ends here, and the release, wherever it is, does not click.
-        if (bIsPressed)
-        {
-            bIsPressed = false;
-            OnPressedStop.Broadcast();
-        }
-        
+        StopPress(false);
+
         OnHoveredStop.Broadcast();
         
         return EUIReply::Unhandled;
@@ -84,33 +120,18 @@ Opaax::EUIReply Opaax::UIButtonBase::OnPointerEvent(const UIPointerEvent& InEven
             return EUIReply::Unhandled;
         }
         
-        bIsPressed = true;
-        
-        OnPressedStart.Broadcast();
-        
+        StartPress();
         return EUIReply::Handled;
 
     case EUIPointerEventType::Up:
+        if (InEvent.Button != EUIPointerButton::Primary)
         {
-            if (InEvent.Button != EUIPointerButton::Primary) { return EUIReply::Unhandled; }
-
-            const bool lWasPressed = bIsPressed;
-            bIsPressed = false;
-
-            // A press ends at its release; it clicks only inside. The Up is consumed either way (we captured it).
-            if (lWasPressed)
-            {
-                OnPressedStop.Broadcast();
-
-                if (GetBounds().Contains(InEvent.Position))
-                {
-                    NotifyActivated();   // before OnClick: a click handler may close the canvas
-                    OnClick.Broadcast();
-                }
-            }
-            
-            return EUIReply::Handled;
+            return EUIReply::Unhandled;
         }
+
+        // A press ends at its release; it clicks only inside. The Up is consumed either way (we captured it).
+        StopPress(GetBounds().Contains(InEvent.Position));
+        return EUIReply::Handled;
 
     default:
         return UIWidget::OnPointerEvent(InEvent);

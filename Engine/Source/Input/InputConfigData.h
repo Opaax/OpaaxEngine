@@ -3,7 +3,9 @@
 #include <nlohmann/json.hpp>
 
 #include "Core/Reflection/OpaaxProperty.h"
-#include "Input/Gamepad/GamepadTypes.h"   // MAX_GAMEPADS
+#include "Input/Assets/InputMappingContextAsset.h"   // complete: the config visits its context reference
+#include "Input/Gamepad/GamepadTypes.h"              // MAX_GAMEPADS
+#include "Resources/Asset/AssetRef.h"
 
 namespace Opaax
 {
@@ -70,17 +72,51 @@ namespace Opaax
     };
 
     // =============================================================================
-    // InputConfigData — how the input devices are read (Input.config).
+    // InputNavigationSettings — moving in the menus with the arrows or a gamepad (Docs/UI.md).
+    // =============================================================================
+    struct InputNavigationSettings
+    {
+        /** The engine's keys: a game copies the asset and names its own here. */
+        static constexpr const char* DEFAULT_CONTEXT = "/Engine/Input/UINavigation.opaaxasset";
+
+        /** Drives the UI.Up, UI.Down, UI.Left, UI.Right, UI.Accept and UI.Back actions. */
+        TAssetRef<InputMappingContextAsset> Context{ OpaaxString(DEFAULT_CONTEXT) };
+
+        float RepeatDelay    = 0.4f;
+        float RepeatInterval = 0.1f;
+
+        // Nintendo's place: Accept on the right button, Back on the bottom one.
+        bool bSwapOnSwitch = true;
+
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(InputNavigationSettings, Context, RepeatDelay, RepeatInterval,
+                                                    bSwapOnSwitch)
+
+        OPAAX_PROPERTIES(InputNavigationSettings,
+                         OPAAX_PROP(Context).SetTooltip("The keys and gamepad buttons that move in the menus, accept and go "
+                                                        "back (the UI.Up, UI.Down, UI.Left, UI.Right, UI.Accept and UI.Back "
+                                                        "actions)."),
+                         OPAAX_PROP(RepeatDelay).SetRange(0.f, 5.f).SetDragStep(0.01f)
+                             .SetTooltip("Seconds a direction is held before it repeats."),
+                         OPAAX_PROP(RepeatInterval).SetRange(0.f, 5.f).SetDragStep(0.01f)
+                             .SetTooltip("Seconds between two repeats. 0: a held direction does not repeat."),
+                         OPAAX_PROP(bSwapOnSwitch).SetTooltip("With a Switch gamepad, what the context gives the bottom and the "
+                                                              "right buttons is swapped: Accept is on the right."))
+    };
+
+    // =============================================================================
+    // InputConfigData — how the input devices are read, and the menus played with them (Input.config).
     // =============================================================================
     struct InputConfigData
     {
-        GamepadSettings     Gamepad;
-        InputDeviceSettings Device;
+        GamepadSettings         Gamepad;
+        InputDeviceSettings     Device;
+        InputNavigationSettings Navigation;
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(InputConfigData, Gamepad, Device)
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(InputConfigData, Gamepad, Device, Navigation)
 
         OPAAX_PROPERTIES(InputConfigData,
                          OPAAX_PROP(Gamepad),
-                         OPAAX_PROP(Device))
+                         OPAAX_PROP(Device),
+                         OPAAX_PROP(Navigation))
     };
 }

@@ -132,6 +132,26 @@ namespace Opaax
         }
     }
 
+    void UIScrollBox::RevealBounds(const Bounds2D& InBounds)
+    {
+        // How far each end is past the box's, along the axis; the content starts at the top, or the left.
+        const Bounds2D& lBox      = GetBounds();
+        const bool      bVertical = Axis == EUIAxis::Vertical;
+        const float     lBefore   = bVertical ? InBounds.Max().y - (lBox.Max().y - Padding.Top)
+                                              : (lBox.Min().x + Padding.Left) - InBounds.Min().x;
+        const float     lAfter    = bVertical ? (lBox.Min().y + Padding.Bottom) - InBounds.Min().y
+                                              : InBounds.Max().x - (lBox.Max().x - Padding.Right);
+
+        if (lBefore > 0.f)
+        {
+            ScrollBy(-lBefore);
+        }
+        else if (lAfter > 0.f)
+        {
+            ScrollBy(Maths::Min(lAfter, -lBefore));
+        }
+    }
+
     void UIScrollBox::ArrangeChildren(TDynArray<Bounds2D>& OutSlots) const
     {
         Layout().Arrange(GetBounds(), UIStackLayout::DesiredSizes(GetChildren()), GetScroll(), OutSlots);

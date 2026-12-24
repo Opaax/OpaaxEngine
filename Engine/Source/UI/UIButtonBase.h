@@ -9,13 +9,18 @@ namespace Opaax
     DECLARE_MULTICAST_DELEGATE(FButtonEventDelegate);
 
     // =============================================================================
-    // UIButtonBase — a clickable widget: takes the pointer's presses, fires the events and the Activate
-    //   stage. A subclass draws in Rebuild what GetInteractionState() says (UIButton: a brush per state).
+    // UIButtonBase — a clickable widget: takes the pointer's presses and Accept's (a key or a gamepad's
+    //   button, in a focused screen), fires the events and the Activate stage. A subclass draws in
+    //   Rebuild what GetInteractionState() says (UIButton: a brush per state).
     // =============================================================================
     class UIButtonBase : public UIWidget
     {
         OPAAX_OBJECT(UIButtonBase, UIWidget)
-        
+
+    public:
+        /** The directions come to a button unless its Navigation says no. */
+        UIButtonBase() { Navigation.bFocusable = true; }
+
         // =============================================================================
         // Get - Set
         // =============================================================================
@@ -29,6 +34,9 @@ namespace Opaax
         //~Begin UIWidget Interface
     public:
         EUIReply OnPointerEvent(const UIPointerEvent& InEvent) override;
+
+        /** Accept presses, and clicks when released. */
+        EUIReply OnNavEvent(const UINavEvent& InEvent) override;
 
         /** False while disabled: its transitions show Disabled. */
         bool IsInteractable() const override { return bIsEnabled; }
@@ -44,13 +52,16 @@ namespace Opaax
         // Members
         // =============================================================================
     public:
-        /** Fired on a click: Down then Up inside, without leaving in between (enabled), after the Activate stage. */
+        /**
+         * Fired on a click, after the Activate stage: Down then Up inside, without leaving in between (enabled),
+         * or Accept pressed then released with the focus still here.
+         */
         FButtonEventDelegate OnClick;
         /** Fired when the pointer comes over it, or it is enabled under the pointer. */
         FButtonEventDelegate OnHoveredStart;
         /** Fired when the pointer leaves it, or it is disabled under the pointer (a disabled button is never hovered). */
         FButtonEventDelegate OnHoveredStop;
-        /** Fired on the pointer with press event start (Down inside, enabled). */
+        /** Fired when a press starts: Down inside, or Accept (enabled). */
         FButtonEventDelegate OnPressedStart;
         /** Fired when a press ends: released, or cancelled by the pointer leaving (then no click follows). */
         FButtonEventDelegate OnPressedStop;
@@ -60,6 +71,10 @@ namespace Opaax
         FButtonEventDelegate OnEnabled;
 
     private:
+        void StartPress();
+
+        /** Ends a press under way; with bInClick, clicks. Nothing when it was cancelled before. */
+        void StopPress(bool bInClick);
 
         bool bIsEnabled   = true;
 

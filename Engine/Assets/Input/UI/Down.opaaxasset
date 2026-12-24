@@ -1,0 +1,11 @@
+{
+    "Class": "InputActionAsset",
+    "Properties": {
+        "Description": "In a menu: the focus goes down.",
+        "HoldSeconds": 0.5,
+        "Modifiers": [],
+        "Name": "UI.Down",
+        "ValueType": "Bool"
+    },
+    "Version": 1
+}

@@ -3,6 +3,7 @@
 #include "Core/EngineAPI.h"
 #include "Core/Log/Logger.h"
 #include "Engine/GameInstance/GameInstanceSubsystem.h"
+#include "UI/Navigation/UINavigator.h"
 #include "UI/UIInputMode.h"
 #include "UI/UIAudioPlayer.h"
 #include "UI/UICanvas.h"
@@ -15,6 +16,8 @@ namespace Opaax
     struct LevelLoadFinished;
     struct LevelLoadRequested;
     class  Config_Engine;
+    class  Config_Input;
+    class  InputDeviceSubsystem;
     class  InputMappingSubsystem;
     class  UICanvasAsset;
 
@@ -23,6 +26,9 @@ namespace Opaax
     // =============================================================================
     // UISubsystem — owns the game's UI canvas (HUD, menus). Lives for the whole game,
     //   across level changes. Submitted every frame.
+    //
+    //   A menu that calls GetCanvas().FocusScreen on its tree is played with the arrows and a gamepad:
+    //   the keys are Input.config's Navigation context, read again when the config changes.
     //
     //   Its trees draw by layer, the engine config's UI.Layers (Hud, Menu, Debug, Loading by default),
     //   a higher layer on top whatever the order they were mounted in. An edit of the list applies at once.
@@ -161,12 +167,22 @@ namespace Opaax
         /** The engine config's UI.Layers to the canvas, when the list changed; what is wrong with it is logged. */
         void ApplyLayers();
 
+        /** Input.config's Navigation: the mapping context when its path changed, and the repeat. */
+        void ApplyNavigation();
+
+        /** The frame's input to the canvas; what it used is told to the input mapping. */
+        void RouteInput(double InDeltaTime);
+
         // =========================================================================
         // Members
         // =========================================================================
     private:
         InputMappingSubsystem* m_Mapping = nullptr;   // resolved in Startup; may be null
+        InputDeviceSubsystem*  m_Device  = nullptr;   // resolved in Startup; may be null
         Config_Engine*         m_EngineConfig = nullptr;   // resolved in Startup
+        Config_Input*          m_InputConfig  = nullptr;   // resolved in Startup
+        UINavigator            m_Navigator;
+        OpaaxString            m_NavigationContext;        // the asset m_Navigator has
         /** The UI.Layers the canvas has, and the unlisted layers already warned about. */
         TDynArray<UILayerSettings> m_AppliedLayers;
         TUnorderedSet<OpaaxTag>    m_WarnedLayers;

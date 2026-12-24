@@ -1,0 +1,118 @@
+{
+    "Class": "InputMappingContextAsset",
+    "Properties": {
+        "Mappings": [
+            {
+                "Action": "/Engine/Input/UI/Up.opaaxasset",
+                "Key": "Up",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Up.opaaxasset",
+                "Key": "Gamepad_DPad_Up",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Up.opaaxasset",
+                "Key": "Gamepad_LeftStick_Up",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Down.opaaxasset",
+                "Key": "Down",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Down.opaaxasset",
+                "Key": "Gamepad_DPad_Down",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Down.opaaxasset",
+                "Key": "Gamepad_LeftStick_Down",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Left.opaaxasset",
+                "Key": "Left",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Left.opaaxasset",
+                "Key": "Gamepad_DPad_Left",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Left.opaaxasset",
+                "Key": "Gamepad_LeftStick_Left",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Right.opaaxasset",
+                "Key": "Right",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Right.opaaxasset",
+                "Key": "Gamepad_DPad_Right",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Right.opaaxasset",
+                "Key": "Gamepad_LeftStick_Right",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Accept.opaaxasset",
+                "Key": "Enter",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Accept.opaaxasset",
+                "Key": "Numpad_Enter",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Accept.opaaxasset",
+                "Key": "Space",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Accept.opaaxasset",
+                "Key": "Gamepad_FaceButton_Bottom",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Back.opaaxasset",
+                "Key": "Escape",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "/Engine/Input/UI/Back.opaaxasset",
+                "Key": "Gamepad_FaceButton_Right",
+                "Modifiers": [],
+                "bConsume": true
+            }
+        ],
+        "Priority": 0,
+        "bRebindable": false
+    },
+    "Version": 1
+}

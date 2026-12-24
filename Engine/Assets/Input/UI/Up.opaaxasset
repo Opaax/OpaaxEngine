@@ -1,0 +1,11 @@
+{
+    "Class": "InputActionAsset",
+    "Properties": {
+        "Description": "In a menu: the focus goes up.",
+        "HoldSeconds": 0.5,
+        "Modifiers": [],
+        "Name": "UI.Up",
+        "ValueType": "Bool"
+    },
+    "Version": 1
+}

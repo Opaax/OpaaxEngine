@@ -10,7 +10,7 @@ namespace Opaax
         {
             case EUIInteractionState::Hovered:  return Hovered;
             case EUIInteractionState::Pressed:  return Pressed;
-            case EUIInteractionState::Focused:  return Focused;
+            case EUIInteractionState::Focused:  return Focused == Normal ? Hovered : Focused;
             case EUIInteractionState::Disabled: return Disabled;
             case EUIInteractionState::Normal:   break;
         }

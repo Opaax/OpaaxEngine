@@ -16,6 +16,7 @@ namespace Opaax
     struct UISounds
     {
         OpaaxString Hover;   // the pointer comes over it (not again when a press is released)
+        OpaaxString Focus;   // the arrows or a gamepad come to it; empty: Hover's
         OpaaxString Press;   // pressed
         OpaaxString Click;   // its action fires (a button's click)
         OpaaxString Show;    // shown
@@ -23,10 +24,11 @@ namespace Opaax
         float       Volume = 1.f;
 
         // _WITH_DEFAULT: a missing key keeps its default.
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(UISounds, Hover, Press, Click, Show, Hide, Volume)
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(UISounds, Hover, Focus, Press, Click, Show, Hide, Volume)
 
         OPAAX_PROPERTIES(UISounds,
                          OPAAX_PROP(Hover).SetTooltip("Played when the pointer comes over it (a sound file or a clip definition)."),
+                         OPAAX_PROP(Focus).SetTooltip("Played when the arrows or a gamepad move to it. Empty: Hover's."),
                          OPAAX_PROP(Press).SetTooltip("Played when it is pressed."),
                          OPAAX_PROP(Click).SetTooltip("Played when its action fires: a button's click."),
                          OPAAX_PROP(Show).SetTooltip("Played when it is shown."),
@@ -47,7 +49,7 @@ namespace Opaax
         UISounds Sounds;
 
         OPAAX_PROPERTIES(UISoundSet,
-                         OPAAX_PROP(Sounds).SetTooltip("What plays on hover, press, click, show and hide."))
+                         OPAAX_PROP(Sounds).SetTooltip("What plays on hover, focus, press, click, show and hide."))
 
         //~Begin Object interface
         /** Keeps Volume at 0 or more. */

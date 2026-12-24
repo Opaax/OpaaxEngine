@@ -15,6 +15,7 @@ namespace Opaax
     // UIStateBrushes — what a widget draws in each interaction state, and how its tint moves between
     //   them. A state whose brush names no image shows Normal's image and border in its own tint, so
     //   one art with a colour per state takes one image (Unity's sprite swap falls back the same way).
+    //   A Focused brush left equal to Normal's shows Hovered's: the focus of a gamepad is always seen.
     // =============================================================================
     struct UIStateBrushes
     {
@@ -38,14 +39,15 @@ namespace Opaax
                          OPAAX_PROP(Normal),
                          OPAAX_PROP(Hovered).SetTooltip("With no image, Normal's image and border show in this tint."),
                          OPAAX_PROP(Pressed).SetTooltip("With no image, Normal's image and border show in this tint."),
-                         OPAAX_PROP(Focused).SetTooltip("With no image, Normal's image and border show in this tint."),
+                         OPAAX_PROP(Focused).SetTooltip("The arrows or a gamepad are on it. Left equal to Normal, Hovered shows.\n"
+                                                        "With no image, Normal's image and border show in this tint."),
                          OPAAX_PROP(Disabled).SetTooltip("With no image, Normal's image and border show in this tint."),
                          OPAAX_PROP(FadeDuration).SetRange(0.f, 10.f).SetDragStep(0.01f)
                              .SetTooltip("Seconds the tint takes to reach a new state's. 0 jumps.\n"
                                          "The image always swaps at once."),
                          OPAAX_PROP(FadeEase).SetTooltip("The curve of the tint's fade."))
 
-        /** The brush authored for InState, as it is. */
+        /** The brush authored for InState (Hovered's for a Focused equal to Normal). */
         const UIBrush& Get(EUIInteractionState InState) const noexcept;
 
         /** What InState draws: its brush, or, when that names no image, Normal's image and border in its tint. */

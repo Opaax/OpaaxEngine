@@ -99,7 +99,7 @@
         },
         "expect": {
             "interaction": "Focused",
-            "brush": "UI/SlicedButtons.opaaxasset#0"
+            "brush": "UI/SlicedButtons.opaaxasset#1"
         }
     },
     {

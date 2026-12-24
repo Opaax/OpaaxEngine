@@ -87,6 +87,12 @@ namespace Opaax
         {
             Play(GetSounds().Hover);
         }
+        else if (InTo == EUIInteractionState::Focused && GetOwner()->GetCanvas() != nullptr
+                 && GetOwner()->GetCanvas()->IsFocusMoving())
+        {
+            const UISounds& lSounds = GetSounds();
+            Play(lSounds.Focus.IsEmpty() ? lSounds.Hover : lSounds.Focus);
+        }
         else if (InTo == EUIInteractionState::Pressed)
         {
             Play(GetSounds().Press);
