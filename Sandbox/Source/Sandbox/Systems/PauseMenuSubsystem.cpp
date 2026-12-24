@@ -37,7 +37,8 @@ namespace Sandbox
         /** How long the menu takes to fade in or out. */
         constexpr float kFadeSeconds = 0.15f;
 
-        /** The modal's root: focused while the menu is up, so Escape reaches it in UIOnly. */
+        /** The modal's root: focused while the menu is up, so Escape, or a gamepad's
+         *  Start or right button, reaches it in UIOnly. */
         class PauseMenuPanel final : public UIWidget
         {
             OPAAX_OBJECT(PauseMenuPanel, UIWidget)
@@ -47,7 +48,9 @@ namespace Sandbox
 
             EUIReply OnKeyEvent(const UIKeyEvent& InEvent) override
             {
-                if (InEvent.bPressed && InEvent.Key == EKeyCode::Escape && OnEscape)
+                const bool bCloses = InEvent.Key == EKeyCode::Escape || InEvent.Key == EKeyCode::Gamepad_Special_Right
+                                  || InEvent.Key == EKeyCode::Gamepad_FaceButton_Right;
+                if (InEvent.bPressed && bCloses && OnEscape)
                 {
                     OnEscape();
                     return EUIReply::Handled;
