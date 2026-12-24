@@ -198,6 +198,7 @@ set(OPAAX_TEST_SOURCES
     World/WorldTickGateTests.cpp
 
     # Input
+    Input/GamepadTests.cpp
     Input/InputAssetTests.cpp
     Input/InputManagerTests.cpp
     Input/InputMappingTests.cpp

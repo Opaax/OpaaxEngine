@@ -6,7 +6,9 @@
 #include "Core/String/OpaaxString.hpp"
 #include "Core/Log/Logger.h"
 #include "Engine/Subsystems/EngineSubsystem.h"
+#include "Input/Gamepad/GamepadTypes.h"
 #include "Input/InputCodes.h"
+#include "Input/InputConfigData.h"
 
 // =============================================================================
 // InputManager
@@ -19,7 +21,9 @@ namespace Opaax
     // InputManager — which keys are held, and what changed this frame.
     //   Fed by the application as OS events arrive; everything else only reads it.
     //   Physical keys only; named actions are in InputMappingSubsystem.
-    //   Keyboard and mouse only (gamepad codes are refused).
+    //   Gamepads: every one connected drives the same player. A button is held while any of them holds
+    //   it, a stick or a trigger reads the one moved the most. Their dead zones and thresholds are
+    //   GamepadSettings.
     //   The wheel is never held: a notch presses and releases Mouse_WheelUp or Mouse_WheelDown in its
     //   frame, and Mouse_WheelAxis reads the notches of the frame.
     //   Text entry is apart from the keys: the characters typed this frame (GetTypedText), and the
@@ -29,10 +33,8 @@ namespace Opaax
     {
         OPAAX_OBJECT(InputManager, EngineSubsystem)
 
-        /**
-         * Every keyboard and mouse code is below this (gamepad starts at 10000).
-         */
-        static constexpr Uint16 KEY_STATE_COUNT = 512;
+        /** One state a key, by KeyIndex (KeyFromIndex gives the key back). */
+        static constexpr Uint16 KEY_STATE_COUNT = INPUT_KEY_COUNT;
 
         // =============================================================================
         // CTORS - DTORS
@@ -65,9 +67,13 @@ namespace Opaax
 
         /**
          * What InKey drives an action with this frame: 1 while held or tapped, else 0; for
-         * Mouse_WheelAxis, the notches turned (up positive, a fraction from a touchpad).
+         * Mouse_WheelAxis, the notches turned (up positive, a fraction from a touchpad); for a
+         * gamepad's axis, where it is (up and right positive); for a whole stick, how far it is moved.
          */
         float GetKeyValue(EKeyCode InKey) const noexcept;
+
+        /** GetKeyValue in x, but for a whole stick (Gamepad_Left2D): both its axes. */
+        Vector2F GetKeyValue2D(EKeyCode InKey) const noexcept;
 
         /**
          * Left or right modifier key.
@@ -99,6 +105,21 @@ namespace Opaax
         bool WasKeyboardPressedThisFrame() const noexcept { return m_bKeyboardPressedThisFrame; }
 
         // =============================================================================
+        // Query — gamepads
+        // =============================================================================
+    public:
+        /** Whether a gamepad's button, trigger or stick direction went down this frame. */
+        bool WasGamepadPressedThisFrame() const noexcept { return m_bGamepadPressedThisFrame; }
+
+        bool               IsGamepadConnected(Uint32 InPad) const noexcept;
+        EGamepadType       GetGamepadType(Uint32 InPad) const noexcept;
+        const OpaaxString& GetGamepadName(Uint32 InPad) const noexcept;
+
+        /** How the sticks and the triggers are read. */
+        const GamepadSettings& GetGamepadSettings() const noexcept { return m_GamepadSettings; }
+        void                   SetGamepadSettings(const GamepadSettings& InSettings) { m_GamepadSettings = InSettings; }
+
+        // =============================================================================
         // Query — text
         // =============================================================================
     public:
@@ -118,7 +139,8 @@ namespace Opaax
     public:
         /**
          * @param InRepeat OS key repeat: no state change, no press.
-         * The wheel codes are ignored: only OnMouseScrolled turns the wheel.
+         * The wheel codes are ignored: only OnMouseScrolled turns the wheel. A gamepad's button is
+         * the first gamepad's; its axes are ignored (OnGamepadAxis).
          */
         void OnKeyPressed(EKeyCode InKey, bool InRepeat);
         void OnKeyReleased(EKeyCode InKey);
@@ -130,6 +152,21 @@ namespace Opaax
 
         /** Adds to this frame's scroll; a notch up or down also taps Mouse_WheelUp or Mouse_WheelDown. */
         void OnMouseScrolled(float InXOffset, float InYOffset);
+
+        /** InPad is below MAX_GAMEPADS; another is ignored, by every gamepad call. */
+        void OnGamepadConnected(Uint32 InPad, EGamepadType InType, const OpaaxString& InName);
+
+        /** What the gamepad held is released. */
+        void OnGamepadDisconnected(Uint32 InPad);
+
+        void OnGamepadButtonPressed(Uint32 InPad, EKeyCode InButton);
+        void OnGamepadButtonReleased(Uint32 InPad, EKeyCode InButton);
+
+        /**
+         * Where an axis of InPad is, before any dead zone: -1 to 1 for a stick (up and right positive), 0
+         * to 1 for a trigger. Presses and releases the trigger's or the stick's directions too.
+         */
+        void OnGamepadAxis(Uint32 InPad, EKeyCode InAxis, float InValue);
 
         /** A character typed (the OS text input). Control characters and invalid codepoints are dropped. */
         void OnCharTyped(Uint32 InCodepoint);
@@ -171,6 +208,34 @@ namespace Opaax
         /** Presses and releases InKey within this frame, as a notch does. */
         void TapThisFrame(EKeyCode InKey);
 
+        /** A gamepad: what it is, and what it holds. */
+        struct GamepadState
+        {
+            bool         bConnected = false;
+            EGamepadType Type       = EGamepadType::Generic;
+            OpaaxString  Name;
+
+            /** By code, from Gamepad_FaceButton_Bottom. */
+            TFixedArray<bool, GAMEPAD_KEY_COUNT> Held{};
+
+            /** By code, from Gamepad_LeftTriggerAxis: as given, before any dead zone. */
+            TFixedArray<float, GAMEPAD_AXIS_COUNT> Axes{};
+        };
+
+        /** InPad holds InButton or not: the key changes with the first pad that holds it, and the last. */
+        void SetGamepadButton(Uint32 InPad, EKeyCode InButton, bool bInDown);
+
+        /** InButton of InPad, from a value: down at PressAt, up under ReleaseAt. */
+        void SetGamepadButtonFrom(Uint32 InPad, EKeyCode InButton, float InValue);
+
+        /** A stick of InPad past its dead zone, and a trigger. */
+        Vector2F StickOf(const GamepadState& InPad, bool bInRight) const noexcept;
+        float    TriggerOf(const GamepadState& InPad, bool bInRight) const noexcept;
+
+        /** The same, from the gamepad that moved it the most. */
+        Vector2F GetStick(bool bInRight) const noexcept;
+        float    GetTrigger(bool bInRight) const noexcept;
+
         // =============================================================================
         // Members
         // =============================================================================
@@ -194,6 +259,10 @@ namespace Opaax
         // Set by the feed, cleared by EndFrame.
         bool m_bMouseMovedThisFrame      = false;
         bool m_bKeyboardPressedThisFrame = false;
+        bool m_bGamepadPressedThisFrame  = false;
+
+        TFixedArray<GamepadState, MAX_GAMEPADS> m_Gamepads{};
+        GamepadSettings                         m_GamepadSettings;
 
         mutable bool m_bWarnedOutOfRange = false;
     };

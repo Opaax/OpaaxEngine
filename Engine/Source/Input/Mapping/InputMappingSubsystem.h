@@ -63,7 +63,7 @@ namespace Opaax
 
         /**
          * Adds a mapping context. Higher priority is evaluated (and consumes keys) first.
-         * Bindings to unknown actions or gamepad codes are skipped with a warning.
+         * Bindings to unknown actions or to no key are skipped with a warning.
          */
         bool AddContext(const InputMappingContext& InContext);
 
@@ -145,7 +145,7 @@ namespace Opaax
         // =========================================================================
     public:
         /**
-         * Waits for the next key or mouse button the player presses: a controls menu's "press a key".
+         * Waits for the next key, mouse button or gamepad button the player presses: a controls menu's "press a key".
          * A key held when it starts counts once released and pressed again, so the click or the Enter
          * that started it is not taken. Escape cancels. While it waits no key drives an action and the
          * UI gets no input; the key it takes, or the Escape that cancels, drives nothing until released.

@@ -10,8 +10,14 @@ namespace Opaax
 {
     inline constexpr LogCategory LogInputEvaluator{"InputEvaluator"};
 
-    /** Per-key "already consumed this frame" flags (e.g. keys the UI used). */
+    /** Per-key "already consumed this frame" flags (e.g. keys the UI used), by KeyIndex. */
     using InputKeyMask = TFixedArray<bool, InputManager::KEY_STATE_COUNT>;
+
+    /**
+     * Marks InKey in InOutMask, with every code that reads the same stick or trigger: a menu that used
+     * Gamepad_LeftStick_Up leaves nothing to a Gamepad_Left2D under it. A code that is no key's is ignored.
+     */
+    void ConsumeKey(InputKeyMask& InOutMask, EKeyCode InKey) noexcept;
 
     // =============================================================================
     // InputActionEvaluator — turns held keys into named action values, once per frame.
@@ -55,7 +61,7 @@ namespace Opaax
     public:
         /**
          * Adds a mapping context, keeping the stack sorted by priority (highest first).
-         * Bindings to unknown actions or gamepad codes are skipped with a warning.
+         * Bindings to unknown actions or to no key are skipped with a warning.
          * Adding a context that is already active does nothing.
          * @return True if the context is active
          */
@@ -110,7 +116,7 @@ namespace Opaax
 
         ActionEntry* FindEntry(OpaaxStringID InName) noexcept;
 
-        /** InBindings without those AddContext refuses (an unknown action, a gamepad code), each logged. */
+        /** InBindings without those AddContext refuses (an unknown action, no key's code), each logged. */
         TDynArray<InputKeyBinding> AcceptBindings(OpaaxStringID InContext, const TDynArray<InputKeyBinding>& InBindings) const;
 
         TDynArray<ActionEntry>         m_Actions;

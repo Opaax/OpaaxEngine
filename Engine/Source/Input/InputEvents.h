@@ -3,6 +3,8 @@
 #include "Core/EngineAPI.h"
 #include "Core/OpaaxTypes.h"
 #include "Core/Events/Event.h"
+#include "Core/String/OpaaxString.hpp"
+#include "Input/Gamepad/GamepadTypes.h"
 #include "Input/InputCodes.h"
 
 namespace Opaax
@@ -176,5 +178,102 @@ namespace Opaax
 
     private:
         MouseScrolled m_Data;
+    };
+
+    // -----------------------------------------------------------------------------
+    // GamepadConnected — an application event: known whoever has the input then
+    class GamepadConnectedEvent final : public Event
+    {
+    public:
+        GamepadConnectedEvent(const Uint32 InPad, const EGamepadType InType, const OpaaxString& InName)
+            : m_Pad(InPad), m_Type(InType), m_Name(InName) {}
+
+        FORCEINLINE Uint32             GetPad()  const noexcept { return m_Pad; }
+        FORCEINLINE EGamepadType       GetType() const noexcept { return m_Type; }
+        FORCEINLINE const OpaaxString& GetPadName() const noexcept { return m_Name; }
+
+        OPAAX_EVENT_CLASS_TYPE(EEventType::GamepadConnected)
+        OPAAX_EVENT_CLASS_CATEGORY(EEventCategory::Application | EEventCategory::Gamepad)
+
+    private:
+        Uint32       m_Pad  = 0;
+        EGamepadType m_Type = EGamepadType::Generic;
+        OpaaxString  m_Name;
+    };
+
+    // -----------------------------------------------------------------------------
+    // GamepadDisconnected
+    class GamepadDisconnectedEvent final : public Event
+    {
+    public:
+        explicit GamepadDisconnectedEvent(const Uint32 InPad) noexcept : m_Pad(InPad) {}
+
+        FORCEINLINE Uint32 GetPad() const noexcept { return m_Pad; }
+
+        OPAAX_EVENT_CLASS_TYPE(EEventType::GamepadDisconnected)
+        OPAAX_EVENT_CLASS_CATEGORY(EEventCategory::Application | EEventCategory::Gamepad)
+
+    private:
+        Uint32 m_Pad = 0;
+    };
+
+    // -----------------------------------------------------------------------------
+    // GamepadButton — which gamepad, which button
+    struct GamepadButton
+    {
+        Uint32   Pad    = 0;
+        EKeyCode Button = EKeyCode::None;
+    };
+
+    class GamepadButtonPressedEvent final : public Event
+    {
+    public:
+        GamepadButtonPressedEvent(const Uint32 InPad, const EKeyCode InButton) noexcept : m_Data{InPad, InButton} {}
+
+        FORCEINLINE const GamepadButton& GetPayload() const noexcept { return m_Data; }
+
+        OPAAX_EVENT_CLASS_TYPE(EEventType::GamepadButtonPressed)
+        OPAAX_EVENT_CLASS_CATEGORY(EEventCategory::Input | EEventCategory::Gamepad)
+
+    private:
+        GamepadButton m_Data;
+    };
+
+    class GamepadButtonReleasedEvent final : public Event
+    {
+    public:
+        GamepadButtonReleasedEvent(const Uint32 InPad, const EKeyCode InButton) noexcept : m_Data{InPad, InButton} {}
+
+        FORCEINLINE const GamepadButton& GetPayload() const noexcept { return m_Data; }
+
+        OPAAX_EVENT_CLASS_TYPE(EEventType::GamepadButtonReleased)
+        OPAAX_EVENT_CLASS_CATEGORY(EEventCategory::Input | EEventCategory::Gamepad)
+
+    private:
+        GamepadButton m_Data;
+    };
+
+    // -----------------------------------------------------------------------------
+    // GamepadAxisMoved — a stick's axis (up and right positive) or a trigger, before any dead zone
+    struct GamepadAxisMoved
+    {
+        Uint32   Pad   = 0;
+        EKeyCode Axis  = EKeyCode::None;
+        float    Value = 0.f;
+    };
+
+    class GamepadAxisMovedEvent final : public Event
+    {
+    public:
+        GamepadAxisMovedEvent(const Uint32 InPad, const EKeyCode InAxis, const float InValue) noexcept
+            : m_Data{InPad, InAxis, InValue} {}
+
+        FORCEINLINE const GamepadAxisMoved& GetPayload() const noexcept { return m_Data; }
+
+        OPAAX_EVENT_CLASS_TYPE(EEventType::GamepadAxisMoved)
+        OPAAX_EVENT_CLASS_CATEGORY(EEventCategory::Input | EEventCategory::Gamepad)
+
+    private:
+        GamepadAxisMoved m_Data;
     };
 }

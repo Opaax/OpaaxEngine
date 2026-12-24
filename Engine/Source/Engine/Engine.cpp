@@ -20,6 +20,7 @@
 #include "Engine/GameInstance/GameInstanceManager.h"
 #include "Engine/Registries/AutoRegistration.h"
 #include "Engine/Subsystems/EngineEventBus.h"
+#include "Input/Config_Input.h"
 #include "Input/InputManager.h"
 #include "Renderer/Camera/CameraManager.h"
 #include "Renderer/RendererManager.h"
@@ -365,6 +366,11 @@ namespace Opaax
         m_TagsConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Tags>();
         m_TagsConfig->OnChanged().AddMember(this, &Engine::HandleTagsConfigChanged);
 
+        // How the gamepads are read, now and whenever Input.config changes.
+        m_InputConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Input>();
+        m_InputConfig->OnChanged().AddMember(this, &Engine::HandleInputConfigChanged);
+        HandleInputConfigChanged();
+
         // Renderer.config bVSync decides whether deltas snap to the screen.
         m_RendererConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Renderer>();
         m_RendererConfig->OnChanged().AddMember(&m_Timing, &FrameTiming::ApplyRefresh);
@@ -571,6 +577,14 @@ namespace Opaax
         }
     }
 
+    void Engine::HandleInputConfigChanged()
+    {
+        if (m_InputConfig != nullptr && m_InputManager != nullptr)
+        {
+            m_InputManager->SetGamepadSettings(m_InputConfig->GetData().Gamepad);
+        }
+    }
+
     void Engine::Shutdown()
     {
         if (!m_bStarted)
@@ -590,6 +604,11 @@ namespace Opaax
         {
             m_TagsConfig->OnChanged().RemoveAll(this);
             m_TagsConfig = nullptr;
+        }
+        if (m_InputConfig != nullptr)
+        {
+            m_InputConfig->OnChanged().RemoveAll(this);
+            m_InputConfig = nullptr;
         }
         if (m_RendererConfig != nullptr)
         {

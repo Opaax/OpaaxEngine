@@ -321,14 +321,14 @@ TEST_CASE("input: mouse delta does not jump across a ResetState")
 // =============================================================================
 // Range
 // =============================================================================
-TEST_CASE("input: gamepad codes are refused rather than half-supported")
+TEST_CASE("input: a code that is no key's is refused")
 {
     InputManager lInput;
 
-    // Gamepad codes are reserved but have no feed yet: refuse them.
-    lInput.OnKeyPressed(EKeyCode::Gamepad_FaceButton_Bottom, false);
-
-    CHECK_FALSE(lInput.IsKeyDown(EKeyCode::Gamepad_FaceButton_Bottom));
+    // Between the mouse's codes and the gamepad's; and what the OS gives for a key it does not know.
+    lInput.OnKeyPressed(static_cast<EKeyCode>(600), false);
+    lInput.OnKeyPressed(static_cast<EKeyCode>(65535), false);
+    CHECK_FALSE(lInput.IsKeyDown(static_cast<EKeyCode>(600)));
     CHECK(lInput.GetKeysDown().empty());
 
     // None is not a key either.

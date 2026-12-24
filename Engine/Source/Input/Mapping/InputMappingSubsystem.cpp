@@ -322,11 +322,14 @@ namespace Opaax
         {
             if (m_CapturedHeld != EKeyCode::None)
             {
-                m_PreConsumed[static_cast<Uint16>(m_CapturedHeld)] = true;
+                ConsumeKey(m_PreConsumed, m_CapturedHeld);
             }
             if (m_bReleaseHeld)
             {
-                ConsumeThisFrame(m_ReleaseHeldKeys);
+                for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
+                {
+                    if (m_ReleaseHeldKeys[lIndex]) { ConsumeKey(m_PreConsumed, KeyFromIndex(lIndex)); }
+                }
             }
         }
 
@@ -390,7 +393,7 @@ namespace Opaax
         // What is down now (the click that asked) counts once released and pressed again.
         for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
         {
-            const EKeyCode lKey      = static_cast<EKeyCode>(lIndex);
+            const EKeyCode lKey      = KeyFromIndex(lIndex);
             m_CaptureIgnored[lIndex] = lInput.IsKeyDown(lKey) || lInput.WasPressedThisFrame(lKey);
         }
 
@@ -427,7 +430,7 @@ namespace Opaax
 
         for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
         {
-            if (m_CaptureIgnored[lIndex] && bUp(static_cast<EKeyCode>(lIndex)))
+            if (m_CaptureIgnored[lIndex] && bUp(KeyFromIndex(lIndex)))
             {
                 m_CaptureIgnored[lIndex] = false;
             }
@@ -435,7 +438,7 @@ namespace Opaax
 
         const auto bNewPress = [this, &lInput](const EKeyCode InKey)
         {
-            return lInput.WasPressedThisFrame(InKey) && !m_CaptureIgnored[static_cast<Uint16>(InKey)];
+            return lInput.WasPressedThisFrame(InKey) && !m_CaptureIgnored[KeyIndex(InKey)];
         };
 
         // The Escape that cancels is held as a key taken: it does not close the menu too.
@@ -446,10 +449,10 @@ namespace Opaax
             return;
         }
 
-        // Several in one frame: the lowest code, so a run gives the same key every time.
+        // Several in one frame: the lowest index, so a run gives the same key every time.
         for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
         {
-            const EKeyCode lKey = static_cast<EKeyCode>(lIndex);
+            const EKeyCode lKey = KeyFromIndex(lIndex);
             if (IsKeyCodeBindable(lKey) && lKey != EKeyCode::Mouse_WheelAxis && bNewPress(lKey))
             {
                 m_CapturedHeld = lKey;
@@ -475,7 +478,7 @@ namespace Opaax
             {
                 continue;
             }
-            const EKeyCode lKey = static_cast<EKeyCode>(lIndex);
+            const EKeyCode lKey = KeyFromIndex(lIndex);
             if (!lInput.IsKeyDown(lKey) && !lInput.WasPressedThisFrame(lKey))
             {
                 m_ReleaseHeldKeys[lIndex] = false;
@@ -507,7 +510,7 @@ namespace Opaax
         const InputManager& lInput = GetContext().Input;
         for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
         {
-            const EKeyCode lKey = static_cast<EKeyCode>(lIndex);
+            const EKeyCode lKey = KeyFromIndex(lIndex);
             if (lInput.IsKeyDown(lKey) || lInput.WasPressedThisFrame(lKey))
             {
                 m_ReleaseHeldKeys[lIndex] = true;

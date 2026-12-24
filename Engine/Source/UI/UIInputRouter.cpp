@@ -29,8 +29,7 @@ namespace Opaax::UIInputRouter
 
         void Consume(InputKeyMask& OutConsumed, const EKeyCode InKey) noexcept
         {
-            const Uint16 lIndex = static_cast<Uint16>(InKey);
-            if (lIndex < InputManager::KEY_STATE_COUNT) { OutConsumed[lIndex] = true; }
+            ConsumeKey(OutConsumed, InKey);
         }
 
         /** The pointer's Move, buttons and wheel to the canvas; what a widget handled is consumed. */
@@ -122,10 +121,10 @@ namespace Opaax::UIInputRouter
             InCanvas.ClearPointer();
         }
 
-        // Keyboard to the focused widget (mouse was handled above).
+        // Keyboard and gamepad buttons to the focused widget (mouse was handled above).
         for (Uint16 lIndex = 1; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
         {
-            const EKeyCode lKey = static_cast<EKeyCode>(lIndex);
+            const EKeyCode lKey = KeyFromIndex(lIndex);
             if (IsPointerCode(lKey)) { continue; }
 
             const bool lPressed  = InInput.WasPressedThisFrame(lKey);
@@ -144,7 +143,7 @@ namespace Opaax::UIInputRouter
             // With the pointer off, the mouse still reaches the game's input mapping.
             for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
             {
-                if (!InOptions.bPointerEnabled && IsPointerCode(static_cast<EKeyCode>(lIndex)))
+                if (!InOptions.bPointerEnabled && IsPointerCode(KeyFromIndex(lIndex)))
                 {
                     continue;
                 }

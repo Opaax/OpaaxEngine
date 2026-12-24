@@ -6,7 +6,8 @@ namespace Opaax
 {
     // =============================================================================
     // EKeyCode — key, mouse and gamepad codes. Keyboard and mouse follow GLFW numbering;
-    //   mouse and gamepad use reserved high ranges.
+    //   mouse and gamepad use reserved high ranges. A gamepad's face buttons are named by their place, not
+    //   by the letter printed on them.
     // =============================================================================
     enum class EKeyCode : Uint16
     {
@@ -248,7 +249,108 @@ namespace Opaax
         Gamepad_RightStick_Down     = 10027,
         Gamepad_RightStick_Right    = 10028,
         Gamepad_RightStick_Left     = 10029,
+
+        // -----------------------------------------------------------------------------
+        // Whole sticks — an Axis2D source: both axes at once, with a round dead zone
+
+        Gamepad_Left2D  = 10030,
+        Gamepad_Right2D = 10031,
     };
+
+    // =============================================================================
+    // Key index — every code at a dense place, for one flag or one value a key: the keyboard and the
+    //   mouse at their own code, the gamepad right after.
+    // =============================================================================
+
+    /** Every keyboard and mouse code is below this. */
+    inline constexpr Uint16 KEYBOARD_MOUSE_KEY_COUNT = 512;
+
+    inline constexpr Uint16 GAMEPAD_FIRST_CODE = static_cast<Uint16>(EKeyCode::Gamepad_FaceButton_Bottom);
+    inline constexpr Uint16 GAMEPAD_KEY_COUNT  = static_cast<Uint16>(EKeyCode::Gamepad_Right2D) - GAMEPAD_FIRST_CODE + 1;
+
+    /** How many indices there are. */
+    inline constexpr Uint16 INPUT_KEY_COUNT = KEYBOARD_MOUSE_KEY_COUNT + GAMEPAD_KEY_COUNT;
+
+    /** The buttons a gamepad has, Gamepad_FaceButton_Bottom to Gamepad_DPad_Left, and its axes. */
+    inline constexpr Uint16 GAMEPAD_BUTTON_COUNT = static_cast<Uint16>(EKeyCode::Gamepad_DPad_Left) - GAMEPAD_FIRST_CODE + 1;
+    inline constexpr Uint16 GAMEPAD_AXIS_COUNT   = static_cast<Uint16>(EKeyCode::Gamepad_RightY)
+                                                 - static_cast<Uint16>(EKeyCode::Gamepad_LeftTriggerAxis) + 1;
+
+    /** Any gamepad code: a button, a trigger, an axis, a stick's direction or a whole stick. */
+    inline constexpr bool IsGamepadKey(const EKeyCode InKey) noexcept
+    {
+        return InKey >= EKeyCode::Gamepad_FaceButton_Bottom && InKey <= EKeyCode::Gamepad_Right2D;
+    }
+
+    /** A trigger's or a stick's axis: a value, never pressed. */
+    inline constexpr bool IsGamepadAxis(const EKeyCode InKey) noexcept
+    {
+        return InKey >= EKeyCode::Gamepad_LeftTriggerAxis && InKey <= EKeyCode::Gamepad_RightY;
+    }
+
+    /** A whole stick: a direction, never pressed. */
+    inline constexpr bool IsGamepadStick(const EKeyCode InKey) noexcept
+    {
+        return InKey == EKeyCode::Gamepad_Left2D || InKey == EKeyCode::Gamepad_Right2D;
+    }
+
+    /** A gamepad code that is pressed and released, a trigger's and a stick's directions included. */
+    inline constexpr bool IsGamepadButton(const EKeyCode InKey) noexcept
+    {
+        return IsGamepadKey(InKey) && !IsGamepadAxis(InKey) && !IsGamepadStick(InKey);
+    }
+
+    /** InKey's index, or INPUT_KEY_COUNT when it is no key's code. */
+    inline constexpr Uint16 KeyIndex(const EKeyCode InKey) noexcept
+    {
+        const Uint16 lCode = static_cast<Uint16>(InKey);
+        if (lCode < KEYBOARD_MOUSE_KEY_COUNT)
+        {
+            return lCode;
+        }
+        return IsGamepadKey(InKey) ? static_cast<Uint16>(KEYBOARD_MOUSE_KEY_COUNT + (lCode - GAMEPAD_FIRST_CODE))
+                                   : INPUT_KEY_COUNT;
+    }
+
+    /** The code at InIndex (below INPUT_KEY_COUNT). */
+    inline constexpr EKeyCode KeyFromIndex(const Uint16 InIndex) noexcept
+    {
+        return static_cast<EKeyCode>(InIndex < KEYBOARD_MOUSE_KEY_COUNT
+                                         ? InIndex
+                                         : static_cast<Uint16>(GAMEPAD_FIRST_CODE + (InIndex - KEYBOARD_MOUSE_KEY_COUNT)));
+    }
+
+    /**
+     * Which moving parts of a gamepad InKey reads, one bit each: several codes read one stick or one
+     * trigger (Gamepad_Left2D, Gamepad_LeftY and Gamepad_LeftStick_Up). 0 for a key with a part of its own.
+     */
+    inline constexpr Uint8 GamepadPartsOf(const EKeyCode InKey) noexcept
+    {
+        constexpr Uint8 lLeftX = 1, lLeftY = 2, lRightX = 4, lRightY = 8, lLeftTrigger = 16, lRightTrigger = 32;
+
+        switch (InKey)
+        {
+        case EKeyCode::Gamepad_LeftX:
+        case EKeyCode::Gamepad_LeftStick_Left:
+        case EKeyCode::Gamepad_LeftStick_Right:  return lLeftX;
+        case EKeyCode::Gamepad_LeftY:
+        case EKeyCode::Gamepad_LeftStick_Up:
+        case EKeyCode::Gamepad_LeftStick_Down:   return lLeftY;
+        case EKeyCode::Gamepad_Left2D:           return lLeftX | lLeftY;
+        case EKeyCode::Gamepad_RightX:
+        case EKeyCode::Gamepad_RightStick_Left:
+        case EKeyCode::Gamepad_RightStick_Right: return lRightX;
+        case EKeyCode::Gamepad_RightY:
+        case EKeyCode::Gamepad_RightStick_Up:
+        case EKeyCode::Gamepad_RightStick_Down:  return lRightY;
+        case EKeyCode::Gamepad_Right2D:          return lRightX | lRightY;
+        case EKeyCode::Gamepad_LeftTrigger:
+        case EKeyCode::Gamepad_LeftTriggerAxis:  return lLeftTrigger;
+        case EKeyCode::Gamepad_RightTrigger:
+        case EKeyCode::Gamepad_RightTriggerAxis: return lRightTrigger;
+        default:                                 return 0;
+        }
+    }
 
     /** Mouse_Left to Mouse_Button8. */
     inline constexpr bool IsMouseButton(const EKeyCode InKey) noexcept
