@@ -1,0 +1,642 @@
+[
+    {
+        "id": "play",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/Navigation.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.2
+        }
+    },
+    {
+        "id": "plug-in",
+        "command": "input.gamepad",
+        "params": {
+            "type": "Xbox"
+        }
+    },
+    {
+        "id": "opens-on-its-default",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Play",
+            "screen": "Menu"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Down"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "down-skips-the-disabled",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Options",
+            "shown": true
+        }
+    },
+    {
+        "id": "it-looks-focused",
+        "command": "ui.list",
+        "params": {
+            "name": "Options"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "focused": true,
+                    "interaction": "Focused"
+                }
+            ]
+        }
+    },
+    {
+        "id": "focus-shown",
+        "command": "screenshot",
+        "params": {
+            "path": "Navigation.png"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Down"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "the-arrows-too",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Quit"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Down"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "a-named-neighbour",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Play"
+        }
+    },
+    {
+        "id": "nothing-to-the-game",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/GamePresses",
+            "equals": 0
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Bottom",
+            "action": "press"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "accept-presses",
+        "command": "ui.list",
+        "params": {
+            "name": "Play"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "interaction": "Pressed"
+                }
+            ]
+        }
+    },
+    {
+        "id": "not-clicked-yet",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Clicks",
+            "equals": 0
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Bottom",
+            "action": "release"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "accept-clicks-on-release",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Clicked",
+            "equals": "Play"
+        }
+    },
+    {
+        "id": "clicked-once",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Clicks",
+            "equals": 1
+        }
+    },
+    {
+        "id": "no-jump",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/GamePresses",
+            "equals": 0
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Down"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Bottom"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "the-popup-has-the-focus",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Yes",
+            "screen": "Popup"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Up"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "the-directions-stay-in-it",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Yes"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Right"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "right",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "No"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Right"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "back-clicks-its-button",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Clicked",
+            "equals": "No"
+        }
+    },
+    {
+        "id": "the-menu-has-its-focus-back",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Options",
+            "screen": "Menu"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Right"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "right-goes-to-the-list",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Row3"
+        }
+    },
+    {
+        "command": "ui.focus",
+        "params": {
+            "widget": "Row1"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "stick-down",
+        "command": "input.stick",
+        "params": {
+            "x": 0,
+            "y": -1
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 2
+        }
+    },
+    {
+        "id": "the-stick-moves-too",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Row2"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 1.2
+        }
+    },
+    {
+        "id": "held-it-repeats-to-the-end",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Row6"
+        }
+    },
+    {
+        "command": "input.stick"
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "the-list-followed",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Scroll",
+            "near": 220,
+            "tolerance": 1
+        }
+    },
+    {
+        "id": "list-scrolled",
+        "command": "screenshot",
+        "params": {
+            "path": "NavigationList.png"
+        }
+    },
+    {
+        "id": "still-nothing-to-the-game",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/GamePresses",
+            "equals": 0
+        }
+    },
+    {
+        "command": "input.mouse",
+        "params": {
+            "x": 5,
+            "y": 5
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "command": "input.mouse",
+        "params": {
+            "x": 400,
+            "y": 300
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "the-mouse-comes-to-a-button",
+        "command": "ui.hover",
+        "params": {
+            "widget": "Quit"
+        }
+    },
+    {
+        "id": "the-focus-goes-dark",
+        "command": "ui.focus",
+        "expect": {
+            "shown": false
+        }
+    },
+    {
+        "id": "the-mouse-clicks",
+        "command": "ui.click",
+        "params": {
+            "widget": "Play"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "clicked-with-the-mouse",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Clicked",
+            "equals": "Play"
+        }
+    },
+    {
+        "id": "the-click-took-the-focus",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Play",
+            "shown": false
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Down"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "a-key-shows-it-first",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Play",
+            "shown": true
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Down"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "then-moves-it",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Options"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Escape"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "escape-clicks-quit",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Clicked",
+            "equals": "Quit"
+        }
+    },
+    {
+        "id": "closed",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "",
+            "screen": ""
+        }
+    },
+    {
+        "id": "no-press-to-the-game-in-the-menu",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/GamePresses",
+            "equals": 0
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Space"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "the-game-has-its-keys-back",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/GamePresses",
+            "equals": 1
+        }
+    },
+    {
+        "id": "open-again",
+        "command": "component.set",
+        "params": {
+            "entity": "Menu",
+            "type": "NavigationProbe",
+            "value": {
+                "bOpen": true
+            }
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "its-focus-remembered",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Options",
+            "screen": "Menu"
+        }
+    },
+    {
+        "id": "a-switch-gamepad",
+        "command": "input.gamepad",
+        "params": {
+            "type": "Switch"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Right"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "accept-is-on-the-right",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Clicked",
+            "equals": "Options"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Bottom"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "back-is-at-the-bottom",
+        "command": "expect.value",
+        "params": {
+            "entity": "Menu",
+            "path": "NavigationProbe/Clicked",
+            "equals": "No"
+        }
+    }
+]

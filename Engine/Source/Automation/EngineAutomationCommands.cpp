@@ -197,6 +197,7 @@ namespace Opaax::EngineAutomation
                 lRow["rotation"] = lParts.Rotation;
                 lRow["alpha"]    = InWidget.GetDrawnOpacity();
                 lRow["interaction"] = ToString(InWidget.GetInteractionState());
+                lRow["focused"]     = InWidget.GetCanvas() != nullptr && InWidget.GetCanvas()->GetFocus() == &InWidget;
                 lRow["hiding"]      = InWidget.IsHiding();
 
                 // What it draws now, for a widget that draws a brush (an image): checked without a screenshot.
@@ -789,12 +790,49 @@ namespace Opaax::EngineAutomation
         // =========================================================================
         // The game's UI
         // =========================================================================
+        OpaaxString NameOf(const UIWidget* InWidget)
+        {
+            return InWidget != nullptr ? InWidget->Name : OpaaxString();
+        }
+
+        /** ui.focus: opens {screen}, focuses {widget}, and answers where the focus is. */
+        AutomationResult FocusCommand(UICanvas& InCanvas, const nlohmann::json& InParams)
+        {
+            const OpaaxString lScreenName = InParams.value("screen", OpaaxString());
+            const OpaaxString lWidgetName = InParams.value("widget", OpaaxString());
+            UIWidget* const   lScreen     = InCanvas.Root().FindByName(lScreenName);
+            UIWidget* const   lWidget     = InCanvas.Root().FindByName(lWidgetName);
+
+            if (!lScreenName.IsEmpty())
+            {
+                if (lScreen == nullptr || !lScreen->IsShownInTree())
+                {
+                    return AutomationResult::Fail("no shown widget named '" + lScreenName + "' in the game's UI (ui.list lists them)");
+                }
+                InCanvas.FocusScreen(*lScreen);
+            }
+            if (!lWidgetName.IsEmpty())
+            {
+                if (lWidget == nullptr || !lWidget->CanTakeFocus())
+                {
+                    return AutomationResult::Fail("no widget named '" + lWidgetName + "' that takes the focus now (shown, "
+                                                  "enabled, Navigation.bFocusable)");
+                }
+                InCanvas.SetFocus(lWidget);
+            }
+
+            return AutomationResult::Ok(nlohmann::json{ { "screen",  NameOf(InCanvas.GetActiveScreen()) },
+                                                        { "focused", NameOf(InCanvas.GetFocus()) },
+                                                        { "shown",   InCanvas.IsFocusShown() } });
+        }
+
         void RegisterUI(ICommandRegistry& InCommands, IEngine& InEngine)
         {
             InCommands.Add(CommandSpec("ui.list",
                 "The game UI's widgets, depth-first in draw order (the top layer last): [{name, type, layer, visible, "
                 "x, y, width, height, quads}], layer that of the tree it is in, x and y its centre in game-view pixels, "
-                "quads how many it draws; a button also answers its state (Normal, Hovered, Pressed, Disabled), a text "
+                "quads how many it draws, focused true for the one the arrows and the gamepad act on; a button also answers "
+                "its state (Normal, Hovered, Pressed, Disabled), a text "
                 "the text it shows. "
                 "Filter: {name}.")
                     .Param("name", ECommandParamType::String, "only the widgets of this name").Optional(),
@@ -917,6 +955,20 @@ namespace Opaax::EngineAutomation
                                  "way is cancelled). Answers {visible, hiding}.", true);
             lShowHide("ui.hide", "Hides the game UI's widget named {widget} (Hide(): its Hide tweens play, then it is "
                                  "hidden; at once without one). Answers {visible, hiding}.", false);
+
+            InCommands.Add(CommandSpec("ui.focus",
+                "Where the arrows and the gamepad are in the game's menus: {screen, focused, shown}, the names of the "
+                "screen that has the focus and of its focused widget (empty without one), shown false while the mouse "
+                "is used. {screen} first opens the tree of this name for them (UICanvas::FocusScreen); {widget} "
+                "focuses a widget.")
+                    .Param("screen", ECommandParamType::String, "a shown tree to open").Optional()
+                    .Param("widget", ECommandParamType::String, "the widget to focus").Optional(),
+                [&InEngine](const nlohmann::json& InParams)
+                {
+                    OpaaxString     lError;
+                    UICanvas* const lCanvas = GameCanvas(InEngine, lError);
+                    return lCanvas != nullptr ? FocusCommand(*lCanvas, InParams) : AutomationResult::Fail(lError);
+                });
 
             InCommands.Add(CommandSpec("ui.click",
                 "Clicks the game UI's widget named {widget}: the pointer moves to its centre and the left button "

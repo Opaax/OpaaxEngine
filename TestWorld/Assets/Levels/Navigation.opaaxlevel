@@ -1,0 +1,8 @@
+{
+    "maps": [
+        "Maps/Navigation.opaaxmap"
+    ],
+    "name": "Navigation",
+    "persistentMap": "Maps/Navigation.opaaxmap",
+    "version": 1
+}
