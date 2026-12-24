@@ -5,6 +5,7 @@
 #include "Core/String/OpaaxUtf8.h"
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
+#include "Input/Device/InputDeviceSubsystem.h"
 #include "Input/InputKeyNames.h"
 #include "Input/InputManager.h"
 #include "Input/Mapping/InputMappingSubsystem.h"
@@ -27,17 +28,51 @@ namespace Opaax::InputAutomation
             return lMapping;
         }
 
-        /** The gamepad {pad} names (0 when not given), or false with OutError. */
-        bool PadOf(const nlohmann::json& InParams, Uint32& OutPad, OpaaxString& OutError)
+        /** The gamepad {pad} names (0 when not given), one the game reads, or false with OutError. */
+        bool PadOf(const InputManager& InInput, const nlohmann::json& InParams, Uint32& OutPad, OpaaxString& OutError)
         {
-            const Int32 lPad = InParams.value("pad", 0);
-            if (lPad < 0 || lPad >= static_cast<Int32>(MAX_GAMEPADS))
+            const Uint32 lCount = InInput.GetGamepadSettings().GetReadCount();
+            if (lCount == 0)
             {
-                OutError = "\"pad\" is 0 to 3";
+                OutError = "the game reads no gamepad: Gamepad.MaxGamepads is 0 or less in Input.config";
+                return false;
+            }
+
+            const Int32 lPad = InParams.value("pad", 0);
+            if (lPad < 0 || lPad >= static_cast<Int32>(lCount))
+            {
+                OutError = "\"pad\" goes from 0 to " + OpaaxString::FromUInt(lCount - 1)
+                         + ": Gamepad.MaxGamepads in Input.config says how many are read";
                 return false;
             }
             OutPad = static_cast<Uint32>(lPad);
             return true;
+        }
+
+        /** The gamepad's type InName says, or none. */
+        TOptional<EGamepadType> GamepadTypeNamed(const OpaaxString& InName)
+        {
+            for (const EGamepadType lType : TEnumValues<EGamepadType>::Values)
+            {
+                if (InName == ToString(lType)) { return lType; }
+            }
+            return {};
+        }
+
+        /** The gamepads connected, as input.gamepad answers them. */
+        nlohmann::json ConnectedGamepads(const InputManager& InInput)
+        {
+            nlohmann::json lPads = nlohmann::json::array();
+            for (Uint32 lIndex = 0; lIndex < MAX_GAMEPADS; ++lIndex)
+            {
+                if (InInput.IsGamepadConnected(lIndex))
+                {
+                    lPads.push_back({ { "pad", lIndex },
+                                      { "type", ToString(InInput.GetGamepadType(lIndex)) },
+                                      { "name", InInput.GetGamepadName(lIndex) } });
+                }
+            }
+            return lPads;
         }
 
         /** Whether {InName} is "Right", "Left" when not given, or false with OutError. */
@@ -66,6 +101,7 @@ namespace Opaax::InputAutomation
                 { "action",  InMapping.Slot.Action.ToString() },
                 { "default", ToString(InMapping.Slot.DefaultKey) },
                 { "key",     ToString(InMapping.Key) },
+                { "device",  ToString(DeviceOf(InMapping.Slot.DefaultKey)) },
                 { "rebound", InMapping.IsRebound() } };
             if (bInWithContext)
             {
@@ -205,6 +241,12 @@ namespace Opaax::InputAutomation
                 return lResult + InSlot.Context + " is locked (its bRebindable is off): its keys are not the player's";
             case ERebindResult::InvalidKey:
                 return lResult + lKey + " is no key, mouse button or gamepad code";
+            case ERebindResult::WrongDevice:
+                return lResult + DescribeSlot(InSlot) + " takes a key of its own device ("
+                       + ToString(DeviceOf(InSlot.DefaultKey)) + "), and " + lKey + " is not on it";
+            case ERebindResult::WrongKind:
+                return lResult + lKey + " does not give what " + ToString(InSlot.DefaultKey)
+                       + " does: a button takes a button, a trigger or an axis takes an axis, a whole stick a whole stick";
             case ERebindResult::Conflict:
                 return lResult + lKey + " is taken by " + DescribeOthers(InResult.Others)
                        + ": {\"policy\": \"Swap\"} gives it the key " + InSlot.Action.ToString()
@@ -266,11 +308,26 @@ namespace Opaax::InputAutomation
                 .Param("pad", ECommandParamType::Int, "which gamepad, 0 to 3 (0)").Optional(),
             [&InEngine](const nlohmann::json& InParams) { return PullTrigger(InEngine.GetInput(), InParams); });
 
+        InCommands.Add(CommandSpec("input.device",
+            "The device the running game thinks the player uses: {device: KeyboardMouse|Gamepad, gamepadType: "
+            "Generic|Xbox|PlayStation|Switch}. The last one used; read it a frame after the input."),
+            [&InEngine](const nlohmann::json&)
+            {
+                GameInstance* const         lGame   = InEngine.GetGameInstances().GetGameInstance();
+                InputDeviceSubsystem* const lDevice = lGame != nullptr
+                                                          ? lGame->GetSubsystems().GetSubsystem<InputDeviceSubsystem>()
+                                                          : nullptr;
+                return lDevice != nullptr ? Device(*lDevice)
+                                          : AutomationResult::Fail("no game is running: play a level first");
+            });
+
         InCommands.Add(CommandSpec("input.keys",
             "The running game's keys, as a controls menu lists them: {capturing, captured (the key the last "
             "capture took, \"None\" when cancelled), contexts: [{context, rebindable, added, keys: [{action, "
-            "default (the asset's key), key (the player's), rebound}]}]}. Filter: {context}.")
-                .Param("context", ECommandParamType::String, "only this context").Optional(),
+            "default (the asset's key), key (the player's), device, rebound}]}]}. Filters: {context}, {device}.")
+                .Param("context", ECommandParamType::String, "only this context").Optional()
+                .Param("device", ECommandParamType::String, "only the keys on it")
+                    .Choices({ "KeyboardMouse", "Gamepad" }).Optional(),
             lWithMapping([](InputMappingSubsystem& InMapping, const nlohmann::json& InParams)
             {
                 return Keys(InMapping, InParams);
@@ -304,8 +361,11 @@ namespace Opaax::InputAutomation
 
         InCommands.Add(CommandSpec("input.capture",
             "Waits for the next key the player presses, as a menu's \"press a key\" does: input.key presses "
-            "one, input.keys says what it took. {cancel: true} ends the one under way. Answers {capturing, "
-            "captured}.")
+            "one, input.keys says what it took. {action} (with {context} and {default}) waits for a key that "
+            "mapping can have, on its device. {cancel: true} ends the one under way. Answers {capturing, captured}.")
+                .Param("action", ECommandParamType::String, "the mapping the key is for").Optional()
+                .Param("context", ECommandParamType::String, "the context, when several have the action").Optional()
+                .Param("default", ECommandParamType::String, "the asset's key, when several mappings have it").Optional()
                 .Param("cancel", ECommandParamType::Bool, "true ends the capture under way").Optional(),
             lWithMapping([](InputMappingSubsystem& InMapping, const nlohmann::json& InParams)
             {
@@ -322,13 +382,22 @@ namespace Opaax::InputAutomation
             return AutomationResult::Fail(lError);
         }
 
+        const OpaaxString lDevice = InParams.value("device", OpaaxString());
+        if (!lDevice.IsEmpty() && lDevice != ToString(EInputDevice::KeyboardMouse) && lDevice != ToString(EInputDevice::Gamepad))
+        {
+            return AutomationResult::Fail("\"device\" is KeyboardMouse or Gamepad");
+        }
+
         nlohmann::json lContexts = nlohmann::json::array();
         for (const InputContextLayout& lLayout : lLayouts)
         {
             nlohmann::json lKeys = nlohmann::json::array();
             for (const InputKeyMapping& lMapping : InMapping.GetKeyMappings(lLayout.Context))
             {
-                lKeys.push_back(MappingToJson(lMapping, false));
+                if (lDevice.IsEmpty() || lDevice == ToString(DeviceOf(lMapping.Slot.DefaultKey)))
+                {
+                    lKeys.push_back(MappingToJson(lMapping, false));
+                }
             }
 
             lContexts.push_back(nlohmann::json{
@@ -447,7 +516,7 @@ namespace Opaax::InputAutomation
     {
         Uint32      lPad = 0;
         OpaaxString lError;
-        if (!PadOf(InParams, lPad, lError))
+        if (!PadOf(InInput, InParams, lPad, lError))
         {
             return AutomationResult::Fail(lError);
         }
@@ -462,33 +531,16 @@ namespace Opaax::InputAutomation
         }
         else if (InParams.contains("type") || InParams.contains("connected"))
         {
-            const OpaaxString lName = InParams.value("type", OpaaxString(ToString(EGamepadType::Generic)));
-            bool              bKnown = false;
-            for (const EGamepadType lType : TEnumValues<EGamepadType>::Values)
-            {
-                if (lName == ToString(lType))
-                {
-                    bKnown = true;
-                    InInput.OnGamepadConnected(lPad, lType, "Scripted " + lName + " gamepad");
-                }
-            }
-            if (!bKnown)
+            const OpaaxString             lName = InParams.value("type", OpaaxString(ToString(EGamepadType::Generic)));
+            const TOptional<EGamepadType> lType = GamepadTypeNamed(lName);
+            if (!lType.has_value())
             {
                 return AutomationResult::Fail("\"type\" is Generic, Xbox, PlayStation or Switch");
             }
+            InInput.OnGamepadConnected(lPad, *lType, "Scripted " + lName + " gamepad");
         }
 
-        nlohmann::json lPads = nlohmann::json::array();
-        for (Uint32 lIndex = 0; lIndex < MAX_GAMEPADS; ++lIndex)
-        {
-            if (InInput.IsGamepadConnected(lIndex))
-            {
-                lPads.push_back({ { "pad", lIndex },
-                                  { "type", ToString(InInput.GetGamepadType(lIndex)) },
-                                  { "name", InInput.GetGamepadName(lIndex) } });
-            }
-        }
-        return AutomationResult::Ok(nlohmann::json{ { "gamepads", Move(lPads) } });
+        return AutomationResult::Ok(nlohmann::json{ { "gamepads", ConnectedGamepads(InInput) } });
     }
 
     AutomationResult MoveStick(InputManager& InInput, const nlohmann::json& InParams)
@@ -496,7 +548,7 @@ namespace Opaax::InputAutomation
         Uint32      lPad   = 0;
         bool        bRight = false;
         OpaaxString lError;
-        if (!PadOf(InParams, lPad, lError) || !SideOf(InParams, "stick", bRight, lError))
+        if (!PadOf(InInput, InParams, lPad, lError) || !SideOf(InParams, "stick", bRight, lError))
         {
             return AutomationResult::Fail(lError);
         }
@@ -513,7 +565,7 @@ namespace Opaax::InputAutomation
         Uint32      lPad   = 0;
         bool        bRight = false;
         OpaaxString lError;
-        if (!PadOf(InParams, lPad, lError) || !SideOf(InParams, "trigger", bRight, lError))
+        if (!PadOf(InInput, InParams, lPad, lError) || !SideOf(InParams, "trigger", bRight, lError))
         {
             return AutomationResult::Fail(lError);
         }
@@ -521,6 +573,13 @@ namespace Opaax::InputAutomation
         const EKeyCode lAxis = bRight ? EKeyCode::Gamepad_RightTriggerAxis : EKeyCode::Gamepad_LeftTriggerAxis;
         InInput.OnGamepadAxis(lPad, lAxis, InParams.value("value", 0.f));
         return AutomationResult::Ok(nlohmann::json{ { "value", InInput.GetKeyValue(lAxis) } });
+    }
+
+    AutomationResult Device(const InputDeviceSubsystem& InDevice)
+    {
+        return AutomationResult::Ok(nlohmann::json{
+            { "device",      ToString(InDevice.GetDevice()) },
+            { "gamepadType", ToString(InDevice.GetGamepadType()) } });
     }
 
     AutomationResult Capture(InputMappingSubsystem& InMapping, const nlohmann::json& InParams)
@@ -532,6 +591,16 @@ namespace Opaax::InputAutomation
                 return AutomationResult::Fail("no capture is under way: input.capture starts one");
             }
             InMapping.CancelKeyCapture();
+        }
+        else if (InParams.contains("action"))
+        {
+            OpaaxString  lError;
+            InputKeySlot lSlot;
+            if (!FindSlot(InMapping, InParams, lSlot, lError))
+            {
+                return AutomationResult::Fail(lError);
+            }
+            InMapping.BeginKeyCapture(lSlot);
         }
         else
         {

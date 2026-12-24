@@ -7,6 +7,7 @@
 namespace Opaax
 {
     class IEngine;
+    class InputDeviceSubsystem;
     class InputManager;
     class InputMappingSubsystem;
 
@@ -15,8 +16,9 @@ namespace Opaax
     //   controls menu does, rebind one, give the assets' keys back and wait for a key (input.keys,
     //   input.rebind, input.resetKeys, input.capture), and type text (input.text). The keys are the
     //   running game's. A gamepad that is not there: plug one in, move a stick or a
-    //   trigger (input.gamepad, input.stick, input.trigger). The answers are pure functions of its input mapping or input manager, tested
-    //   without an app.
+    //   trigger (input.gamepad, input.stick, input.trigger), and read which device the game thinks the
+    //   player uses (input.device). The answers are pure functions of its input mapping, input manager or
+    //   device, tested without an app.
     // =============================================================================
     namespace InputAutomation
     {
@@ -24,9 +26,10 @@ namespace Opaax
         void Register(ICommandRegistry& InCommands, IEngine& InEngine);
 
         /**
-         * input.keys {context}: {capturing, captured (the key the last capture took, "None" when it was
+         * input.keys {context, device}: {capturing, captured (the key the last capture took, "None" when it was
          * cancelled, null before any), contexts}, each context known as {context, rebindable, added, keys:
-         * [{action, default (the asset's key), key (the player's), rebound}]}; only the one named when given.
+         * [{action, default (the asset's key), key (the player's), device, rebound}]}; only the context
+         * named and the keys on {device} (KeyboardMouse, Gamepad) when given.
          */
         AutomationResult Keys(const InputMappingSubsystem& InMapping, const nlohmann::json& InParams);
 
@@ -49,8 +52,9 @@ namespace Opaax
 
         /**
          * input.capture: waits for the next key the player presses, as a menu's "press a key" does
-         * (input.key presses one; input.keys then says what it took). {cancel: true} ends the one under
-         * way. Answers {capturing, captured}.
+         * (input.key presses one; input.keys then says what it took). {action}, with {context} and
+         * {default} as input.rebind takes them, waits for a key that mapping can have: on its device, of
+         * its kind. {cancel: true} ends the one under way. Answers {capturing, captured}.
          */
         AutomationResult Capture(InputMappingSubsystem& InMapping, const nlohmann::json& InParams);
 
@@ -78,5 +82,8 @@ namespace Opaax
 
         /** input.trigger {trigger, value, pad}: holds a trigger there, 0 (free) to 1. Answers {value}, what the game reads. */
         AutomationResult PullTrigger(InputManager& InInput, const nlohmann::json& InParams);
+
+        /** input.device: {device (KeyboardMouse or Gamepad), gamepadType}, as the prompts and the cursor follow it. */
+        AutomationResult Device(const InputDeviceSubsystem& InDevice);
     }
 }

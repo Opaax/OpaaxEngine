@@ -160,6 +160,48 @@ TEST_CASE("InputRebinds: a mapping cleared, a key that is none, a mapping no con
     CHECK(lKeys.GetKey(lJump) == EKeyCode::None);
 }
 
+TEST_CASE("InputRebinds: a mapping keeps its device, and takes what gives the same thing")
+{
+    const char* const        PAD = "Input/Pad.opaaxasset";
+    const InputKeySlot       lJump = Slot(PAD, "Jump", EKeyCode::Gamepad_FaceButton_Bottom);
+    const InputKeySlot       lMove = Slot(PAD, "Move", EKeyCode::Gamepad_Left2D);
+    const InputKeySlot       lGas  = Slot(PAD, "Gas", EKeyCode::Gamepad_RightTriggerAxis);
+    const InputKeySlot       lUse  = Slot(PAD, "Use", EKeyCode::E);
+    const TDynArray<InputContextLayout> lLayouts = { Layout(PAD, true, { lJump, lMove, lGas, lUse }) };
+
+    InputRebinds lKeys;
+    const auto lResult = [&](const InputKeySlot& InSlot, const EKeyCode InKey)
+    {
+        return lKeys.Rebind(lLayouts, InSlot, InKey, EKeyConflictPolicy::Refuse).Result;
+    };
+
+    CHECK(lResult(lJump, EKeyCode::Space) == ERebindResult::WrongDevice);
+    CHECK(lResult(lUse, EKeyCode::Gamepad_DPad_Up) == ERebindResult::WrongDevice);
+    CHECK(lResult(lJump, EKeyCode::Gamepad_Right2D) == ERebindResult::WrongKind);
+    CHECK(lResult(lMove, EKeyCode::Gamepad_LeftX) == ERebindResult::WrongKind);
+    CHECK(lResult(lGas, EKeyCode::Gamepad_RightTrigger) == ERebindResult::WrongKind);
+    CHECK(lKeys.IsEmpty());
+
+    CHECK(lResult(lJump, EKeyCode::Gamepad_LeftStick_Up) == ERebindResult::Rebound);
+    CHECK(lResult(lMove, EKeyCode::Gamepad_Right2D) == ERebindResult::Rebound);
+    CHECK(lResult(lGas, EKeyCode::Gamepad_LeftTriggerAxis) == ERebindResult::Rebound);
+    CHECK(lResult(lUse, EKeyCode::Mouse_Right) == ERebindResult::Rebound);
+    CHECK(lResult(lJump, EKeyCode::None) == ERebindResult::Rebound);
+}
+
+TEST_CASE("InputRebinds: a key of another device in the file is dropped")
+{
+    InputRebinds lKeys;
+    lKeys.FromJson(nlohmann::json::parse(R"({
+        "Input/Controls.opaaxasset": { "Jump": { "Space": "Gamepad_FaceButton_Top" }, "Use": { "E": "None" } } })"));
+    TDynArray<OpaaxString> lDropped;
+    CHECK(lKeys.DropUnknown(Layouts()[0], &lDropped) == 1);
+    CHECK(lKeys.GetKey(Slot(CONTROLS, "Jump", EKeyCode::Space)) == EKeyCode::Space);
+    CHECK(lKeys.GetKey(Slot(CONTROLS, "Use", EKeyCode::E)) == EKeyCode::None);
+    REQUIRE(lDropped.size() == 1);
+    CHECK(lDropped[0].Contains("Gamepad_FaceButton_Top cannot replace it"));
+}
+
 TEST_CASE("InputRebinds: the game's check has the last say, on the key swapped too")
 {
     // The game keeps the mouse wheel off Jump, and Space off Use.

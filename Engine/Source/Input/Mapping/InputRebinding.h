@@ -54,6 +54,12 @@ namespace Opaax
         /** Not a key, a mouse button or a gamepad code (AnyKey). */
         InvalidKey,
 
+        /** The key is on another device than the asset's: a mapping stays on the keyboard and mouse, or on the gamepad. */
+        WrongDevice,
+
+        /** The key gives something else than the asset's (EKeyKind): a stick on a button's mapping. */
+        WrongKind,
+
         /** Another mapping of the context is on the key, and the policy was Refuse. */
         Conflict,
 
@@ -73,6 +79,8 @@ namespace Opaax
         case ERebindResult::NoSuchMapping: return "NoSuchMapping";
         case ERebindResult::Locked:        return "Locked";
         case ERebindResult::InvalidKey:    return "InvalidKey";
+        case ERebindResult::WrongDevice:   return "WrongDevice";
+        case ERebindResult::WrongKind:     return "WrongKind";
         case ERebindResult::Conflict:      return "Conflict";
         case ERebindResult::Reserved:      return "Reserved";
         case ERebindResult::RefusedByGame: return "RefusedByGame";
@@ -82,7 +90,8 @@ namespace Opaax
 }
 
 OPAAX_ENUM_VALUES(Opaax::EKeyConflictPolicy, Refuse, Swap, Replace)
-OPAAX_ENUM_VALUES(Opaax::ERebindResult, Rebound, NoSuchMapping, Locked, InvalidKey, Conflict, Reserved, RefusedByGame)
+OPAAX_ENUM_VALUES(Opaax::ERebindResult, Rebound, NoSuchMapping, Locked, InvalidKey, WrongDevice, WrongKind, Conflict, Reserved,
+                  RefusedByGame)
 
 namespace Opaax
 {
@@ -169,8 +178,8 @@ namespace Opaax
 
         /**
          * Gives InSlot the key InKey (None clears it). Checked against InLayouts: the slot must be in a
-         * rebindable one; another slot of its context on the key is a conflict, handled by InPolicy; a
-         * locked context's slot on it reserves it. InCheck, when set, has the last say on every key it
+         * rebindable one, and the key on the device and of the kind of the asset's. Another slot of its
+         * context on the key is a conflict, handled by InPolicy; a locked context's slot on it reserves it. InCheck, when set, has the last say on every key it
          * would give, the one swapped included. Nothing changes unless the result is Rebound.
          */
         InputRebindResult Rebind(const TDynArray<InputContextLayout>& InLayouts, const InputKeySlot& InSlot,
@@ -193,7 +202,8 @@ namespace Opaax
 
         /**
          * Drops the rebinds of InLayout's context that it does not allow: every one of a locked context,
-         * and those of a slot it no longer has (the project changed the asset's keys).
+         * those of a slot it no longer has (the project changed the asset's keys), and those on another
+         * device or of another kind (a file written by hand).
          * @return How many were dropped, each said in OutDropped when given
          */
         Uint64 DropUnknown(const InputContextLayout& InLayout, TDynArray<OpaaxString>* OutDropped = nullptr);

@@ -118,6 +118,17 @@ namespace Opaax
         return lMappings;
     }
 
+    TDynArray<InputKeyMapping> InputMappingSubsystem::GetKeyMappings(const OpaaxString& InAssetPath,
+                                                                     const EInputDevice InDevice) const
+    {
+        TDynArray<InputKeyMapping> lMappings = GetKeyMappings(InAssetPath);
+        Algo::RemoveIf(lMappings, [InDevice](const InputKeyMapping& InMapping)
+        {
+            return DeviceOf(InMapping.Slot.DefaultKey) != InDevice;
+        });
+        return lMappings;
+    }
+
     EKeyCode InputMappingSubsystem::GetKey(const InputKeySlot& InSlot) const
     {
         return m_Rebinds.GetKey(CanonicalSlot(InSlot));
@@ -302,7 +313,7 @@ namespace Opaax
 
     void InputMappingSubsystem::ConsumeThisFrame(const InputKeyMask& InConsumed)
     {
-        for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
+        for (Uint16 lIndex = 1; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
         {
             if (InConsumed[lIndex]) { m_PreConsumed[lIndex] = true; }
         }
@@ -314,19 +325,19 @@ namespace Opaax
         // one is under way, then the key a capture took, and the keys down at a release, until released.
         UpdateKeyCapture();
         UpdateReleaseHeld();
-        if (m_bCapturing || m_Holds > 0)
+        if (m_Capture.IsWaiting() || m_Holds > 0)
         {
             for (bool& lMasked : m_PreConsumed) { lMasked = true; }
         }
         else
         {
-            if (m_CapturedHeld != EKeyCode::None)
+            if (m_Capture.GetHeld() != EKeyCode::None)
             {
-                ConsumeKey(m_PreConsumed, m_CapturedHeld);
+                ConsumeKey(m_PreConsumed, m_Capture.GetHeld());
             }
             if (m_bReleaseHeld)
             {
-                for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
+                for (Uint16 lIndex = 1; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
                 {
                     if (m_ReleaseHeldKeys[lIndex]) { ConsumeKey(m_PreConsumed, KeyFromIndex(lIndex)); }
                 }
@@ -370,8 +381,7 @@ namespace Opaax
     void InputMappingSubsystem::Shutdown()
     {
         // Nobody is told: the game is ending.
-        m_bCapturing      = false;
-        m_CapturedHeld    = EKeyCode::None;
+        m_Capture         = KeyCapture{};
         m_Holds           = 0;
         m_ReleaseHeldKeys = InputKeyMask{};
         m_bReleaseHeld    = false;
@@ -388,77 +398,35 @@ namespace Opaax
     // =========================================================================
     void InputMappingSubsystem::BeginKeyCapture()
     {
-        const InputManager& lInput = GetContext().Input;
+        StartKeyCapture({});
+    }
 
-        // What is down now (the click that asked) counts once released and pressed again.
-        for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
-        {
-            const EKeyCode lKey      = KeyFromIndex(lIndex);
-            m_CaptureIgnored[lIndex] = lInput.IsKeyDown(lKey) || lInput.WasPressedThisFrame(lKey);
-        }
+    void InputMappingSubsystem::BeginKeyCapture(const InputKeySlot& InSlot)
+    {
+        StartKeyCapture(InSlot.DefaultKey);
+    }
 
-        m_bCapturing = true;
+    void InputMappingSubsystem::StartKeyCapture(const TOptional<EKeyCode> InLike)
+    {
+        m_Capture.Begin(GetContext().Input, InLike);
         OPAAX_LOG(LogInputMapping, Trace, "Key capture: waiting for a key (Escape cancels)");
     }
 
     void InputMappingSubsystem::CancelKeyCapture()
     {
-        if (m_bCapturing)
+        if (m_Capture.IsWaiting())
         {
+            m_Capture.Cancel();
             EndKeyCapture(EKeyCode::None);
         }
     }
 
     void InputMappingSubsystem::UpdateKeyCapture()
     {
-        const InputManager& lInput = GetContext().Input;
-
-        const auto bUp = [&lInput](const EKeyCode InKey)
+        const TOptional<EKeyCode> lTaken = m_Capture.Update(GetContext().Input);
+        if (lTaken.has_value())
         {
-            return !lInput.IsKeyDown(InKey) && !lInput.WasPressedThisFrame(InKey);
-        };
-
-        if (m_CapturedHeld != EKeyCode::None && bUp(m_CapturedHeld))
-        {
-            m_CapturedHeld = EKeyCode::None;
-        }
-
-        if (!m_bCapturing)
-        {
-            return;
-        }
-
-        for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
-        {
-            if (m_CaptureIgnored[lIndex] && bUp(KeyFromIndex(lIndex)))
-            {
-                m_CaptureIgnored[lIndex] = false;
-            }
-        }
-
-        const auto bNewPress = [this, &lInput](const EKeyCode InKey)
-        {
-            return lInput.WasPressedThisFrame(InKey) && !m_CaptureIgnored[KeyIndex(InKey)];
-        };
-
-        // The Escape that cancels is held as a key taken: it does not close the menu too.
-        if (bNewPress(EKeyCode::Escape))
-        {
-            m_CapturedHeld = EKeyCode::Escape;
-            EndKeyCapture(EKeyCode::None);
-            return;
-        }
-
-        // Several in one frame: the lowest index, so a run gives the same key every time.
-        for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
-        {
-            const EKeyCode lKey = KeyFromIndex(lIndex);
-            if (IsKeyCodeBindable(lKey) && lKey != EKeyCode::Mouse_WheelAxis && bNewPress(lKey))
-            {
-                m_CapturedHeld = lKey;
-                EndKeyCapture(lKey);
-                return;
-            }
+            EndKeyCapture(*lTaken);
         }
     }
 
@@ -472,7 +440,7 @@ namespace Opaax
         const InputManager& lInput = GetContext().Input;
 
         m_bReleaseHeld = false;
-        for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
+        for (Uint16 lIndex = 1; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
         {
             if (!m_ReleaseHeldKeys[lIndex])
             {
@@ -508,7 +476,7 @@ namespace Opaax
 
         // What is down now (the key that closed the tool) drives nothing until released.
         const InputManager& lInput = GetContext().Input;
-        for (Uint16 lIndex = 0; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
+        for (Uint16 lIndex = 1; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
         {
             const EKeyCode lKey = KeyFromIndex(lIndex);
             if (lInput.IsKeyDown(lKey) || lInput.WasPressedThisFrame(lKey))
@@ -521,9 +489,7 @@ namespace Opaax
 
     void InputMappingSubsystem::EndKeyCapture(const EKeyCode InKey)
     {
-        m_bCapturing     = false;
-        m_CaptureIgnored = InputKeyMask{};
-        m_LastCaptured   = InKey;
+        m_LastCaptured = InKey;
 
         OPAAX_LOG(LogInputMapping, Info, "Key capture: {}", InKey == EKeyCode::None ? "cancelled" : ToString(InKey));
 

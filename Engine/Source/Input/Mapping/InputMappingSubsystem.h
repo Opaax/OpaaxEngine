@@ -6,9 +6,11 @@
 #include "Core/Events/Delegate.h"
 #include "Engine/GameInstance/GameInstanceSubsystem.h"
 #include "Core/String/OpaaxStringView.hpp"
+#include "Input/Device/InputDevice.h"
 #include "Input/Mapping/InputActionEvaluator.h"
 #include "Input/Mapping/InputRebinding.h"
 #include "Input/Mapping/InputTypes.h"
+#include "Input/Mapping/KeyCapture.h"
 #include "Resources/Asset/AssetRef.h"
 
 namespace Opaax
@@ -107,6 +109,9 @@ namespace Opaax
         /** The mappings of a known context asset with the player's keys, in the asset's order; none if unknown. */
         TDynArray<InputKeyMapping> GetKeyMappings(const OpaaxString& InAssetPath) const;
 
+        /** The same, those on InDevice only: a controls menu shows a page a device. */
+        TDynArray<InputKeyMapping> GetKeyMappings(const OpaaxString& InAssetPath, EInputDevice InDevice) const;
+
         /** The key InSlot has: the player's, else the asset's. */
         EKeyCode GetKey(const InputKeySlot& InSlot) const;
 
@@ -147,16 +152,23 @@ namespace Opaax
         /**
          * Waits for the next key, mouse button or gamepad button the player presses: a controls menu's "press a key".
          * A key held when it starts counts once released and pressed again, so the click or the Enter
-         * that started it is not taken. Escape cancels. While it waits no key drives an action and the
-         * UI gets no input; the key it takes, or the Escape that cancels, drives nothing until released.
+         * that started it is not taken. Escape, and a gamepad's Gamepad_Special_Left (View, Share, -),
+         * cancel. While it waits no key drives an action and the
+         * UI gets no input; the key it takes, or the one that cancels, drives nothing until released.
          * OnKeyCaptured tells the key. A capture under way starts over.
          */
         void BeginKeyCapture();
 
+        /**
+         * The same for a key InSlot can take: on its device and of its kind only. A gamepad's mapping
+         * hears no keyboard, and one on a whole stick waits for a stick.
+         */
+        void BeginKeyCapture(const InputKeySlot& InSlot);
+
         /** Ends a capture under way: OnKeyCaptured with EKeyCode::None. */
         void CancelKeyCapture();
 
-        bool IsCapturingKey() const noexcept { return m_bCapturing; }
+        bool IsCapturingKey() const noexcept { return m_Capture.IsWaiting(); }
 
         /** The key the last capture to end took: EKeyCode::None when it was cancelled; empty before any ended. */
         TOptional<EKeyCode> GetLastCapturedKey() const noexcept { return m_LastCaptured; }
@@ -167,7 +179,7 @@ namespace Opaax
          */
         bool IsHoldingInput() const noexcept
         {
-            return m_bCapturing || m_CapturedHeld != EKeyCode::None || m_Holds > 0 || m_bReleaseHeld;
+            return m_Capture.IsWaiting() || m_Capture.GetHeld() != EKeyCode::None || m_Holds > 0 || m_bReleaseHeld;
         }
 
         /** Fires when a capture ends; an owner removes itself in its Shutdown (RemoveAll(this)), as with Bind. */
@@ -329,6 +341,9 @@ namespace Opaax
         /** Lets the keys held at the last ReleaseInput go once released. */
         void UpdateReleaseHeld();
 
+        /** Starts a capture: of a key that can replace InLike, or of any button. */
+        void StartKeyCapture(TOptional<EKeyCode> InLike);
+
         /** Ends the capture with InKey (None: cancelled) and tells it. */
         void EndKeyCapture(EKeyCode InKey);
 
@@ -363,11 +378,8 @@ namespace Opaax
         IUserSettings* m_Settings     = nullptr;
         bool           m_bWritingKeys = false;
 
-        // A capture: whether it waits, the keys held when it began (taken once released), the key it
-        // took while that is still held, and the key the last one took.
-        bool                m_bCapturing     = false;
-        InputKeyMask        m_CaptureIgnored{};
-        EKeyCode            m_CapturedHeld   = EKeyCode::None;
+        // The capture under way, and the key the last one took.
+        KeyCapture          m_Capture;
         TOptional<EKeyCode> m_LastCaptured;
         FOnKeyCaptured      m_OnKeyCaptured;
 

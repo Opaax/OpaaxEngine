@@ -200,6 +200,7 @@ set(OPAAX_TEST_SOURCES
     # Input
     Input/GamepadTests.cpp
     Input/InputAssetTests.cpp
+    Input/InputDeviceTests.cpp
     Input/InputManagerTests.cpp
     Input/InputMappingTests.cpp
     Input/InputRebindingTests.cpp
