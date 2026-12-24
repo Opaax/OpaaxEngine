@@ -457,6 +457,15 @@
             }
         ],
         "Name": "Root",
+        "Navigation": {
+            "BackButton": "ResumeButton",
+            "DefaultFocus": "ResumeButton",
+            "Down": "",
+            "Left": "",
+            "Right": "",
+            "Up": "",
+            "bFocusable": false
+        },
         "Opacity": 1.0,
         "Rect": {
             "AnchorMax": {

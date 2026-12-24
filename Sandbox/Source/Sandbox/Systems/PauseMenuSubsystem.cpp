@@ -12,10 +12,10 @@
 #include "Core/String/OpaaxPathString.h"
 #include "Input/Mapping/InputMappingSubsystem.h"
 #include "Input/Mapping/InputTypes.h"
-#include "Input/InputCodes.h"
 #include "UI/UISubsystem.h"
 #include "UI/UICanvas.h"
 #include "UI/Widgets/UIButton.h"
+#include "UI/Widgets/UIPanel.h"
 #include "UI/Widgets/UIText.h"
 #include "World/Systems/WorldContext.h"
 #include "World/World.h"
@@ -36,28 +36,6 @@ namespace Sandbox
 
         /** How long the menu takes to fade in or out. */
         constexpr float kFadeSeconds = 0.15f;
-
-        /** The modal's root: focused while the menu is up, so Escape, or a gamepad's
-         *  Start or right button, reaches it in UIOnly. */
-        class PauseMenuPanel final : public UIWidget
-        {
-            OPAAX_OBJECT(PauseMenuPanel, UIWidget)
-
-        public:
-            TFunction<void()> OnEscape;
-
-            EUIReply OnKeyEvent(const UIKeyEvent& InEvent) override
-            {
-                const bool bCloses = InEvent.Key == EKeyCode::Escape || InEvent.Key == EKeyCode::Gamepad_Special_Right
-                                  || InEvent.Key == EKeyCode::Gamepad_FaceButton_Right;
-                if (InEvent.bPressed && bCloses && OnEscape)
-                {
-                    OnEscape();
-                    return EUIReply::Handled;
-                }
-                return EUIReply::Unhandled;
-            }
-        };
 
         UIRect Anchored(const Vector2F& InAnchor, const Vector2F& InOffset, const Vector2F& InSize)
         {
@@ -118,14 +96,13 @@ namespace Sandbox
                                  Anchored({ 1.f, 1.f }, { -24.f, -24.f }, { 160.f, 56.f }), 32.f);
         m_MenuButton->OnClick.AddMember(this, &PauseMenuSubsystem::Open);
 
-        // The modal's root is built in code (it handles Escape); its content is the authored asset. Added
-        // after the button so it draws over it and is hit-tested first.
-        auto lMenu     = NewObject<PauseMenuPanel>();
+        // The modal's root is built in code (it fades); its content is the authored asset. Added after the
+        // button so it draws over it and is hit-tested first.
+        auto lMenu     = NewObject<UIPanel>();
         lMenu->Name    = "PauseMenu";
         lMenu->bVisible = false;
         lMenu->Opacity  = 0.f;   // so the first Open fades in too
         lMenu->SetRect(Stretched());
-        lMenu->OnEscape = [this]() { Close(); };
         m_Menu = lCanvas.Root().AddChild(Move(lMenu));
 
         UIButton* lResume = nullptr;
@@ -133,18 +110,19 @@ namespace Sandbox
 
         // Loads the tree, checks its height against the canvas, and adds it under the modal's root.
         const TAssetRef<UICanvasAsset>& lMenuAsset = GetSandboxConfig().PauseMenuCanvas;
-        if (UIWidget* const lRoot = GetContext().UI->MountAsset(lMenuAsset, m_Menu))
+        m_Screen = GetContext().UI->MountAsset(lMenuAsset, m_Menu);
+        if (m_Screen != nullptr)
         {
             // Found by name in the authored tree: a renamed button stops working, and logs it.
-            lResume = dynamic_cast<UIButton*>(lRoot->FindByName(OpaaxString(kResumeName)));
-            lNext   = dynamic_cast<UIButton*>(lRoot->FindByName(OpaaxString(kNextLevelName)));
+            lResume = dynamic_cast<UIButton*>(m_Screen->FindByName(OpaaxString(kResumeName)));
+            lNext   = dynamic_cast<UIButton*>(m_Screen->FindByName(OpaaxString(kNextLevelName)));
 
             if (lResume != nullptr) { lResume->OnClick.AddMember(this, &PauseMenuSubsystem::Close); }
             if (lNext   != nullptr) { lNext->OnClick.AddMember(this, &PauseMenuSubsystem::NextLevel); }
         }
         else
         {
-            OPAAX_LOG(LogPauseMenu, Error, "Menu asset '{}' did not mount — the menu opens EMPTY (Escape still closes it). "
+            OPAAX_LOG(LogPauseMenu, Error, "Menu asset '{}' did not mount — the menu does not open. "
                       "See Configs/Sandbox.config, PauseMenuCanvas.", lMenuAsset.Path.CStr());
         }
 
@@ -202,13 +180,14 @@ namespace Sandbox
         }
 
         m_Menu       = nullptr;
+        m_Screen     = nullptr;
         m_MenuButton = nullptr;
         m_bOpen      = false;
     }
 
     void PauseMenuSubsystem::Open()
     {
-        if (m_bOpen || m_Menu == nullptr || GetContext().UI == nullptr)
+        if (m_bOpen || m_Screen == nullptr || GetContext().UI == nullptr)
         {
             return;
         }
@@ -218,7 +197,7 @@ namespace Sandbox
 
         // Visible at once, faded in by Update; reopening mid-fade-out reverses it.
         m_Menu->bVisible = true;
-        GetContext().UI->GetCanvas().SetFocus(m_Menu);
+        GetContext().UI->GetCanvas().FocusScreen(*m_Screen);
         GetContext().UI->SetInputMode(EUIInputMode::UIOnly);
 
         OPAAX_LOG(LogPauseMenu, Info, "OPEN (UIOnly)");
@@ -226,7 +205,7 @@ namespace Sandbox
 
     void PauseMenuSubsystem::Close()
     {
-        if (!m_bOpen || m_Menu == nullptr || GetContext().UI == nullptr)
+        if (!m_bOpen || m_Screen == nullptr || GetContext().UI == nullptr)
         {
             return;
         }
@@ -234,7 +213,7 @@ namespace Sandbox
         m_bOpen = false;
 
         // Input goes back to the game NOW; the panel stays visible while Update fades it out.
-        GetContext().UI->GetCanvas().SetFocus(nullptr);
+        GetContext().UI->GetCanvas().ReleaseScreen(*m_Screen);
         GetContext().UI->SetInputMode(EUIInputMode::GameAndUI);
 
         OPAAX_LOG(LogPauseMenu, Info, "CLOSE (GameAndUI)");
@@ -258,8 +237,8 @@ namespace Sandbox
 
     void PauseMenuSubsystem::OnMenuToggle(const InputActionValue& /*InValue*/)
     {
-        // Bindings outlive worlds. Only opens: while the menu is up the mapping is muted, so closing is
-        // Escape or the Resume button.
+        // Bindings outlive worlds. Only opens: while the menu is up the mapping is muted, and Back clicks
+        // the Resume button (the asset's Navigation.BackButton).
         if (!GetContext().OwningWorld.IsActive())
         {
             return;
