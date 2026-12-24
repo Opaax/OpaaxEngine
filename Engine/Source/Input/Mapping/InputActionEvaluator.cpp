@@ -7,13 +7,23 @@
 
 namespace Opaax
 {
-    namespace
+    void ConsumeKey(InputKeyMask& InOutMask, const EKeyCode InKey) noexcept
     {
-        /** @return The dense index for InKey, or KEY_STATE_COUNT when out of range */
-        Uint16 ToKeyIndex(EKeyCode InKey) noexcept
+        const Uint16 lIndex = KeyIndex(InKey);
+        if (lIndex >= InputManager::KEY_STATE_COUNT)
         {
-            const Uint16 lRaw = static_cast<Uint16>(InKey);
-            return lRaw < InputManager::KEY_STATE_COUNT ? lRaw : InputManager::KEY_STATE_COUNT;
+            return;
+        }
+        InOutMask[lIndex] = true;
+
+        const Uint8 lParts = GamepadPartsOf(InKey);
+        if (lParts == 0)
+        {
+            return;
+        }
+        for (Uint16 lOther = KEYBOARD_MOUSE_KEY_COUNT; lOther < InputManager::KEY_STATE_COUNT; ++lOther)
+        {
+            if ((GamepadPartsOf(KeyFromIndex(lOther)) & lParts) != 0) { InOutMask[lOther] = true; }
         }
     }
 
@@ -148,11 +158,10 @@ namespace Opaax
 
         for (const InputKeyBinding& lBinding : InBindings)
         {
-            if (ToKeyIndex(lBinding.Key) == InputManager::KEY_STATE_COUNT)
+            if (KeyIndex(lBinding.Key) >= InputManager::KEY_STATE_COUNT)
             {
-                // Gamepad codes (10000+) are reserved but not supported yet: refuse with a warning.
                 OPAAX_LOG(LogInputEvaluator, Warn,
-                          "AddContext '{}' — binding for action '{}' uses key code {} which has no feed (gamepad is not wired yet). Skipped.",
+                          "AddContext '{}' — binding for action '{}' uses key code {}, which is no key's. Skipped.",
                           InContext, lBinding.Action, static_cast<Uint16>(lBinding.Key));
                 continue;
             }
@@ -212,15 +221,17 @@ namespace Opaax
         {
             for (const InputKeyBinding& lBinding : lContext.Bindings)
             {
-                const Uint16 lIndex = ToKeyIndex(lBinding.Key);
-                if (lIndex == InputManager::KEY_STATE_COUNT)
+                const Uint16 lIndex = KeyIndex(lBinding.Key);
+                if (lIndex >= InputManager::KEY_STATE_COUNT)
                 {
                     continue;
                 }
 
-                const float lKeyValue = InInput.GetKeyValue(lBinding.Key);
-                const bool  bActuated = lKeyValue != 0.f;
-                const bool  bWheel    = IsMouseWheel(lBinding.Key);
+                // The raw value goes in x; Negate and Swizzle move it (WASD -> Axis2D). A whole stick
+                // gives both.
+                const Vector2F lRaw      = InInput.GetKeyValue2D(lBinding.Key);
+                const bool     bActuated = lRaw.x != 0.f || lRaw.y != 0.f;
+                const bool     bWheel    = IsMouseWheel(lBinding.Key);
 
                 ActionEntry* lEntry = FindEntry(lBinding.Action);
                 if (lEntry == nullptr)
@@ -236,9 +247,6 @@ namespace Opaax
                     continue;
                 }
 
-                // The raw value goes in x; Negate and Swizzle move it (WASD -> Axis2D).
-                const Vector2F lRaw = Vector2F{lKeyValue, 0.f};
-
                 lEntry->State.Value.Value += InputModifiers::ApplyAll(lRaw, lBinding.Modifiers);
 
                 if (bActuated && bWheel)
@@ -249,7 +257,7 @@ namespace Opaax
                 // Consume only pressed keys.
                 if (lBinding.bConsume && bActuated)
                 {
-                    lConsumed[lIndex] = true;
+                    ConsumeKey(lConsumed, lBinding.Key);
                 }
             }
         }

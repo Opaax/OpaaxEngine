@@ -29,6 +29,13 @@ namespace Opaax
         MouseButtonReleased,
         MouseMoved,
         MouseScrolled,
+
+        //--- Gamepad ---
+        GamepadConnected,
+        GamepadDisconnected,
+        GamepadButtonPressed,
+        GamepadButtonReleased,
+        GamepadAxisMoved,
     };
 
     // =============================================================================
@@ -42,6 +49,7 @@ namespace Opaax
         Keyboard    = BIT(2),   // keyboard specifically
         Mouse       = BIT(3),   // mouse move / scroll
         MouseButton = BIT(4),   // mouse button press / release
+        Gamepad     = BIT(5),   // gamepad buttons, axes, connection
     };
 
     // Scoped but still usable as a bitmask.

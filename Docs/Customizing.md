@@ -158,7 +158,7 @@ What a player changes in a settings menu goes over the project's values without 
 From a behaviour: `Send(entity, event)` / `Listen<&Class::OnEvent>()` for an entity's events,
 `Broadcast(event)` / `Subscribe<&Class::OnEvent>()` for everyone's, `SetTimer<&Class::OnTimer>(seconds)`,
 `BindAction<&Class::OnJump>("Jump", EInputTrigger::Started)` for input actions (`InputActionAsset`
-assets, bound to keys by `InputMappingContextAsset` assets), `PlaySound("Audio/Coin.wav")`. Handlers
+assets, bound to keys and gamepad buttons by `InputMappingContextAsset` assets: [Input.md](Input.md)), `PlaySound("Audio/Coin.wav")`. Handlers
 can be `const` members.
 
 ### Sound

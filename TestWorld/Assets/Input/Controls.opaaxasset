@@ -70,6 +70,40 @@
                 "Key": "Space",
                 "Modifiers": [],
                 "bConsume": true
+            },
+            {
+                "Action": "Input/Move.opaaxasset",
+                "Key": "Gamepad_Left2D",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "Input/Move.opaaxasset",
+                "Key": "Gamepad_DPad_Left",
+                "Modifiers": [
+                    {
+                        "DeadZoneLower": 0.25,
+                        "DeadZoneUpper": 1.0,
+                        "Scale": {
+                            "x": 1.0,
+                            "y": 1.0
+                        },
+                        "Type": "Negate"
+                    }
+                ],
+                "bConsume": true
+            },
+            {
+                "Action": "Input/Charge.opaaxasset",
+                "Key": "Gamepad_FaceButton_Bottom",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "Input/Charge.opaaxasset",
+                "Key": "Gamepad_RightTrigger",
+                "Modifiers": [],
+                "bConsume": true
             }
         ],
         "Priority": 0

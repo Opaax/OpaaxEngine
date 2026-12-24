@@ -259,7 +259,7 @@ TEST_SUITE("InputActionEvaluator — actions and contexts")
         CHECK(lEval.GetContextAt(0)->Bindings.size() == 1);
     }
 
-    TEST_CASE("A GAMEPAD binding is refused: gamepad input has no feed yet")
+    TEST_CASE("A binding to a code that is no key's is refused")
     {
         InputActionEvaluator lEval;
         lEval.RegisterAction(MakeAction("Move", EInputValueType::Axis2D));
@@ -267,9 +267,9 @@ TEST_SUITE("InputActionEvaluator — actions and contexts")
         InputMappingContext lContext;
         lContext.Name = Name("Gameplay");
         lContext.Bindings.emplace_back(Bind("Move", EKeyCode::A));
-        lContext.Bindings.emplace_back(Bind("Move", EKeyCode::Gamepad_LeftX));
+        lContext.Bindings.emplace_back(Bind("Move", static_cast<EKeyCode>(600)));
 
-        // Gamepad codes have no feed yet: the binding is dropped with a warning.
+        // The binding is dropped with a warning.
         CHECK(lEval.AddContext(lContext));
         REQUIRE(lEval.GetContextAt(0) != nullptr);
         CHECK(lEval.GetContextAt(0)->Bindings.size() == 1);

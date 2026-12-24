@@ -51,7 +51,7 @@ namespace Opaax
         /** The context is not the player's to change (InputMappingContextAsset::bRebindable off). */
         Locked,
 
-        /** Not a keyboard key or mouse button (AnyKey, a gamepad code). */
+        /** Not a key, a mouse button or a gamepad code (AnyKey). */
         InvalidKey,
 
         /** Another mapping of the context is on the key, and the policy was Refuse. */

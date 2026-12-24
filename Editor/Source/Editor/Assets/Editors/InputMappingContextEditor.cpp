@@ -194,7 +194,7 @@ namespace Opaax::Editor
 
         for (const EKeyCode lCandidate : TEnumValues<EKeyCode>::Values)
         {
-            // Gamepad codes have no input yet: AddContext would skip them.
+            // None and AnyKey: no key to bind.
             if (!IsKeyCodeBindable(lCandidate))
             {
                 continue;

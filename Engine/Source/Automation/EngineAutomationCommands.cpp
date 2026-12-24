@@ -74,7 +74,7 @@ namespace Opaax::EngineAutomation
         /** The frames a tapped key stays down, so a fixed-step game surely sees it. */
         constexpr Uint32 DEFAULT_TAP_FRAMES = 2;
 
-        /** The key or mouse button InName names ("Space", "A", "Mouse_Left"...). */
+        /** The key or button InName names ("Space", "A", "Mouse_Left", "Gamepad_FaceButton_Bottom"...). */
         bool ParseKey(const OpaaxString& InName, EKeyCode& OutKey)
         {
             EKeyCode lKey = EKeyCode::None;
@@ -700,7 +700,7 @@ namespace Opaax::EngineAutomation
         void RegisterInput(ICommandRegistry& InCommands, IEngine& InEngine)
         {
             InCommands.Add(CommandSpec("input.key",
-                "Feeds {key} (\"Space\", \"A\", \"Mouse_Left\"...) to the game: {action} \"press\", \"release\" or "
+                "Feeds {key} (\"Space\", \"Mouse_Left\", \"Gamepad_FaceButton_Bottom\"...) to the game: {action} \"press\", \"release\" or "
                 "\"tap\" (down for {frames}, default 2, then up).")
                     .Param("key", ECommandParamType::String, "the key: Space, A, Mouse_Left...")
                     .Param("action", ECommandParamType::String, "press, release or tap (tap)").Choices({ "press", "release", "tap" }).Optional()
@@ -718,6 +718,12 @@ namespace Opaax::EngineAutomation
                     {
                         return AutomationResult::Fail("the wheel is never held: turn it with input.scroll {y} "
                                                       "(1 is a notch up, -1 a notch down)");
+                    }
+
+                    if (IsGamepadAxis(lKey) || IsGamepadStick(lKey))
+                    {
+                        return AutomationResult::Fail("a gamepad's axis has a value: move it with input.stick {x, y} "
+                                                      "or input.trigger {value}");
                     }
 
                     InputManager&     lInput  = InEngine.GetInput();

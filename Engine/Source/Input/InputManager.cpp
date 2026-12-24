@@ -1,9 +1,39 @@
 #include "Input/InputManager.h"
 
+#include "Core/Maths/Maths.h"
 #include "Core/String/OpaaxUtf8.h"
+#include "Input/Mapping/InputModifiers.h"
 
 namespace Opaax
 {
+    namespace
+    {
+        /** The place of a gamepad code among a gamepad's. */
+        Uint16 PadKeyIndex(const EKeyCode InKey) noexcept
+        {
+            return static_cast<Uint16>(static_cast<Uint16>(InKey) - GAMEPAD_FIRST_CODE);
+        }
+
+        Uint16 PadAxisIndex(const EKeyCode InAxis) noexcept
+        {
+            return static_cast<Uint16>(static_cast<Uint16>(InAxis) - static_cast<Uint16>(EKeyCode::Gamepad_LeftTriggerAxis));
+        }
+
+        float LengthOf(const Vector2F InValue) noexcept
+        {
+            return Maths::Sqrt(InValue.x * InValue.x + InValue.y * InValue.y);
+        }
+
+        Vector2F PastDeadZone(const Vector2F InValue, const float InLower, const float InUpper) noexcept
+        {
+            InputModifierData lDeadZone;
+            lDeadZone.Type          = EInputModifier::DeadZone;
+            lDeadZone.DeadZoneLower = InLower;
+            lDeadZone.DeadZoneUpper = InUpper;
+            return InputModifiers::Apply(InValue, lDeadZone);
+        }
+    }
+
     // =========================================================================
     // Lifecycle
     // =========================================================================
@@ -23,22 +53,21 @@ namespace Opaax
     // =========================================================================
     Uint16 InputManager::ToIndex(EKeyCode InKey) const
     {
-        const Uint16 lRaw = static_cast<Uint16>(InKey);
+        const Uint16 lIndex = KeyIndex(InKey);
 
-        if (lRaw == 0 || lRaw >= KEY_STATE_COUNT)
+        if (lIndex == 0 || lIndex >= KEY_STATE_COUNT)
         {
             if (!m_bWarnedOutOfRange)
             {
                 m_bWarnedOutOfRange = true;
                 OPAAX_LOG(LogInputManager, Warn,
-                          "Key code {} is outside the keyboard/mouse range — ignored (gamepad has no feed yet). Warned once.",
-                          lRaw);
+                          "Key code {} is no key's — ignored. Warned once.", static_cast<Uint16>(InKey));
             }
 
             return KEY_STATE_COUNT;
         }
 
-        return lRaw;
+        return lIndex;
     }
 
     bool InputManager::IsKeyDown(EKeyCode InKey) const noexcept
@@ -71,9 +100,31 @@ namespace Opaax
         {
             return m_ScrollDelta.y;
         }
+        if (IsGamepadAxis(InKey) || IsGamepadStick(InKey))
+        {
+            switch (InKey)
+            {
+            case EKeyCode::Gamepad_LeftTriggerAxis:  return GetTrigger(false);
+            case EKeyCode::Gamepad_RightTriggerAxis: return GetTrigger(true);
+            case EKeyCode::Gamepad_LeftX:            return GetStick(false).x;
+            case EKeyCode::Gamepad_LeftY:            return GetStick(false).y;
+            case EKeyCode::Gamepad_RightX:           return GetStick(true).x;
+            case EKeyCode::Gamepad_RightY:           return GetStick(true).y;
+            default:                                 return LengthOf(GetKeyValue2D(InKey));
+            }
+        }
 
         // Held, or pressed and released within this frame (a quick tap, a notch).
         return (IsKeyDown(InKey) || WasPressedThisFrame(InKey)) ? 1.f : 0.f;
+    }
+
+    Vector2F InputManager::GetKeyValue2D(const EKeyCode InKey) const noexcept
+    {
+        if (IsGamepadStick(InKey))
+        {
+            return GetStick(InKey == EKeyCode::Gamepad_Right2D);
+        }
+        return Vector2F{GetKeyValue(InKey), 0.f};
     }
 
     bool InputManager::IsShiftDown() const noexcept
@@ -99,7 +150,7 @@ namespace Opaax
         {
             if (m_Current[lIndex])
             {
-                lKeys.emplace_back(static_cast<EKeyCode>(lIndex));
+                lKeys.emplace_back(KeyFromIndex(lIndex));
             }
         }
 
@@ -112,6 +163,63 @@ namespace Opaax
     }
 
     // =========================================================================
+    // Query — gamepads
+    // =========================================================================
+    bool InputManager::IsGamepadConnected(const Uint32 InPad) const noexcept
+    {
+        return InPad < MAX_GAMEPADS && m_Gamepads[InPad].bConnected;
+    }
+
+    EGamepadType InputManager::GetGamepadType(const Uint32 InPad) const noexcept
+    {
+        return InPad < MAX_GAMEPADS ? m_Gamepads[InPad].Type : EGamepadType::Generic;
+    }
+
+    const OpaaxString& InputManager::GetGamepadName(const Uint32 InPad) const noexcept
+    {
+        static const OpaaxString s_None;
+        return InPad < MAX_GAMEPADS ? m_Gamepads[InPad].Name : s_None;
+    }
+
+    Vector2F InputManager::StickOf(const GamepadState& InPad, const bool bInRight) const noexcept
+    {
+        const Vector2F lRaw{ InPad.Axes[PadAxisIndex(bInRight ? EKeyCode::Gamepad_RightX : EKeyCode::Gamepad_LeftX)],
+                             InPad.Axes[PadAxisIndex(bInRight ? EKeyCode::Gamepad_RightY : EKeyCode::Gamepad_LeftY)] };
+        return PastDeadZone(lRaw, m_GamepadSettings.StickDeadZone, m_GamepadSettings.StickFullAt);
+    }
+
+    float InputManager::TriggerOf(const GamepadState& InPad, const bool bInRight) const noexcept
+    {
+        const float lRaw = InPad.Axes[PadAxisIndex(bInRight ? EKeyCode::Gamepad_RightTriggerAxis
+                                                            : EKeyCode::Gamepad_LeftTriggerAxis)];
+        return PastDeadZone(Vector2F{lRaw, 0.f}, m_GamepadSettings.TriggerDeadZone, 1.f).x;
+    }
+
+    Vector2F InputManager::GetStick(const bool bInRight) const noexcept
+    {
+        Vector2F lMost{0.f, 0.f};
+        for (const GamepadState& lPad : m_Gamepads)
+        {
+            const Vector2F lStick = StickOf(lPad, bInRight);
+            if (LengthOf(lStick) > LengthOf(lMost))
+            {
+                lMost = lStick;
+            }
+        }
+        return lMost;
+    }
+
+    float InputManager::GetTrigger(const bool bInRight) const noexcept
+    {
+        float lMost = 0.f;
+        for (const GamepadState& lPad : m_Gamepads)
+        {
+            lMost = Maths::Max(lMost, TriggerOf(lPad, bInRight));
+        }
+        return lMost;
+    }
+
+    // =========================================================================
     // Feed
     // =========================================================================
     void InputManager::OnKeyPressed(EKeyCode InKey, bool InRepeat)
@@ -119,6 +227,12 @@ namespace Opaax
         // A wheel is never held down.
         if (IsMouseWheel(InKey))
         {
+            return;
+        }
+
+        if (IsGamepadKey(InKey))
+        {
+            if (!InRepeat) { OnGamepadButtonPressed(0, InKey); }
             return;
         }
 
@@ -151,6 +265,12 @@ namespace Opaax
     {
         if (IsMouseWheel(InKey))
         {
+            return;
+        }
+
+        if (IsGamepadKey(InKey))
+        {
+            OnGamepadButtonReleased(0, InKey);
             return;
         }
 
@@ -200,6 +320,137 @@ namespace Opaax
         if (InYOffset < 0.f) { TapThisFrame(EKeyCode::Mouse_WheelDown); }
     }
 
+    void InputManager::OnGamepadConnected(const Uint32 InPad, const EGamepadType InType, const OpaaxString& InName)
+    {
+        if (InPad >= MAX_GAMEPADS)
+        {
+            return;
+        }
+
+        m_Gamepads[InPad].bConnected = true;
+        m_Gamepads[InPad].Type       = InType;
+        m_Gamepads[InPad].Name       = InName;
+        OPAAX_LOG(LogInputManager, Info, "Gamepad {} connected: '{}' ({})", InPad, InName.CStr(), ToString(InType));
+    }
+
+    void InputManager::OnGamepadDisconnected(const Uint32 InPad)
+    {
+        if (!IsGamepadConnected(InPad))
+        {
+            return;
+        }
+
+        // A stick held when the cable went must not walk forever.
+        for (Uint16 lIndex = KEYBOARD_MOUSE_KEY_COUNT; lIndex < KEY_STATE_COUNT; ++lIndex)
+        {
+            SetGamepadButton(InPad, KeyFromIndex(lIndex), false);
+        }
+
+        OPAAX_LOG(LogInputManager, Info, "Gamepad {} disconnected: '{}'", InPad, m_Gamepads[InPad].Name.CStr());
+        m_Gamepads[InPad] = GamepadState{};
+    }
+
+    void InputManager::OnGamepadButtonPressed(const Uint32 InPad, const EKeyCode InButton)
+    {
+        SetGamepadButton(InPad, InButton, true);
+    }
+
+    void InputManager::OnGamepadButtonReleased(const Uint32 InPad, const EKeyCode InButton)
+    {
+        SetGamepadButton(InPad, InButton, false);
+    }
+
+    void InputManager::OnGamepadAxis(const Uint32 InPad, const EKeyCode InAxis, const float InValue)
+    {
+        if (InPad >= MAX_GAMEPADS || !IsGamepadAxis(InAxis))
+        {
+            return;
+        }
+
+        GamepadState& lPad = m_Gamepads[InPad];
+        const bool bTrigger = InAxis == EKeyCode::Gamepad_LeftTriggerAxis || InAxis == EKeyCode::Gamepad_RightTriggerAxis;
+        lPad.Axes[PadAxisIndex(InAxis)] = Maths::Clamp(InValue, bTrigger ? 0.f : -1.f, 1.f);
+
+        switch (InAxis)
+        {
+        case EKeyCode::Gamepad_LeftTriggerAxis:
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftTrigger, TriggerOf(lPad, false));
+            break;
+
+        case EKeyCode::Gamepad_RightTriggerAxis:
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightTrigger, TriggerOf(lPad, true));
+            break;
+
+        case EKeyCode::Gamepad_LeftX:
+        case EKeyCode::Gamepad_LeftY:
+        {
+            const Vector2F lStick = StickOf(lPad, false);
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftStick_Up,     lStick.y);
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftStick_Down,  -lStick.y);
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftStick_Right,  lStick.x);
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftStick_Left,  -lStick.x);
+            break;
+        }
+
+        default:
+        {
+            const Vector2F lStick = StickOf(lPad, true);
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightStick_Up,     lStick.y);
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightStick_Down,  -lStick.y);
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightStick_Right,  lStick.x);
+            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightStick_Left,  -lStick.x);
+            break;
+        }
+        }
+    }
+
+    void InputManager::SetGamepadButtonFrom(const Uint32 InPad, const EKeyCode InButton, const float InValue)
+    {
+        const bool  bHeld     = m_Gamepads[InPad].Held[PadKeyIndex(InButton)];
+        const float lPressAt  = m_GamepadSettings.PressAt;
+        const float lStaysFor = Maths::Min(m_GamepadSettings.ReleaseAt, lPressAt);
+
+        SetGamepadButton(InPad, InButton, bHeld ? InValue > 0.f && InValue >= lStaysFor : InValue >= lPressAt);
+    }
+
+    void InputManager::SetGamepadButton(const Uint32 InPad, const EKeyCode InButton, const bool bInDown)
+    {
+        if (InPad >= MAX_GAMEPADS || !IsGamepadButton(InButton))
+        {
+            return;
+        }
+
+        const Uint16 lPadKey = PadKeyIndex(InButton);
+        if (m_Gamepads[InPad].Held[lPadKey] == bInDown)
+        {
+            return;
+        }
+        m_Gamepads[InPad].Held[lPadKey] = bInDown;
+
+        bool bHeldByAny = false;
+        for (const GamepadState& lPad : m_Gamepads)
+        {
+            bHeldByAny = bHeldByAny || lPad.Held[lPadKey];
+        }
+
+        const Uint16 lIndex = KeyIndex(InButton);
+        if (bHeldByAny == m_Current[lIndex])
+        {
+            return;   // another gamepad holds it
+        }
+
+        m_Current[lIndex] = bHeldByAny;
+        if (bHeldByAny)
+        {
+            m_PressedThisFrame[lIndex] = true;
+            m_bGamepadPressedThisFrame = true;
+        }
+        else
+        {
+            m_ReleasedThisFrame[lIndex] = true;
+        }
+    }
+
     void InputManager::OnCharTyped(const Uint32 InCodepoint)
     {
         // Control characters are keys (Enter, Tab, Backspace, Delete); surrogates and values past
@@ -226,7 +477,7 @@ namespace Opaax
     void InputManager::TapThisFrame(EKeyCode InKey)
     {
         // Never held: the press is seen this frame, and EndFrame clears both edges.
-        const Uint16 lIndex = static_cast<Uint16>(InKey);
+        const Uint16 lIndex = KeyIndex(InKey);
         m_PressedThisFrame[lIndex]  = true;
         m_ReleasedThisFrame[lIndex] = true;
     }
@@ -244,12 +495,20 @@ namespace Opaax
         m_RepeatedThisFrame.fill(false);
         m_TypedText.clear();
 
+        // The gamepads stay connected; a stick still held is given again at the next poll.
+        for (GamepadState& lPad : m_Gamepads)
+        {
+            lPad.Held.fill(false);
+            lPad.Axes.fill(0.f);
+        }
+
         m_ScrollDelta       = Vector2F{0.f, 0.f};
         m_MousePrevious     = m_MousePosition;
         m_bHasMousePosition = false;
 
         m_bMouseMovedThisFrame      = false;
         m_bKeyboardPressedThisFrame = false;
+        m_bGamepadPressedThisFrame  = false;
     }
 
     void InputManager::EndFrame()
@@ -264,5 +523,6 @@ namespace Opaax
 
         m_bMouseMovedThisFrame      = false;
         m_bKeyboardPressedThisFrame = false;
+        m_bGamepadPressedThisFrame  = false;
     }
 }

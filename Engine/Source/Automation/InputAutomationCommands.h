@@ -14,12 +14,13 @@ namespace Opaax
     // InputAutomation — the commands on the player's keys, for tests and agents: list them as a
     //   controls menu does, rebind one, give the assets' keys back and wait for a key (input.keys,
     //   input.rebind, input.resetKeys, input.capture), and type text (input.text). The keys are the
-    //   running game's. The answers are pure functions of its input mapping or input manager, tested
+    //   running game's. A gamepad that is not there: plug one in, move a stick or a
+    //   trigger (input.gamepad, input.stick, input.trigger). The answers are pure functions of its input mapping or input manager, tested
     //   without an app.
     // =============================================================================
     namespace InputAutomation
     {
-        /** Registers input.keys, input.rebind, input.resetKeys, input.capture and input.text. */
+        /** Registers input.keys, input.rebind, input.resetKeys, input.capture, input.text and the gamepad's. */
         void Register(ICommandRegistry& InCommands, IEngine& InEngine);
 
         /**
@@ -60,5 +61,22 @@ namespace Opaax
          * characters given.
          */
         AutomationResult TypeText(InputManager& InInput, const nlohmann::json& InParams);
+
+        /**
+         * input.gamepad {type, pad, connected}: plugs a gamepad in, or out ({connected: false}); without
+         * {type} nor {connected} it only answers. Answers {gamepads: [{pad, type, name}]}, those
+         * connected. input.key presses its buttons.
+         */
+        AutomationResult Gamepad(InputManager& InInput, const nlohmann::json& InParams);
+
+        /**
+         * input.stick {stick, x, y, pad}: holds a stick there until it is moved again, before its dead
+         * zone, up and right positive; without {x} and {y} it goes back to rest. Answers {x, y}, what the
+         * game reads.
+         */
+        AutomationResult MoveStick(InputManager& InInput, const nlohmann::json& InParams);
+
+        /** input.trigger {trigger, value, pad}: holds a trigger there, 0 (free) to 1. Answers {value}, what the game reads. */
+        AutomationResult PullTrigger(InputManager& InInput, const nlohmann::json& InParams);
     }
 }

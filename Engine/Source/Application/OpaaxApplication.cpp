@@ -684,6 +684,24 @@ void OpaaxApplication::HandleApplicationEvent(EventDispatcher& Dispatcher, Event
         }
         return false;
     });
+
+    // A script brings its own gamepads.
+    if (IsInputScripted())
+    {
+        return;
+    }
+
+    Dispatcher.Dispatch<GamepadConnectedEvent>([this](GamepadConnectedEvent& InPad)
+    {
+        Engine().GetInput().OnGamepadConnected(InPad.GetPad(), InPad.GetType(), InPad.GetPadName());
+        return false;
+    });
+
+    Dispatcher.Dispatch<GamepadDisconnectedEvent>([this](GamepadDisconnectedEvent& InPad)
+    {
+        Engine().GetInput().OnGamepadDisconnected(InPad.GetPad());
+        return false;
+    });
 }
 
 bool OpaaxApplication::IsInputScripted() const noexcept
@@ -735,6 +753,24 @@ void OpaaxApplication::HandleAllInputEvent(EventDispatcher& Dispatcher, Event& I
     Dispatcher.Dispatch<MouseScrolledEvent>([&lInput](MouseScrolledEvent& InScroll)
     {
         lInput.OnMouseScrolled(InScroll.GetXOffset(), InScroll.GetYOffset());
+        return false;
+    });
+
+    Dispatcher.Dispatch<GamepadButtonPressedEvent>([&lInput](GamepadButtonPressedEvent& InButton)
+    {
+        lInput.OnGamepadButtonPressed(InButton.GetPayload().Pad, InButton.GetPayload().Button);
+        return false;
+    });
+
+    Dispatcher.Dispatch<GamepadButtonReleasedEvent>([&lInput](GamepadButtonReleasedEvent& InButton)
+    {
+        lInput.OnGamepadButtonReleased(InButton.GetPayload().Pad, InButton.GetPayload().Button);
+        return false;
+    });
+
+    Dispatcher.Dispatch<GamepadAxisMovedEvent>([&lInput](GamepadAxisMovedEvent& InAxis)
+    {
+        lInput.OnGamepadAxis(InAxis.GetPayload().Pad, InAxis.GetPayload().Axis, InAxis.GetPayload().Value);
         return false;
     });
 

@@ -250,3 +250,50 @@ TEST_CASE("InputAutomation: input.text with no text refuses and says Enter is a 
     CHECK_FALSE(InputAutomation::TypeText(lInput, nlohmann::json{ { "text", 5 } }).bOk);
     CHECK(lInput.GetTypedText().empty());
 }
+
+TEST_CASE("InputAutomation: input.gamepad plugs a gamepad in and out")
+{
+    InputManager lInput;
+
+    CHECK(InputAutomation::Gamepad(lInput, nlohmann::json::object()).Value.at("gamepads").empty());
+
+    const AutomationResult lIn = InputAutomation::Gamepad(lInput, nlohmann::json{ { "type", "Switch" }, { "pad", 1 } });
+    REQUIRE(lIn.bOk);
+    REQUIRE(lIn.Value.at("gamepads").size() == 1);
+    CHECK(lIn.Value.at("gamepads")[0].at("pad") == 1);
+    CHECK(lIn.Value.at("gamepads")[0].at("type") == "Switch");
+    CHECK(lInput.GetGamepadType(1) == EGamepadType::Switch);
+
+    const nlohmann::json lUnplug{ { "connected", false }, { "pad", 1 } };
+    CHECK(InputAutomation::Gamepad(lInput, lUnplug).bOk);
+    CHECK_FALSE(lInput.IsGamepadConnected(1));
+    CHECK_FALSE(InputAutomation::Gamepad(lInput, lUnplug).bOk);
+
+    CHECK_FALSE(InputAutomation::Gamepad(lInput, nlohmann::json{ { "type", "Dreamcast" } }).bOk);
+    CHECK_FALSE(InputAutomation::Gamepad(lInput, nlohmann::json{ { "pad", 4 } }).bOk);
+    CHECK_FALSE(InputAutomation::Gamepad(lInput, nlohmann::json{ { "pad", -1 } }).bOk);
+}
+
+TEST_CASE("InputAutomation: input.stick and input.trigger hold a value and answer what the game reads")
+{
+    InputManager lInput;
+
+    const AutomationResult lStick = InputAutomation::MoveStick(lInput, nlohmann::json{ { "stick", "Right" }, { "y", -1 } });
+    REQUIRE(lStick.bOk);
+    CHECK(lStick.Value.at("x").get<float>() == doctest::Approx(0.f));
+    CHECK(lStick.Value.at("y").get<float>() == doctest::Approx(-1.f));
+    lInput.EndFrame();
+    CHECK(lInput.IsKeyDown(EKeyCode::Gamepad_RightStick_Down));
+
+    // Alone: back to rest.
+    REQUIRE(InputAutomation::MoveStick(lInput, nlohmann::json{ { "stick", "Right" } }).bOk);
+    CHECK(lInput.GetKeysDown().empty());
+
+    const AutomationResult lTrigger = InputAutomation::PullTrigger(lInput, nlohmann::json{ { "value", 1 } });
+    REQUIRE(lTrigger.bOk);
+    CHECK(lTrigger.Value.at("value").get<float>() == doctest::Approx(1.f));
+    CHECK(lInput.IsKeyDown(EKeyCode::Gamepad_LeftTrigger));
+
+    CHECK_FALSE(InputAutomation::MoveStick(lInput, nlohmann::json{ { "stick", "Middle" } }).bOk);
+    CHECK_FALSE(InputAutomation::PullTrigger(lInput, nlohmann::json{ { "trigger", "Middle" } }).bOk);
+}

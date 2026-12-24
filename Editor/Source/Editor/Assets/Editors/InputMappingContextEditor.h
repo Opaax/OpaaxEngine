@@ -16,8 +16,8 @@ namespace Opaax::Editor
     // =============================================================================
     // InputMappingContextEditor — the rebinding view of an input mapping context: one row per mapping
     //   (its key, then its action), add/remove/reorder, and the fields of the selected one. The key
-    //   combo leaves out gamepad codes (no gamepad input yet); "2D Composite" turns the selected
-    //   mapping into a WASD-style Axis2D. The asset window records each change as an undo step.
+    //   combo lists the keyboard's, the mouse's and the gamepad's keys; "2D Composite" turns the
+    //   selected mapping into a WASD-style Axis2D. The asset window records each change as an undo step.
     // =============================================================================
     class InputMappingContextEditor final : public IAssetEditor
     {

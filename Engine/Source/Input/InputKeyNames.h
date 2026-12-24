@@ -5,7 +5,6 @@
 #include "Core/Reflection/OpaaxEnum.h"
 #include "Core/String/OpaaxString.hpp"
 #include "Input/InputCodes.h"
-#include "Input/InputManager.h"   // KEY_STATE_COUNT
 
 namespace Opaax
 {
@@ -30,13 +29,13 @@ namespace Opaax
     // Parsing goes through OpaaxEnumJson.h (EKeyCode declares its values below), or KeyFromName.
 
     /**
-     * Whether InKey can be bound: keyboard and mouse yes, gamepad not yet.
+     * Whether InKey can be bound: any key, mouse or gamepad code, but not None nor AnyKey.
      */
     inline bool IsKeyCodeBindable(const EKeyCode InKey) noexcept
     {
         return InKey != EKeyCode::None
             && InKey != EKeyCode::AnyKey
-            && static_cast<Uint16>(InKey) < InputManager::KEY_STATE_COUNT;
+            && KeyIndex(InKey) < INPUT_KEY_COUNT;
     }
 
     // =============================================================================

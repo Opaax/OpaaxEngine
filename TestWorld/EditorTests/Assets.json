@@ -360,6 +360,22 @@
                     {
                         "Action": "Input/Charge.opaaxasset",
                         "Key": "Space"
+                    },
+                    {
+                        "Action": "Input/Move.opaaxasset",
+                        "Key": "Gamepad_Left2D"
+                    },
+                    {
+                        "Action": "Input/Move.opaaxasset",
+                        "Key": "Gamepad_DPad_Left"
+                    },
+                    {
+                        "Action": "Input/Charge.opaaxasset",
+                        "Key": "Gamepad_FaceButton_Bottom"
+                    },
+                    {
+                        "Action": "Input/Charge.opaaxasset",
+                        "Key": "Gamepad_RightTrigger"
                     }
                 ]
             }

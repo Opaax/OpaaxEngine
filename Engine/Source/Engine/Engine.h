@@ -16,6 +16,7 @@ namespace Opaax
     class IOnlineServices;
     class CameraManager;
     class Config_Engine;
+    class Config_Input;
     class Config_Tags;
     class Config_Renderer;
     class ResourceManager;
@@ -103,6 +104,9 @@ namespace Opaax
 
         /** Tags.config into the tag registry. */
         void HandleTagsConfigChanged();
+
+        /** Input.config to the input manager. */
+        void HandleInputConfigChanged();
         // End Time
         // =============================================================================
 
@@ -197,6 +201,7 @@ namespace Opaax
         /** Read at Startup, followed on change. Not owned. */
         Config_Engine* m_EngineConfig = nullptr;
         Config_Tags*   m_TagsConfig   = nullptr;
+        Config_Input*  m_InputConfig  = nullptr;
         Config_Renderer* m_RendererConfig = nullptr;   // bVSync changes the refresh snap
 
         //Handle Subsystem lifetime
