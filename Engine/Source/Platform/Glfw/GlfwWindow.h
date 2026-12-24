@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "Platform/Window/Window.h"
+#include "Platform/Glfw/GlfwGamepads.h"
 #include "Core/Log/Logger.h"
 #include <GLFW/glfw3.h>
 
@@ -149,6 +150,9 @@ namespace Opaax
         };
 
         WindowData  m_Data;
+
+        // The gamepads, read at every poll: they speak through this window's callback.
+        GlfwGamepads m_Gamepads;
 
         // Cursors made for this window, kept until Shutdown: pictures by key, OS shapes by shape.
         TUnorderedMap<Uint64, GLFWcursor*> m_ImageCursors;

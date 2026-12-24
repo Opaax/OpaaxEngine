@@ -284,6 +284,11 @@ namespace Opaax
     {
     	glfwPollEvents();
 
+		if (m_Data.EventCallback)
+		{
+			m_Gamepads.Poll(IsFocused(), m_Data.EventCallback);
+		}
+
 		if (m_PollsUntilSettle == 0 || --m_PollsUntilSettle > 0 || m_Window == nullptr)
 		{
 			return;
