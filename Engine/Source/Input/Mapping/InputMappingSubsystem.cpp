@@ -4,10 +4,8 @@
 #include "Application/Services/IUserSettings.h"
 #include "Core/Algo/Algo.h"
 #include "Engine/GameInstance/GameInstanceContext.h"
-#include "Input/Assets/InputActionAsset.h"
-#include "Input/Assets/InputMappingContextAsset.h"
 #include "Input/InputKeyNames.h"   // ToString(EKeyCode)
-#include "Resources/Asset/AssetHandle.h"
+#include "Input/Mapping/InputContextContent.h"
 #include "Resources/Asset/AssetMigration.h"
 #include "Resources/ResourceManager.h"
 #include "World/WorldManager.h"
@@ -502,58 +500,32 @@ namespace Opaax
     // =========================================================================
     const InputMappingSubsystem::KnownContext* InputMappingSubsystem::LoadKnown(const OpaaxString& InAssetPath)
     {
-        const TAssetHandle<InputMappingContextAsset> lMapHandle =
-            LoadAsset<InputMappingContextAsset>(GetContext().Resources, GetContext().Paths, InAssetPath);
-
-        const InputMappingContextAsset* lMap = lMapHandle.Get();
-        if (lMap == nullptr)
+        TOptional<InputContextContent> lContent = ReadContextContent(GetContext().Resources, GetContext().Paths, InAssetPath);
+        if (!lContent.has_value())
         {
             return nullptr;
         }
 
-        KnownContext lKnown;
-        lKnown.Layout.Context     = lMapHandle.GetPath();
-        lKnown.Layout.bRebindable = lMap->bRebindable;
-        lKnown.Priority           = lMap->Priority;
-
-        for (const InputMappingEntry& lEntry : lMap->Mappings)
+        // Registered on first use, so a context needs no prior action declaration.
+        for (const InputAction& lAction : lContent->Actions)
         {
-            if (lEntry.Action.IsEmpty())
+            if (m_Evaluator.FindAction(lAction.Name) == nullptr)
             {
-                OPAAX_LOG(LogInputMapping, Warn, "Context '{}' — a mapping for key '{}' names no action. Skipped.",
-                          lKnown.Layout.Context.CStr(), ToString(lEntry.Key));
-                continue;
+                m_Evaluator.RegisterAction(lAction);
             }
-
-            const TAssetHandle<InputActionAsset> lActionHandle =
-                LoadAsset(GetContext().Resources, GetContext().Paths, lEntry.Action);
-
-            const InputActionAsset* lAction = lActionHandle.Get();
-            if (lAction == nullptr)
-            {
-                OPAAX_LOG(LogInputMapping, Warn, "Context '{}' — action '{}' did not load. Skipped.",
-                          lKnown.Layout.Context.CStr(), lEntry.Action.Path.CStr());
-                continue;
-            }
-
-            // Registered on first use, so a context needs no prior action declaration.
-            const OpaaxStringID lActionName = lAction->GetActionName();
-            if (m_Evaluator.FindAction(lActionName) == nullptr)
-            {
-                m_Evaluator.RegisterAction(lAction->ToAction());
-            }
-
-            InputKeyBinding lBinding;
-            lBinding.Action    = lActionName;
-            lBinding.Key       = lEntry.Key;
-            lBinding.Modifiers = lEntry.Modifiers;
-            lBinding.bConsume  = lEntry.bConsume;
-
-            lKnown.Layout.Slots.push_back(InputKeySlot{ lKnown.Layout.Context, lActionName, lEntry.Key });
-            lKnown.Bindings.emplace_back(Move(lBinding));
         }
 
-        // Everything needed was copied, so the assets may be unloaded. Read again, it replaces what was known.
+        KnownContext lKnown;
+        lKnown.Layout.Context     = lContent->Path;
+        lKnown.Layout.bRebindable = lContent->bRebindable;
+        lKnown.Priority           = lContent->Priority;
+        for (const InputKeyBinding& lBinding : lContent->Bindings)
+        {
+            lKnown.Layout.Slots.push_back(InputKeySlot{ lContent->Path, lBinding.Action, lBinding.Key });
+        }
+        lKnown.Bindings = Move(lContent->Bindings);
+
+        // Read again, it replaces what was known.
         KnownContext* lKept = nullptr;
         for (KnownContext& lExisting : m_Known)
         {
