@@ -202,6 +202,7 @@ set(OPAAX_TEST_SOURCES
     Input/InputAssetTests.cpp
     Input/InputDeviceTests.cpp
     Input/InputManagerTests.cpp
+    Input/InputMappingGroupsTests.cpp
     Input/InputMappingTests.cpp
     Input/InputRebindingTests.cpp
 

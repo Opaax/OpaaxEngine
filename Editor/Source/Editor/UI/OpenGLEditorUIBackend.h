@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Editor/UI/IEditorUIBackend.h"
+#include "Platform/Glfw/GlfwGamepads.h"
 
 struct GLFWwindow;
 
@@ -24,9 +25,11 @@ namespace Opaax::Editor
 
         EditorImage GetViewportImage(IFramebuffer& InFB)     override;
         EditorImage GetTextureImage(ITexture2D& InTexture)   override;
+        void FeedInput(InputManager& InOutInput) override;
         //~End IEditorUIBackend interface
 
     private:
-        GLFWwindow* m_Window = nullptr;
+        GLFWwindow*  m_Window = nullptr;
+        GlfwGamepads m_Gamepads;   // FeedInput's own reading of them
     };
 }

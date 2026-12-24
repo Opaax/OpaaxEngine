@@ -6,6 +6,7 @@
 #include "Application/Services/IEngine.h"
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
+#include "Input/Device/InputDeviceSubsystem.h"
 #include "Input/Mapping/InputMappingSubsystem.h"
 #include "Input/InputKeyNames.h"
 #include "Input/InputManager.h"
@@ -119,28 +120,7 @@ namespace Opaax::Editor
             ImGui::Text("Down:   %s", lLine.CStr());
         }
 
-        // ---- Gamepads: those connected, then what the game reads of them, dead zones applied. ----------
-        bool bAnyGamepad = false;
-        for (Uint32 lPad = 0; lPad < MAX_GAMEPADS; ++lPad)
-        {
-            if (lInput.IsGamepadConnected(lPad))
-            {
-                bAnyGamepad = true;
-                ImGui::Text("Pad %u:  %s (%s)", lPad, lInput.GetGamepadName(lPad).CStr(), ToString(lInput.GetGamepadType(lPad)));
-            }
-        }
-        if (bAnyGamepad)
-        {
-            const Vector2F lLeft  = lInput.GetKeyValue2D(EKeyCode::Gamepad_Left2D);
-            const Vector2F lRight = lInput.GetKeyValue2D(EKeyCode::Gamepad_Right2D);
-            ImGui::Text("Sticks: %+.2f, %+.2f   %+.2f, %+.2f", lLeft.x, lLeft.y, lRight.x, lRight.y);
-            ImGui::Text("Trigs:  %.2f   %.2f", lInput.GetKeyValue(EKeyCode::Gamepad_LeftTriggerAxis),
-                        lInput.GetKeyValue(EKeyCode::Gamepad_RightTriggerAxis));
-        }
-        else
-        {
-            ImGui::TextDisabled("Pads:   (none)");
-        }
+        DrawGamepads();
 
         // ---- Mouse, in window pixels --------------------------------------------------------------
         const Vector2F lPos   = lInput.GetMousePosition();
@@ -174,6 +154,33 @@ namespace Opaax::Editor
         DrawActions();
     }
 
+    void InputPanel::DrawGamepads()
+    {
+        const InputManager& lInput = m_Context.Engine.GetInput();
+
+        bool bAnyGamepad = false;
+        for (Uint32 lPad = 0; lPad < MAX_GAMEPADS; ++lPad)
+        {
+            if (lInput.IsGamepadConnected(lPad))
+            {
+                bAnyGamepad = true;
+                ImGui::Text("Pad %u:  %s (%s)", lPad, lInput.GetGamepadName(lPad).CStr(), ToString(lInput.GetGamepadType(lPad)));
+            }
+        }
+        if (bAnyGamepad)
+        {
+            const Vector2F lLeft  = lInput.GetKeyValue2D(EKeyCode::Gamepad_Left2D);
+            const Vector2F lRight = lInput.GetKeyValue2D(EKeyCode::Gamepad_Right2D);
+            ImGui::Text("Sticks: %+.2f, %+.2f   %+.2f, %+.2f", lLeft.x, lLeft.y, lRight.x, lRight.y);
+            ImGui::Text("Trigs:  %.2f   %.2f", lInput.GetKeyValue(EKeyCode::Gamepad_LeftTriggerAxis),
+                        lInput.GetKeyValue(EKeyCode::Gamepad_RightTriggerAxis));
+        }
+        else
+        {
+            ImGui::TextDisabled("Pads:   (none)");
+        }
+    }
+
     void InputPanel::DrawActions()
     {
         ImGui::Separator();
@@ -187,6 +194,13 @@ namespace Opaax::Editor
             ImGui::TextDisabled("Actions: no game running.");
             ImGui::SetItemTooltip("Input mapping lives on the GameInstance. Press Play.");
             return;
+        }
+
+        if (const InputDeviceSubsystem* lDevice = lGame->GetSubsystems().GetSubsystem<InputDeviceSubsystem>())
+        {
+            ImGui::Text("Playing with: %s", lDevice->IsUsingGamepad()
+                                                ? OpaaxString::Format("Gamepad ({})", ToString(lDevice->GetGamepadType())).CStr()
+                                                : "Keyboard and mouse");
         }
 
         const InputMappingSubsystem* lActions = lGame->GetSubsystems().GetSubsystem<InputMappingSubsystem>();

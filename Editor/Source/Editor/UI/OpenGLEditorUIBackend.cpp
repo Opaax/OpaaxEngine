@@ -1,5 +1,7 @@
 #include "Editor/UI/OpenGLEditorUIBackend.h"
 
+#include "Input/InputEvents.h"
+#include "Input/InputManager.h"
 #include "RHI/Framebuffer.h"   // IFramebuffer::GetColorAttachmentID
 #include "RHI/Texture.h"       // ITexture2D::GetRendererID
 
@@ -63,5 +65,58 @@ namespace Opaax::Editor
         // Same as above: the GL texture name is the handle, and the pixels are bottom-up.
         return { static_cast<Uint64>(InTexture.GetRendererID()),
                  Vector2F(0.f, 1.f), Vector2F(1.f, 0.f) };
+    }
+
+    void OpenGLEditorUIBackend::FeedInput(InputManager& InOutInput)
+    {
+        // The engine's codes are GLFW's for the keys, and Mouse_Left on for the buttons.
+        const auto lFeed = [&InOutInput](const EKeyCode InKey, const auto& InIsHeld)
+        {
+            bool bHeld = false;
+            for (const ImGuiViewport* lViewport : ImGui::GetPlatformIO().Viewports)
+            {
+                GLFWwindow* const lWindow = static_cast<GLFWwindow*>(lViewport->PlatformHandle);
+                bHeld = bHeld || (lWindow != nullptr && InIsHeld(lWindow));
+            }
+            if (bHeld != InOutInput.IsKeyDown(InKey))
+            {
+                bHeld ? InOutInput.OnKeyPressed(InKey, false) : InOutInput.OnKeyReleased(InKey);
+            }
+        };
+
+        for (int lKey = GLFW_KEY_SPACE; lKey <= GLFW_KEY_LAST; ++lKey)
+        {
+            lFeed(static_cast<EKeyCode>(lKey), [lKey](GLFWwindow* InWindow) { return glfwGetKey(InWindow, lKey) == GLFW_PRESS; });
+        }
+        for (int lButton = GLFW_MOUSE_BUTTON_1; lButton <= GLFW_MOUSE_BUTTON_LAST; ++lButton)
+        {
+            lFeed(static_cast<EKeyCode>(static_cast<int>(EKeyCode::Mouse_Left) + lButton),
+                  [lButton](GLFWwindow* InWindow) { return glfwGetMouseButton(InWindow, lButton) == GLFW_PRESS; });
+        }
+
+        const ImGuiIO& lIO = ImGui::GetIO();
+        if (lIO.MouseWheel != 0.f || lIO.MouseWheelH != 0.f)
+        {
+            InOutInput.OnMouseScrolled(lIO.MouseWheelH, lIO.MouseWheel);
+        }
+
+        m_Gamepads.Poll(true, InOutInput.GetGamepadSettings().GetReadCount(), [&InOutInput](Event& InEvent)
+        {
+            if (InEvent.GetEventType() == GamepadButtonPressedEvent::GetStaticType())
+            {
+                const GamepadButton& lData = static_cast<const GamepadButtonPressedEvent&>(InEvent).GetPayload();
+                InOutInput.OnGamepadButtonPressed(lData.Pad, lData.Button);
+            }
+            else if (InEvent.GetEventType() == GamepadButtonReleasedEvent::GetStaticType())
+            {
+                const GamepadButton& lData = static_cast<const GamepadButtonReleasedEvent&>(InEvent).GetPayload();
+                InOutInput.OnGamepadButtonReleased(lData.Pad, lData.Button);
+            }
+            else if (InEvent.GetEventType() == GamepadAxisMovedEvent::GetStaticType())
+            {
+                const GamepadAxisMoved& lData = static_cast<const GamepadAxisMovedEvent&>(InEvent).GetPayload();
+                InOutInput.OnGamepadAxis(lData.Pad, lData.Axis, lData.Value);
+            }
+        });
     }
 }

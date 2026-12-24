@@ -51,6 +51,9 @@ namespace Opaax::Editor
         // Functions
         // =============================================================================
     private:
+        /** The gamepads connected, then what the game reads of them, dead zones applied. */
+        void DrawGamepads();
+
         /**
          * The running game's actions: name, type, value and phases. Below the raw keys, so a held key
          * whose action reads zero is visible.
