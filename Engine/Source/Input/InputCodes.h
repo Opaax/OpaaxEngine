@@ -300,6 +300,30 @@ namespace Opaax
         return IsGamepadKey(InKey) && !IsGamepadAxis(InKey) && !IsGamepadStick(InKey);
     }
 
+    /** The place of a gamepad's code among a gamepad's, from Gamepad_FaceButton_Bottom. */
+    inline constexpr Uint16 GamepadKeyIndex(const EKeyCode InKey) noexcept
+    {
+        return static_cast<Uint16>(static_cast<Uint16>(InKey) - GAMEPAD_FIRST_CODE);
+    }
+
+    /** The place of an axis among a gamepad's axes, from Gamepad_LeftTriggerAxis. */
+    inline constexpr Uint16 GamepadAxisIndex(const EKeyCode InAxis) noexcept
+    {
+        return static_cast<Uint16>(static_cast<Uint16>(InAxis) - static_cast<Uint16>(EKeyCode::Gamepad_LeftTriggerAxis));
+    }
+
+    /** The button at InIndex (below GAMEPAD_BUTTON_COUNT). */
+    inline constexpr EKeyCode GamepadButtonAt(const Uint16 InIndex) noexcept
+    {
+        return static_cast<EKeyCode>(GAMEPAD_FIRST_CODE + InIndex);
+    }
+
+    /** The axis at InIndex (below GAMEPAD_AXIS_COUNT). */
+    inline constexpr EKeyCode GamepadAxisAt(const Uint16 InIndex) noexcept
+    {
+        return static_cast<EKeyCode>(static_cast<Uint16>(EKeyCode::Gamepad_LeftTriggerAxis) + InIndex);
+    }
+
     /** InKey's index, or INPUT_KEY_COUNT when it is no key's code. */
     inline constexpr Uint16 KeyIndex(const EKeyCode InKey) noexcept
     {
@@ -362,5 +386,29 @@ namespace Opaax
     inline constexpr bool IsMouseWheel(const EKeyCode InKey) noexcept
     {
         return InKey >= EKeyCode::Mouse_WheelUp && InKey <= EKeyCode::Mouse_WheelAxis;
+    }
+
+    // =============================================================================
+    // EKeyKind — what a code gives: a mapping takes another code of the same kind only.
+    // =============================================================================
+    enum class EKeyKind : Uint8
+    {
+        /** Pressed and released: a key, a button, a wheel's notch, a stick's direction. */
+        Button,
+
+        /** A value: a trigger, one axis of a stick, Mouse_WheelAxis. */
+        Axis,
+
+        /** A direction: a whole stick. */
+        Stick
+    };
+
+    inline constexpr EKeyKind KindOf(const EKeyCode InKey) noexcept
+    {
+        if (IsGamepadStick(InKey))
+        {
+            return EKeyKind::Stick;
+        }
+        return IsGamepadAxis(InKey) || InKey == EKeyCode::Mouse_WheelAxis ? EKeyKind::Axis : EKeyKind::Button;
     }
 }

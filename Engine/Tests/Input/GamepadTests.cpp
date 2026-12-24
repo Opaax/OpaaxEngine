@@ -15,11 +15,6 @@ using namespace Opaax;
 
 namespace
 {
-    Uint16 AxisPlace(const EKeyCode InAxis)
-    {
-        return static_cast<Uint16>(static_cast<Uint16>(InAxis) - static_cast<Uint16>(EKeyCode::Gamepad_LeftTriggerAxis));
-    }
-
     /** What SendGamepadChanges sent, in order. */
     struct Sent
     {
@@ -264,6 +259,23 @@ TEST_CASE("gamepad: a reset forgets what is held, not that it is connected")
     CHECK(lInput.IsKeyDown(EKeyCode::Gamepad_LeftStick_Right));
 }
 
+TEST_CASE("gamepad: the settings say how many are read, one by default")
+{
+    GamepadSettings lSettings;
+    CHECK(lSettings.GetReadCount() == 1u);
+
+    for (const Int32 lNone : { 0, -1, -20 })
+    {
+        lSettings.MaxGamepads = lNone;
+        CHECK(lSettings.GetReadCount() == 0u);
+    }
+
+    lSettings.MaxGamepads = 3;
+    CHECK(lSettings.GetReadCount() == 3u);
+    lSettings.MaxGamepads = 20;   // a file written by hand
+    CHECK(lSettings.GetReadCount() == MAX_GAMEPADS);
+}
+
 TEST_CASE("gamepad: a pad past the last, and an axis pressed like a button, are ignored")
 {
     InputManager lInput;
@@ -287,7 +299,7 @@ TEST_CASE("gamepad: the changes between two polls are sent, and an axis for as l
     GamepadSnapshot lHeld = lRest;
     lHeld.Buttons[0] = true;                                    // FaceButton_Bottom
     lHeld.Buttons[13] = true;                                   // DPad_Left
-    lHeld.Axes[AxisPlace(EKeyCode::Gamepad_LeftY)] = 0.7f;
+    lHeld.Axes[GamepadAxisIndex(EKeyCode::Gamepad_LeftY)] = 0.7f;
 
     Sent lFirst;
     lFirst.Compare(lRest, lHeld);
@@ -333,6 +345,10 @@ TEST_CASE("gamepad: its type comes from the maker's id, else from its name")
     CHECK(GamepadTypeOf("", "DualSense Wireless Controller") == EGamepadType::PlayStation);
     CHECK(GamepadTypeOf("03000000c82d00000060000000000000", "8BitDo Pro 2") == EGamepadType::Generic);
     CHECK(GamepadTypeOf("", "") == EGamepadType::Generic);
+
+    // A maker not known, or a GUID cut short: the name says it.
+    CHECK(GamepadTypeOf("03000000c82d00000060000000000000", "Switch Pro clone") == EGamepadType::Switch);
+    CHECK(GamepadTypeOf("0300000", "Xbox pad") == EGamepadType::Xbox);
 }
 
 // =============================================================================

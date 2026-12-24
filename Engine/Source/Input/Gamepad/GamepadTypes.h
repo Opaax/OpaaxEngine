@@ -7,7 +7,7 @@
 
 namespace Opaax
 {
-    /** How many gamepads are read at once. They all drive the same player. */
+    /** The most gamepads there is room for; GamepadSettings::MaxGamepads says how many are read. */
     inline constexpr Uint32 MAX_GAMEPADS = 4;
 
     // =============================================================================
@@ -23,7 +23,7 @@ namespace Opaax
     };
 
     /** Enum to string. */
-    inline const char* ToString(const EGamepadType InType) noexcept
+    inline constexpr const char* ToString(const EGamepadType InType) noexcept
     {
         switch (InType)
         {

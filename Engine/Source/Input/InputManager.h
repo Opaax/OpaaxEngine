@@ -115,6 +115,9 @@ namespace Opaax
         EGamepadType       GetGamepadType(Uint32 InPad) const noexcept;
         const OpaaxString& GetGamepadName(Uint32 InPad) const noexcept;
 
+        /** The gamepad that pressed something last (a trigger or a stick's direction counts); it may be gone. */
+        Uint32 GetLastGamepad() const noexcept { return m_LastGamepad; }
+
         /** How the sticks and the triggers are read. */
         const GamepadSettings& GetGamepadSettings() const noexcept { return m_GamepadSettings; }
         void                   SetGamepadSettings(const GamepadSettings& InSettings) { m_GamepadSettings = InSettings; }
@@ -263,6 +266,7 @@ namespace Opaax
 
         TFixedArray<GamepadState, MAX_GAMEPADS> m_Gamepads{};
         GamepadSettings                         m_GamepadSettings;
+        Uint32                                  m_LastGamepad = 0;
 
         mutable bool m_bWarnedOutOfRange = false;
     };

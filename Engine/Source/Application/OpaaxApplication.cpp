@@ -423,6 +423,7 @@ void OpaaxApplication::RunApplication()
         // ----------------------------------------------------------------
         // 1. Window events (input, close, ...)
         // ----------------------------------------------------------------
+        lWindow->SetMaxGamepads(Engine().GetInput().GetGamepadSettings().GetReadCount());
         lWindow->PollEvents();
 
         // ----------------------------------------------------------------
