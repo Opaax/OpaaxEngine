@@ -267,7 +267,7 @@ The window records each change as one undo step when no widget is active any mor
 asset's `PostEditChange`: the editor writes no undo code. Something edited by dragging (a frame over
 an image) must keep an ImGui item active for the whole drag, an `InvisibleButton` over the area,
 or each frame becomes a step. The engine's own are in `Editor/Source/Editor/Assets/Editors`: the
-mapping context (a key table, the 2D composite buttons), the clip (a playing preview, the frame
+mapping context (a block per action, a key listened for), the clip (a playing preview, the frame
 picker), the font family (a style matrix, a text sample) and the sprite sheet (frames over the image).
 A window that plays its asset has an `AssetPreview` (a world of its own drawn into a picture) and an
 `AssetLiveEdit` (unsaved edits reach what the viewport and the game read), as the material and the particle

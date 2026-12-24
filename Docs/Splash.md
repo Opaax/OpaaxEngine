@@ -58,7 +58,7 @@ in for 0.6 seconds and fading out in 0.4. A new project lists it. It is a screen
 
 ## Skipping
 
-A press of any key or mouse button skips the splash (a gamepad's buttons once the engine reads a gamepad): the screen up plays its `Hide`
+A press of any key, mouse button or gamepad button skips the splash: the screen up plays its `Hide`
 tweens and the ones after it are not shown. Presses in the first 0.3 seconds do nothing, so a key still
 held from the launcher does not skip it. A screen with `skippable` false ignores the press; the screens
 after it are still skipped.

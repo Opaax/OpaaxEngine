@@ -42,23 +42,64 @@ menu on `Gamepad_LeftStick_Up` leaves nothing to a `Gamepad_Left2D` in the conte
 
 ## Several gamepads
 
-Up to four are read, and all of them drive the one player: a button is down while any gamepad holds it, a
-stick or a trigger reads the one moved the most. Unplugged, a gamepad releases what it held. While the
+One gamepad is read by default, `Gamepad.MaxGamepads` in `Input.config`: another one plugged in waits until the
+first is unplugged. Up to four can be read, and all of them drive the one player: a button is down while any
+gamepad holds it, a stick or a trigger reads the one moved the most. At 0 or less gamepads are not read. Unplugged, a gamepad releases what it held. While the
 window does not have the focus nothing is read, and a button held when it comes back is not a press.
 
 In the editor, a gamepad reaches the game under the same conditions as the keyboard: playing, not paused,
 the viewport hovered or focused. The Input panel shows the gamepads connected, the sticks and the
 triggers, and the buttons down.
 
-## Dead zones: `Input.config`
+## Which device the player uses
+
+`InputDeviceSubsystem` (a game instance subsystem) says it: `GetDevice()` (`KeyboardMouse` or `Gamepad`) and
+`GetGamepadType()` (`Generic`, `Xbox`, `PlayStation`, `Switch`). It publishes on the event bus, before the UI
+and the actions read the frame:
+
+| Event | When |
+|---|---|
+| `InputDeviceChanged` (`Device`, `GamepadType`) | The player went to the other device, or to a gamepad of another type: change the prompts and the icons |
+| `GamepadConnected` (`Pad`, `Type`) | One was plugged in; one already there when the game starts sends it on the first frame |
+| `GamepadDisconnected` (`Pad`, `bWasInUse`) | One was unplugged; `bWasInUse`: the player was on it and none is left, so a game pauses |
+
+```cpp
+GetContext().Events.GetEventBus().Subscribe<Opaax::InputDeviceChanged>(this, &Prompts::HandleDeviceChanged);
+```
+
+The device is the one used last. A key, a click, the wheel and a gamepad's button switch at once. The mouse
+switches after a real move, and a stick or a trigger when it leaves rest, so a bumped table or a stick held
+while the mouse moves does not make the icons blink. Plugging a gamepad in is not using it; unplugging the
+last one goes back to the keyboard.
+
+While a gamepad is used the cursor is hidden, menus included ([Customizing.md](Customizing.md#the-mouse-cursor)).
+A click in a menu whose cursor is hidden only brings it back: neither the UI nor the game gets it.
+
+## In the editor
+
+The window of a mapping context shows one block per action, its keyboard and mouse keys then its gamepad's.
+The **+** beside a device adds a key to the action:
+
+- **Listen...** waits for the key or the button you press (Escape, or the gamepad's View, cancels);
+- **WASD**, **Arrows** and **D-pad** add four mappings that make a direction, **Left stick** and **Right
+  stick** one that does;
+- the list below has every key of the device.
+
+**Up** and **Down** move the selected mapping among its action's on that device, the order a controls menu lists
+them in. The file stays a plain list.
+
+## Settings: `Input.config`
 
 | Value | Default | Does |
 |---|---|---|
+| `Gamepad.MaxGamepads` | `1` | How many gamepads are read at once, up to 4; 0 or less: none |
 | `Gamepad.StickDeadZone` | `0.2` | A stick moved less than this reads 0. The zone is round: it is the stick's, not each axis's |
 | `Gamepad.StickFullAt` | `0.95` | A stick moved this far reads 1: many do not reach their edge |
 | `Gamepad.TriggerDeadZone` | `0.05` | A trigger pulled less than this reads 0 |
 | `Gamepad.PressAt` | `0.5` | A trigger, or a stick's direction, as a button: pressed from here (dead zone applied) |
 | `Gamepad.ReleaseAt` | `0.4` | Released below here, so it does not flicker around `PressAt` |
+| `Device.MouseTravel` | `10` | Pixels the mouse goes, without stopping, before the player is seen as using it |
+| `Device.StickTravel` | `0.25` | How far a stick or a trigger goes, past its dead zone, before the player is seen as using the gamepad |
 
 Edited in the Config panel, they apply at once. A `DeadZone` modifier on a mapping comes on top.
 
@@ -66,7 +107,8 @@ Edited in the Config panel, they apply at once. A `DeadZone` modifier on a mappi
 
 A script needs no gamepad: `input.gamepad` plugs one in, `input.key` presses its buttons, `input.stick` and
 `input.trigger` hold a value until they are moved again ([Automation.md](Automation.md#commands)).
-`TestWorld/Tests/Gamepad.json` plays with one. While a script has the input, the real gamepads are not
+`input.device` answers the device the game thinks is used.
+`TestWorld/Tests/Gamepad.json` plays with one, `InputDevice.json` goes from a device to the other. While a script has the input, the real gamepads are not
 heard.
 
 ## How it is built
@@ -79,10 +121,12 @@ heard.
   (`KeyIndex`, `KeyFromIndex`): use them, never a code as an index.
 - `InputActionEvaluator` reads `GetKeyValue2D`, and `ConsumeKey` marks a key with every code of its stick
   or trigger.
+- `InputDeviceTracker` finds the device from an `InputManager`, a frame at a time, and `KeyCapture` waits for a
+  key: both are pure, and tested without a game. The editor's Listen runs a `KeyCapture` on an input of its
+  own, fed by `IEditorUIBackend::FeedInput`: an asset's window can be an OS window the game never hears.
 - The type of a gamepad (`EGamepadType`) comes from the maker's USB id. Through Steam Input or an XInput
   adapter, every gamepad says it is an Xbox one.
 
 ## Not there yet
 
-Telling which device the player uses, menus moved through with a gamepad, a controls menu that keeps the
-keyboard's and the gamepad's keys apart, button names and icons in texts, rumble, one gamepad per player.
+Menus moved through with a gamepad, button names and icons in texts, rumble, one gamepad per player.
