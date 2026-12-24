@@ -94,7 +94,8 @@ whatever its pose.
 ## The interaction state
 
 Every widget has one, the strongest first: `Disabled` (it takes no input: a disabled button),
-`Pressed` (held on it, and the pointer still over it), `Hovered`, `Focused`, `Normal`. Hovered,
+`Pressed` (held on it by the pointer, still over it, or by Accept), `Hovered`, `Focused` (while the focus
+shows: [UI.md](UI.md#mouse-and-focus)), `Normal`. Hovered,
 pressed and focused reach the parents: a panel is hovered while a widget in it is. `ui.list` answers
 it as `interaction`.
 
@@ -138,7 +139,8 @@ the same whatever the frame rate.
 ## Sounds
 
 `UISoundModifier` plays its widget's sounds through the canvas's audio: `Hover` (once per coming over:
-a released press is not a new hover), `Press`, `Click` (the Activate stage), `Show` and `Hide` (which
+a released press is not a new hover), `Focus` (a direction brings the focus to it; `Hover`'s when empty; not
+when a menu opens), `Press`, `Click` (the Activate stage), `Show` and `Hide` (which
 does not wait for it), each a sound file or a clip definition, at `Volume`. A `Preset` names a **UI
 Sounds** asset (New Asset > UI > UI Sounds) holding the same fields, which wins when it loads, so a
 menu's buttons share their sounds. On a widget following a button it plays on the button's hover and
@@ -259,7 +261,7 @@ fields feed. Keep the logic in pure functions beside the class (`SampleTweenKeys
 - Animating a widget's own fields (a colour, a fill, a size) rather than a pose.
 - A turned mask clipping to its turned shape: it clips by the box around it. A non-uniform scale under
   a turned parent loses its shear.
-- Springs, blurred shadows, tooltips, dragging, and keyboard or gamepad focus moving between widgets.
+- Springs, blurred shadows, tooltips, dragging.
 - Poses on game time (a world-space HUD slowing with the game).
 - A sound for pressing a disabled button: a disabled button takes no pointer events.
 - A picker for a sound modifier's paths: they are text fields (a sound file and a clip definition are

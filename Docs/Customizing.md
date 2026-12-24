@@ -195,6 +195,10 @@ can be `const` members.
   keys to it; the mouse buttons still reach the input mapping. `UI.bMoveOnMotion` (on) routes a
   pointer move only when the mouse moves, so a menu sliding in under a still pointer is not hovered
   ([UI.md](UI.md#the-pointer-across-layers)).
+- **Menu keys:** `Navigation` in `Input.config` names the mapping context that moves in menus, how fast a held
+  direction repeats, and whether Accept and Back are exchanged on a Switch gamepad. To change a key, copy
+  `/Engine/Input/UINavigation.opaaxasset` into the game, edit it and name the copy
+  ([UI.md](UI.md#menus-with-the-keys-and-a-gamepad)).
 
 ### The mouse cursor
 

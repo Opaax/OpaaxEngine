@@ -118,6 +118,72 @@ On again, the widget under the pointer is hovered at the next move. A cursor hid
 [Cursor.config](Customizing.md#the-mouse-cursor) or `CursorSubsystem::SetVisible(false)` turns the
 pointer off too, until it shows again. `GameOnly` routes no pointer and no key, whatever the switch.
 
+## Menus with the keys and a gamepad
+
+A menu is opened for them with one call, on any shown tree of the canvas:
+
+```cpp
+UIWidget* lMenu = lUI.MountAsset("UI/PauseMenu.opaaxui");
+lUI.GetCanvas().FocusScreen(*lMenu);
+```
+
+It focuses the widget the menu had last, else its `DefaultFocus`, else its first button. The directions
+then move the focus inside it, Accept clicks the focused button and Back the menu's `BackButton`. When the
+menu hides, is removed or is given to `ReleaseScreen`, the one opened before it has its focus back, on the
+widget it had: a popup over a pause menu needs nothing more. A menu that fades out in its own way calls
+`ReleaseScreen` as it starts.
+
+Without an open screen the arrows and the gamepad stay the game's: a HUD's buttons never take them.
+
+### What a widget says
+
+`Navigation`, in the UI panel's inspector:
+
+| Field | Does |
+|---|---|
+| `bFocusable` | The directions can bring the focus here. On for buttons |
+| `Up`, `Down`, `Left`, `Right` | The widget that direction goes to, by name, looked for in the open screen. Empty: the nearest one that way. Its own name: the focus stays. One that is hidden or disabled is passed over |
+| `DefaultFocus` | On a screen's root: the widget focused when it opens |
+| `BackButton` | On a screen's root: the button Back clicks. Empty: Back does nothing |
+
+The nearest one is first among the widgets in line with the focused one, then among the others. Name a
+neighbour where that guess is not the one you want, to go round from the last button to the first, or to stop
+at the end of a list (the last row's `Down` names itself).
+
+### The keys
+
+| | Keyboard | Gamepad |
+|---|---|---|
+| Directions | Arrows | D-pad, left stick |
+| Accept | Enter, Numpad Enter, Space | Bottom button, the right one on a Switch gamepad |
+| Back | Escape | Right button, the bottom one on a Switch gamepad |
+
+They come from a mapping context, `/Engine/Input/UINavigation.opaaxasset`: `Input.config`'s `Navigation`
+names another one ([Input.md](Input.md#settings-inputconfig)), as Sandbox does to close its menu with the
+gamepad's Menu button too. Its actions are named `UI.Up`, `UI.Down`, `UI.Left`, `UI.Right`, `UI.Accept` and
+`UI.Back`. A held direction repeats.
+
+- Accept and Back press the button, and click when released. Moving away while holding Accept cancels it.
+- A key held when a menu opens does nothing in it until pressed again, and one used in a menu stays from
+  the game until released: closing a menu with Accept does not make the character jump.
+
+### Mouse and focus
+
+The focus shows only while the keys or a gamepad are used, so a menu never lights two buttons. The mouse
+coming over a button, or a click, hides it, and a click moves it to the button clicked. The first
+direction or Accept after that only shows where the focus is; Back works at once.
+
+A focused button draws its `Focused` brush, or `Hovered`'s when that one is left as `Normal`'s
+([UIStyles.md](UIStyles.md#a-buttons-brushes)). A direction plays the `Focus` sound
+([UIModifiers.md](UIModifiers.md#sounds)). A scroll box scrolls to show the focused widget; one that holds
+only texts has nothing to focus, so the gamepad does not scroll it.
+
+### A widget that takes the directions
+
+A widget class overrides `OnNavEvent` to use a direction before the focus moves (a slider takes `Left` and
+`Right`), or Accept and Back; `Handled` keeps it. The event starts at the focused widget and goes up to
+the screen's root. `RevealBounds` is what a container overrides to bring a focused widget into view.
+
 ## The cursor
 
 A widget's `Cursor` sets the mouse cursor while the pointer is over it, as CSS's `cursor`: an OS
@@ -139,6 +205,8 @@ the splash screens when the game starts ([Splash.md](Splash.md)), and the dev co
 - `ui.list` answers each widget's `layer`, in draw order: the top layer last.
 - `ui.click` and `ui.hover` answer `hit`: the widget on top where they point, which is another one when
   a higher layer covers the widget. They fail while the UI's pointer is off.
+- `ui.focus` answers the open screen and its focused widget, opens a screen or focuses a widget; `ui.list`
+  answers `focused`. `input.key` plays the menu (`TestWorld/Tests/Navigation.json`).
 - `cursor.info` answers the cursor shown, where it comes from, and whether the UI's pointer is on.
 - `config.set` and `settings.set` change the layers while the game runs.
 
