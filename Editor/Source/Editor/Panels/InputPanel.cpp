@@ -7,6 +7,7 @@
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
 #include "Input/Mapping/InputMappingSubsystem.h"
+#include "Input/InputKeyNames.h"
 #include "Input/InputManager.h"
 
 #include <imgui.h>
@@ -40,6 +41,11 @@ namespace
         case EKeyCode::Mouse_Right:  return "RMB";
         case EKeyCode::Mouse_Middle: return "MMB";
         default:                     break;
+        }
+
+        if (IsGamepadKey(InKey))
+        {
+            return OpaaxString(ToString(InKey));
         }
 
         const Uint16 lCode = static_cast<Uint16>(InKey);
@@ -111,6 +117,29 @@ namespace Opaax::Editor
             }
 
             ImGui::Text("Down:   %s", lLine.CStr());
+        }
+
+        // ---- Gamepads: those connected, then what the game reads of them, dead zones applied. ----------
+        bool bAnyGamepad = false;
+        for (Uint32 lPad = 0; lPad < MAX_GAMEPADS; ++lPad)
+        {
+            if (lInput.IsGamepadConnected(lPad))
+            {
+                bAnyGamepad = true;
+                ImGui::Text("Pad %u:  %s (%s)", lPad, lInput.GetGamepadName(lPad).CStr(), ToString(lInput.GetGamepadType(lPad)));
+            }
+        }
+        if (bAnyGamepad)
+        {
+            const Vector2F lLeft  = lInput.GetKeyValue2D(EKeyCode::Gamepad_Left2D);
+            const Vector2F lRight = lInput.GetKeyValue2D(EKeyCode::Gamepad_Right2D);
+            ImGui::Text("Sticks: %+.2f, %+.2f   %+.2f, %+.2f", lLeft.x, lLeft.y, lRight.x, lRight.y);
+            ImGui::Text("Trigs:  %.2f   %.2f", lInput.GetKeyValue(EKeyCode::Gamepad_LeftTriggerAxis),
+                        lInput.GetKeyValue(EKeyCode::Gamepad_RightTriggerAxis));
+        }
+        else
+        {
+            ImGui::TextDisabled("Pads:   (none)");
         }
 
         // ---- Mouse, in window pixels --------------------------------------------------------------
