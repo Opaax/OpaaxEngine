@@ -27,6 +27,32 @@ namespace Opaax::InputAutomation
             return lMapping;
         }
 
+        /** The gamepad {pad} names (0 when not given), or false with OutError. */
+        bool PadOf(const nlohmann::json& InParams, Uint32& OutPad, OpaaxString& OutError)
+        {
+            const Int32 lPad = InParams.value("pad", 0);
+            if (lPad < 0 || lPad >= static_cast<Int32>(MAX_GAMEPADS))
+            {
+                OutError = "\"pad\" is 0 to 3";
+                return false;
+            }
+            OutPad = static_cast<Uint32>(lPad);
+            return true;
+        }
+
+        /** Whether {InName} is "Right", "Left" when not given, or false with OutError. */
+        bool SideOf(const nlohmann::json& InParams, const char* InName, bool& bOutRight, OpaaxString& OutError)
+        {
+            const OpaaxString lSide = InParams.value(InName, OpaaxString("Left"));
+            bOutRight = lSide == "Right";
+            if (!bOutRight && lSide != "Left")
+            {
+                OutError = OpaaxString("\"") + InName + "\" is Left or Right";
+                return false;
+            }
+            return true;
+        }
+
         /** "Jump on Space in Input/Controls.opaaxasset": a mapping as a message names it. */
         OpaaxString DescribeSlot(const InputKeySlot& InSlot)
         {
@@ -178,7 +204,7 @@ namespace Opaax::InputAutomation
             case ERebindResult::Locked:
                 return lResult + InSlot.Context + " is locked (its bRebindable is off): its keys are not the player's";
             case ERebindResult::InvalidKey:
-                return lResult + lKey + " is no keyboard key or mouse button";
+                return lResult + lKey + " is no key, mouse button or gamepad code";
             case ERebindResult::Conflict:
                 return lResult + lKey + " is taken by " + DescribeOthers(InResult.Others)
                        + ": {\"policy\": \"Swap\"} gives it the key " + InSlot.Action.ToString()
@@ -213,6 +239,32 @@ namespace Opaax::InputAutomation
             "fields (the console). Enter, Backspace and the arrows are keys: input.key. Answers {typed}.")
                 .Param("text", ECommandParamType::String, "the characters to type"),
             [&InEngine](const nlohmann::json& InParams) { return TypeText(InEngine.GetInput(), InParams); });
+
+        InCommands.Add(CommandSpec("input.gamepad",
+            "Plugs a gamepad of {type} in, or out with {connected: false}; alone, only answers {gamepads: "
+            "[{pad, type, name}]}. Its buttons are input.key's (Gamepad_FaceButton_Bottom...).")
+                .Param("type", ECommandParamType::String, "Generic, Xbox, PlayStation or Switch (Generic)")
+                    .Choices({ "Generic", "Xbox", "PlayStation", "Switch" }).Optional()
+                .Param("pad", ECommandParamType::Int, "which gamepad, 0 to 3 (0)").Optional()
+                .Param("connected", ECommandParamType::Bool, "false unplugs it (true)").Optional(),
+            [&InEngine](const nlohmann::json& InParams) { return Gamepad(InEngine.GetInput(), InParams); });
+
+        InCommands.Add(CommandSpec("input.stick",
+            "Holds a gamepad's {stick} at {x, y} (-1 to 1, up and right positive, before its dead zone) until "
+            "it is moved again; without x and y it goes back to rest. Answers {x, y}, what the game reads.")
+                .Param("stick", ECommandParamType::String, "Left or Right (Left)").Choices({ "Left", "Right" }).Optional()
+                .Param("x", ECommandParamType::Float, "-1 left, 1 right (0)").Optional()
+                .Param("y", ECommandParamType::Float, "-1 down, 1 up (0)").Optional()
+                .Param("pad", ECommandParamType::Int, "which gamepad, 0 to 3 (0)").Optional(),
+            [&InEngine](const nlohmann::json& InParams) { return MoveStick(InEngine.GetInput(), InParams); });
+
+        InCommands.Add(CommandSpec("input.trigger",
+            "Holds a gamepad's {trigger} at {value} (0 free, 1 pulled) until it is moved again. Answers "
+            "{value}, what the game reads.")
+                .Param("trigger", ECommandParamType::String, "Left or Right (Left)").Choices({ "Left", "Right" }).Optional()
+                .Param("value", ECommandParamType::Float, "0 free, 1 pulled (0)").Optional()
+                .Param("pad", ECommandParamType::Int, "which gamepad, 0 to 3 (0)").Optional(),
+            [&InEngine](const nlohmann::json& InParams) { return PullTrigger(InEngine.GetInput(), InParams); });
 
         InCommands.Add(CommandSpec("input.keys",
             "The running game's keys, as a controls menu lists them: {capturing, captured (the key the last "
@@ -389,6 +441,86 @@ namespace Opaax::InputAutomation
             { "typed", InInput.GetTypedText().size() - lBefore } });
         lResult.WaitFrames = 1;
         return lResult;
+    }
+
+    AutomationResult Gamepad(InputManager& InInput, const nlohmann::json& InParams)
+    {
+        Uint32      lPad = 0;
+        OpaaxString lError;
+        if (!PadOf(InParams, lPad, lError))
+        {
+            return AutomationResult::Fail(lError);
+        }
+
+        if (!InParams.value("connected", true))
+        {
+            if (!InInput.IsGamepadConnected(lPad))
+            {
+                return AutomationResult::Fail("no gamepad " + OpaaxString::FromUInt(lPad) + " is connected");
+            }
+            InInput.OnGamepadDisconnected(lPad);
+        }
+        else if (InParams.contains("type") || InParams.contains("connected"))
+        {
+            const OpaaxString lName = InParams.value("type", OpaaxString(ToString(EGamepadType::Generic)));
+            bool              bKnown = false;
+            for (const EGamepadType lType : TEnumValues<EGamepadType>::Values)
+            {
+                if (lName == ToString(lType))
+                {
+                    bKnown = true;
+                    InInput.OnGamepadConnected(lPad, lType, "Scripted " + lName + " gamepad");
+                }
+            }
+            if (!bKnown)
+            {
+                return AutomationResult::Fail("\"type\" is Generic, Xbox, PlayStation or Switch");
+            }
+        }
+
+        nlohmann::json lPads = nlohmann::json::array();
+        for (Uint32 lIndex = 0; lIndex < MAX_GAMEPADS; ++lIndex)
+        {
+            if (InInput.IsGamepadConnected(lIndex))
+            {
+                lPads.push_back({ { "pad", lIndex },
+                                  { "type", ToString(InInput.GetGamepadType(lIndex)) },
+                                  { "name", InInput.GetGamepadName(lIndex) } });
+            }
+        }
+        return AutomationResult::Ok(nlohmann::json{ { "gamepads", Move(lPads) } });
+    }
+
+    AutomationResult MoveStick(InputManager& InInput, const nlohmann::json& InParams)
+    {
+        Uint32      lPad   = 0;
+        bool        bRight = false;
+        OpaaxString lError;
+        if (!PadOf(InParams, lPad, lError) || !SideOf(InParams, "stick", bRight, lError))
+        {
+            return AutomationResult::Fail(lError);
+        }
+
+        InInput.OnGamepadAxis(lPad, bRight ? EKeyCode::Gamepad_RightX : EKeyCode::Gamepad_LeftX, InParams.value("x", 0.f));
+        InInput.OnGamepadAxis(lPad, bRight ? EKeyCode::Gamepad_RightY : EKeyCode::Gamepad_LeftY, InParams.value("y", 0.f));
+
+        const Vector2F lRead = InInput.GetKeyValue2D(bRight ? EKeyCode::Gamepad_Right2D : EKeyCode::Gamepad_Left2D);
+        return AutomationResult::Ok(nlohmann::json{ { "x", lRead.x }, { "y", lRead.y } });
+    }
+
+    AutomationResult PullTrigger(InputManager& InInput, const nlohmann::json& InParams)
+    {
+        Uint32      lPad   = 0;
+        bool        bRight = false;
+        OpaaxString lError;
+        if (!PadOf(InParams, lPad, lError) || !SideOf(InParams, "trigger", bRight, lError))
+        {
+            return AutomationResult::Fail(lError);
+        }
+
+        const EKeyCode lAxis = bRight ? EKeyCode::Gamepad_RightTriggerAxis : EKeyCode::Gamepad_LeftTriggerAxis;
+        InInput.OnGamepadAxis(lPad, lAxis, InParams.value("value", 0.f));
+        return AutomationResult::Ok(nlohmann::json{ { "value", InInput.GetKeyValue(lAxis) } });
     }
 
     AutomationResult Capture(InputMappingSubsystem& InMapping, const nlohmann::json& InParams)

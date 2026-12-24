@@ -1,0 +1,401 @@
+[
+    {
+        "id": "play",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/Input.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "plug-in",
+        "command": "input.gamepad",
+        "params": {
+            "type": "Xbox"
+        },
+        "expect": {
+            "gamepads": [
+                {
+                    "pad": 0,
+                    "type": "Xbox"
+                }
+            ]
+        }
+    },
+    {
+        "id": "stick-right",
+        "command": "input.stick",
+        "params": {
+            "x": 1
+        },
+        "expect": {
+            "x": 1.0,
+            "y": 0.0
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "stick-walks",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/MoveX",
+            "near": 1,
+            "tolerance": 0.01
+        }
+    },
+    {
+        "id": "stick-starts-once",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/BoundStarts",
+            "equals": 1
+        }
+    },
+    {
+        "command": "input.stick",
+        "params": {
+            "x": 0.5
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "stick-half-pushed",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/MoveX",
+            "near": 0.4,
+            "tolerance": 0.01
+        }
+    },
+    {
+        "id": "half-is-no-new-press",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/BoundStarts",
+            "equals": 1
+        }
+    },
+    {
+        "command": "input.stick",
+        "params": {
+            "x": 0.6,
+            "y": -0.8
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "stick-diagonal-x",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/MoveX",
+            "near": 0.6,
+            "tolerance": 0.01
+        }
+    },
+    {
+        "id": "stick-down-is-negative",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/MoveY",
+            "near": -0.8,
+            "tolerance": 0.01
+        }
+    },
+    {
+        "id": "drift-reads-zero",
+        "command": "input.stick",
+        "params": {
+            "x": 0.1,
+            "y": 0.1
+        },
+        "expect": {
+            "x": 0.0,
+            "y": 0.0
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "drift-does-not-walk",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/bMoving",
+            "equals": false
+        }
+    },
+    {
+        "id": "stick-completes",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/BoundCompletions",
+            "equals": 1
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Left",
+            "action": "press"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "dpad-walks",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/MoveX",
+            "near": -1,
+            "tolerance": 0.01
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Left",
+            "action": "release"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "dpad-released",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/bMoving",
+            "equals": false
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "D",
+            "action": "press"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "keyboard-still-walks",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/MoveX",
+            "near": 1,
+            "tolerance": 0.01
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "D",
+            "action": "release"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Bottom",
+            "action": "press"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.7
+        }
+    },
+    {
+        "id": "button-held",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/Charges",
+            "equals": 1
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_FaceButton_Bottom",
+            "action": "release"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "command": "input.trigger",
+        "params": {
+            "trigger": "Right",
+            "value": 0.3
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.7
+        }
+    },
+    {
+        "id": "trigger-too-light",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/Charges",
+            "equals": 1
+        }
+    },
+    {
+        "command": "input.trigger",
+        "params": {
+            "trigger": "Right",
+            "value": 1
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.7
+        }
+    },
+    {
+        "id": "trigger-held",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/Charges",
+            "equals": 2
+        }
+    },
+    {
+        "command": "input.trigger",
+        "params": {
+            "trigger": "Right",
+            "value": 0
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "command": "input.stick",
+        "params": {
+            "x": 1
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "walks-before-unplugged",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/bMoving",
+            "equals": true
+        }
+    },
+    {
+        "id": "unplug",
+        "command": "input.gamepad",
+        "params": {
+            "connected": false
+        },
+        "expect": {
+            "gamepads": []
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.1
+        }
+    },
+    {
+        "id": "unplugged-stops",
+        "command": "expect.value",
+        "params": {
+            "entity": "Pad",
+            "path": "ControlsProbe/bMoving",
+            "equals": false
+        }
+    },
+    {
+        "id": "axis-is-no-button",
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_LeftX"
+        },
+        "expectFailure": true
+    },
+    {
+        "id": "unknown-type-refused",
+        "command": "input.gamepad",
+        "params": {
+            "type": "Dreamcast"
+        },
+        "expectFailure": true
+    }
+]
