@@ -490,7 +490,8 @@ binds keys to actions.
 `Name` is what gameplay binds (`OPAAX_ID("Move")`); left empty, it is the file's name. `ValueType` is
 `Bool`, `Axis1D` or `Axis2D`. Modifiers apply in order: `Negate`, `Swizzle` (x and y swapped),
 `DeadZone` (`DeadZoneLower`, `DeadZoneUpper`), `Scalar` (`Scale`), `Normalize`. Keys are named as in
-`EKeyCode` (`A`...`Z`, `Space`, `Escape`, `Left`, `Mouse_Left`...). The wheel is never held:
+`EKeyCode` (`A`...`Z`, `Space`, `Escape`, `Left`, `Mouse_Left`, `Gamepad_FaceButton_Bottom`...); an action
+takes as many mappings as you give it, keyboard and gamepad side by side ([Input.md](Input.md)). The wheel is never held:
 `Mouse_WheelUp` and `Mouse_WheelDown` are pressed and released in the frame of a notch, and
 `Mouse_WheelAxis` gives an `Axis1D` the notches of the frame (up positive, a fraction from a
 touchpad; `Scalar` turns them into units). An action on the wheel starts again on every frame the
@@ -791,7 +792,8 @@ text in the selected face and what a style request resolves to.
 `Time.bSnapToRefresh` to count frames as whole refreshes of the screen), rendering
 backend, physics (gravity, world bounds) and audio settings; `Renderer.config` the renderer's;
 `Cursor.config` the game's mouse cursor (its default, when it hides, whether it stays in the window:
-[Customizing.md](Customizing.md#the-mouse-cursor)); `EditorImgui.config` the editor's look. They are edited in the editor's Config panel; a missing key
+[Customizing.md](Customizing.md#the-mouse-cursor)); `Input.config` how a gamepad's sticks and triggers are
+read ([Input.md](Input.md#dead-zones-inputconfig)); `EditorImgui.config` the editor's look. They are edited in the editor's Config panel; a missing key
 keeps its default. Automation reads them with `config.get` and changes one for a run with `config.set`.
 
 The audio settings name the mix tree under the master, `Audio.Bus` (a listed `Buses` replaces the

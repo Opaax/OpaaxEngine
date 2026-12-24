@@ -52,6 +52,8 @@ X11/Wayland/GL development packages listed in `.github/workflows/build.yml`.
   the `OpaaxPak` tool
 - [Docs/Saving.md](Docs/Saving.md): a player's saves: save classes, saving in the background,
   versions, where the files go.
+- [Docs/Input.md](Docs/Input.md): actions and their keys, the gamepad's codes, its dead zones, playing
+  with one in a test.
 - [Docs/Settings.md](Docs/Settings.md): the player's settings over the project's configs: a settings
   menu, when they are read, their file.
 - [Docs/Online.md](Docs/Online.md): the player's store (Steam): leaderboards, names, the overlay,
