@@ -109,7 +109,8 @@ namespace Opaax::CursorAutomation
             return OpaaxString();
         }
         return OpaaxString("the UI's pointer is off (UISubsystem::SetPointerEnabled, or the cursor is hidden): "
-                           "show the cursor with cursor.visible {visible: true} first");
+                           "show the cursor with cursor.visible {visible: true} first, or move the mouse if a gamepad "
+                           "was used last (input.mouse)");
     }
 
     void Register(ICommandRegistry& InCommands, IEngine& InEngine)

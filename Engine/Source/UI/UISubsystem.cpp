@@ -58,10 +58,11 @@ namespace Opaax
             return lBlack;
         }
 
-        /** A key, or a mouse button, went down this frame. */
+        /** A key, a mouse button or a gamepad's button went down this frame. */
         bool WasAnythingPressed(const InputManager& InInput)
         {
-            return InInput.WasKeyboardPressedThisFrame() || InInput.WasPressedThisFrame(EKeyCode::Mouse_Left)
+            return InInput.WasKeyboardPressedThisFrame() || InInput.WasGamepadPressedThisFrame()
+                || InInput.WasPressedThisFrame(EKeyCode::Mouse_Left)
                 || InInput.WasPressedThisFrame(EKeyCode::Mouse_Right)
                 || InInput.WasPressedThisFrame(EKeyCode::Mouse_Middle);
         }

@@ -16,9 +16,9 @@ namespace
     constexpr EUIInputMode GAME = EUIInputMode::GameOnly;
 
     bool Visible(const CursorConfigData& InConfig, const EUIInputMode InMode, const bool bInMoved,
-                 const bool bInKey, const float InIdle, const bool bInShownByMove)
+                 const bool bInKey, const float InIdle, const bool bInShownByMove, const bool bInGamepad = false)
     {
-        return CursorPolicy::IsVisible(InConfig, InMode, bInMoved, bInKey, InIdle, bInShownByMove);
+        return CursorPolicy::IsVisible(InConfig, InMode, bInMoved, bInKey, InIdle, bInShownByMove, bInGamepad);
     }
 }
 
@@ -68,9 +68,21 @@ TEST_CASE("CursorPolicy: each part can be turned off")
     CHECK(Visible(lNoKey, GAME, false, true, 0.f, true));
 }
 
+TEST_CASE("CursorPolicy: hidden while a gamepad is used, menus included, unless turned off")
+{
+    CursorConfigData lConfig;
+    CHECK_FALSE(Visible(lConfig, EUIInputMode::UIOnly, false, false, 0.f, false, true));
+    CHECK_FALSE(Visible(lConfig, EUIInputMode::GameAndUI, true, false, 0.f, false, true));
+    CHECK_FALSE(Visible(lConfig, GAME, true, false, 0.f, true, true));
+
+    lConfig.bHideOnGamepad = false;
+    CHECK(Visible(lConfig, EUIInputMode::UIOnly, false, false, 0.f, false, true));
+}
+
 TEST_CASE("CursorPolicy: the defaults")
 {
     const CursorConfigData lConfig;
+    CHECK(lConfig.bHideOnGamepad);
     CHECK(lConfig.bHideInGame);
     CHECK(lConfig.bShowOnMove);
     CHECK(lConfig.HideAfterIdle == doctest::Approx(2.f));
