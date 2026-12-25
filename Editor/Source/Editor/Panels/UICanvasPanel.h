@@ -130,6 +130,9 @@ namespace Opaax::Editor
         /** The row above the image: layout aspect, Fit, 1:1 and the zoom percentage. */
         void DrawPreviewToolbar();
 
+        /** The device the prompts show the keys of. */
+        void DrawPreviewDevice();
+
         // =============================================================================
         // Override
         // =============================================================================

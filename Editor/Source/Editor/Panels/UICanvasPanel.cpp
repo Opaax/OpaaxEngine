@@ -14,6 +14,7 @@
 #include "Editor/ImguiLibrary/ImguiWidgets.h"
 #include "Editor/Operation/UICanvasOperations.h"
 #include "Editor/Properties/ObjectPropertyDrawer.h"
+#include "Editor/UI/EditorInputPrompts.h"
 #include "Editor/UI/IEditorGui.h"                 // IsKeyboardOwnedByUI
 #include "Editor/UI/IEditorUIBackend.h"
 
@@ -709,6 +710,29 @@ namespace Opaax::Editor
         }
     }
 
+    void UICanvasPanel::DrawPreviewDevice()
+    {
+        EditorInputPrompts& lPrompts = m_Context.InputPrompts;
+
+        ImGui::SetNextItemWidth(120.f);
+        if (ImGui::BeginCombo("##UIPreviewDevice", ToString(lPrompts.GetDevice())))
+        {
+            for (const EUIPreviewDevice lDevice : TEnumValues<EUIPreviewDevice>::Values)
+            {
+                if (ImGui::Selectable(ToString(lDevice), lDevice == lPrompts.GetDevice()))
+                {
+                    lPrompts.SetDevice(lDevice);
+                }
+            }
+            ImGui::EndCombo();
+        }
+        if (ImGui::IsItemHovered())
+        {
+            ImGui::SetTooltip("The device the prompts are for: the keys an input text and an action icon show.\n"
+                              "Every mapping context of the project is read. Nothing saved changes.");
+        }
+    }
+
     void UICanvasPanel::DrawPreviewToolbar()
     {
         EditorUICanvasDocument& lDoc     = m_Context.UICanvasDocument;
@@ -743,6 +767,9 @@ namespace Opaax::Editor
             ImGui::EndCombo();
         }
         if (ImGui::IsItemHovered()) { ImGui::SetTooltip("The aspect the canvas lays out at — what the game's window would be."); }
+
+        ImGui::SameLine();
+        DrawPreviewDevice();
 
         // The selected widget shown in a state of its own, without the pointer. Runtime only: Stop clears it.
         ImGui::SameLine();

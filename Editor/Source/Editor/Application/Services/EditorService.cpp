@@ -79,6 +79,8 @@
 #include "Audio/AudioClipDef.h"
 #include "Input/Assets/InputActionAsset.h"
 #include "Input/Assets/InputMappingContextAsset.h"
+#include "Input/Config_Input.h"
+#include "Input/Prompts/InputIconSet.h"
 #include "Movement/Assets/MoveMode.h"
 #include "Movement/Assets/Mover.h"
 #include "Renderer/Materials/Material2D.h"
@@ -171,6 +173,15 @@ namespace Opaax::Editor
         m_LevelDocument->BindPrefabSources(OpaaxApplication::GetAppService<IPaths>(),
                                            OpaaxApplication::GetAppService<IEngine>().GetResources());
         m_UICanvasDocument  = MakeUnique<EditorUICanvasDocument>();
+
+        const IWindowManager& lWindows = OpaaxApplication::GetAppService<IWindowManager>();
+        m_InputPrompts = MakeUnique<EditorInputPrompts>(EditorInputPrompts::Sources{
+            InEngine.GetResources(), OpaaxApplication::GetAppService<IPaths>(),
+            OpaaxApplication::GetAppService<IPlatform>().GetFileSystem(), InEngine.GetRegistries().ObjectClasses(),
+            OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Input>(), *m_ResourceEvents,
+            [&lWindows](const EKeyCode InKey) { return lWindows.GetKeyName(InKey); } });
+        m_UICanvasDocument->GetCanvas().SetInputPrompts(&*m_InputPrompts);
+
         m_Export            = MakeUnique<GameExport>();
         m_AssetEditors      = MakeUnique<AssetEditors>();
     }
@@ -189,6 +200,9 @@ namespace Opaax::Editor
         m_Export.reset();
 
         m_AssetEditors.reset();
+
+        // Before the config it follows.
+        m_InputPrompts.reset();
     }
 
     void EditorService::CreateEditorContext(Window* InWindow, IEngine& InEngine)
@@ -217,6 +231,7 @@ namespace Opaax::Editor
             *m_LevelDocument,
             *m_MapDocument,
             *m_UICanvasDocument,
+            *m_InputPrompts,
             m_Extensions,
             m_Gui->Panels(),
             OpaaxApplication::GetAppService<IPaths>(),
@@ -644,6 +659,12 @@ namespace Opaax::Editor
             .SetLabel(OpaaxString("UI Sounds"))
             .SetCategory(OpaaxString("UI"))
             .SetGlyph(OpaaxString("[SN]"));
+
+        // The pictures of a device's keys, shown by the action icons (Input.config, Icons).
+        lTypes.Register<InputIconSet>()
+            .SetLabel(OpaaxString("Input Icons"))
+            .SetCategory(OpaaxString("Input"))
+            .SetGlyph(OpaaxString("[IK]"));
 
         // Keyed poses over time, played on a widget (a pop-in, a fade, a pulse, a shake).
         lTypes.Register<UITween>()
@@ -1394,6 +1415,7 @@ namespace Opaax::Editor
         if (m_UICanvasDocument != nullptr)
         {
             m_UICanvasDocument->Close();
+            m_UICanvasDocument->GetCanvas().SetInputPrompts(nullptr);
         }
 
         // 1. The whole UI (panels, then backend): the Viewport frees its FBO while the GL context is
