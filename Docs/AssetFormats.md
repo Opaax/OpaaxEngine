@@ -16,7 +16,7 @@ makes in code with `/Runtime/` (`/Runtime/Fog`, see [Textures made in code](#tex
 | `.opaaxmap` | A map: entities and placed prefabs | Hierarchy, Inspector |
 | `.opaaxprefab` | A prefab, a nested prefab or a variant | Create Prefab, Prefab panel |
 | `.opaaxui` | A UI canvas | UI editor |
-| `.opaaxasset` | An asset of any registered class (a `Material2D`, a `SpriteSheet`, an `AudioClipDef` or `AudioBank`, a `Mover` or a move mode (`GroundMoveMode`, `FlyMoveMode`), an `InputActionAsset` or `InputMappingContextAsset`, an `AnimationClip` or `AnimationLibrary`, a `FontFamily`, a `CameraShake`, a game's own classes) | Its own window: double-click it |
+| `.opaaxasset` | An asset of any registered class (a `Material2D`, a `SpriteSheet`, an `AudioClipDef` or `AudioBank`, a `Mover` or a move mode (`GroundMoveMode`, `FlyMoveMode`), an `InputActionAsset`, `InputMappingContextAsset` or `InputIconSet`, an `AnimationClip` or `AnimationLibrary`, a `FontFamily`, a `CameraShake`, a game's own classes) | Its own window: double-click it |
 | `Configs/*.config` | Engine, renderer and editor settings | Config panel |
 
 Images are `.png` (or `.jpg`, `.tga`, `.bmp`), sounds `.wav`, `.mp3` or `.flac`, fonts `.ttf` (or
@@ -503,6 +503,20 @@ whose action does not load is skipped, with a warning. A context's window lists 
 first; **2D Composite (WASD)** and **Arrows** replace the selected one with the four that make an
 `Axis2D` of its action. `bRebindable` (on by default) lets the player change the context's keys in a
 controls menu; off, they are fixed and no rebind takes one of them ([Settings.md](Settings.md#the-keys)).
+
+### Input icons (`InputIconSet`)
+
+The pictures of one device's keys, for a `UIActionIcon` ([Input.md](Input.md#icon-sets)):
+
+```json
+{ "Class": "InputIconSet", "Properties": {
+    "Sheet": "UI/Icons/XboxSheet.opaaxasset",
+    "Icons": [ { "Key": "Gamepad_FaceButton_Bottom", "Frame": "A" },
+               { "Key": "Gamepad_Left2D", "Frame": "LeftStick" } ] } }
+```
+
+`Frame` is a frame's name in the sheet. A key not listed is written instead. `Input.config` names the set of each
+device in `Icons`.
 
 ## Sprites and animation (`SpriteSheet`, `AnimationClip`, `AnimationLibrary`)
 

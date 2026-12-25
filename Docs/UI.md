@@ -186,6 +186,16 @@ A widget class overrides `OnNavEvent` to use a direction before the focus moves 
 `Right`), or Accept and Back; `Handled` keeps it. The event starts at the focused widget and goes up to
 the screen's root. `RevealBounds` is what a container overrides to bring a focused widget into view.
 
+## Action icons
+
+`UIActionIcon` draws the key that plays its `Action` on the device in use, from the device's icon set
+([Input.md](Input.md#icon-sets)). The picture is as tall as the widget and keeps its proportions; an action
+with a key each way draws them in a row, `Spacing` apart. A key without a picture is written with `Font`,
+`Size` and `Color`: set them even with a full set, for the keys a player may choose. When one key of a
+row has no picture, the whole row is written.
+
+For the key inside a sentence, use a text with a `UIInputTextModifier` ([UIModifiers.md](UIModifiers.md#input-prompts)).
+
 ## The cursor
 
 A widget's `Cursor` sets the mouse cursor while the pointer is over it, as CSS's `cursor`: an OS
@@ -209,6 +219,8 @@ the splash screens when the game starts ([Splash.md](Splash.md)), and the dev co
   a higher layer covers the widget. They fail while the UI's pointer is off.
 - `ui.focus` answers the open screen and its focused widget, opens a screen or focuses a widget; `ui.list`
   answers `focused`. `input.key` plays the menu (`TestWorld/Tests/Navigation.json`).
+- `ui.list` answers the `text` a prompt shows, or the `brush` of an action icon's pictures; `input.gamepad` and
+  `input.key` change the device (`TestWorld/Tests/Prompts.json`).
 - `cursor.info` answers the cursor shown, where it comes from, and whether the UI's pointer is on.
 - `config.set` and `settings.set` change the layers while the game runs.
 

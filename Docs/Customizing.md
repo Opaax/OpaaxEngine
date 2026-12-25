@@ -199,6 +199,8 @@ can be `const` members.
   direction repeats, and whether Accept and Back are exchanged on a Switch gamepad. To change a key, copy
   `/Engine/Input/UINavigation.opaaxasset` into the game, edit it and name the copy
   ([UI.md](UI.md#menus-with-the-keys-and-a-gamepad)).
+- **Key pictures:** `Icons` in `Input.config` names an icon set each device, for the `UIActionIcon` widgets
+  ([Input.md](Input.md#icon-sets)).
 
 ### The mouse cursor
 
