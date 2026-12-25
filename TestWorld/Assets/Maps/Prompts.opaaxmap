@@ -1,0 +1,124 @@
+{
+    "entities": [
+        {
+            "components": {
+                "ControlsProbe": {
+                    "BoundCompletions": 0,
+                    "BoundFrames": 0,
+                    "BoundStarts": 0,
+                    "Charges": 0,
+                    "DReleases": 0,
+                    "MoveX": 0.0,
+                    "MoveY": 0.0,
+                    "PolledCompletions": 0,
+                    "PolledStarts": 0,
+                    "bDownHeld": false,
+                    "bMoving": false
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "296c4125cb5a42aa919e582d11239ca0",
+            "name": "Pad",
+            "ownerMap": "Prompts"
+        },
+        {
+            "components": {
+                "Camera": {
+                    "BlendCurve": "EaseInOut",
+                    "BlendIn": 0.0,
+                    "OrthoSize": 300.0,
+                    "Priority": 0,
+                    "bRotateView": false
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "5d7a8c38a2af4db08d8d665651773007",
+            "name": "Camera",
+            "ownerMap": "Prompts"
+        },
+        {
+            "components": {
+                "ModifierProbe": {
+                    "Asset": "UI/Prompts.opaaxui",
+                    "HitOffClicks": 0,
+                    "HitOnClicks": 0,
+                    "TweensFinished": 0,
+                    "bMounted": false
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "6b3f3aacbee04da5ac19bd00307c1391",
+            "name": "Hud",
+            "ownerMap": "Prompts"
+        },
+        {
+            "components": {
+                "Sprite": {
+                    "Color": {
+                        "w": 1.0,
+                        "x": 0.3499999940395355,
+                        "y": 0.4000000059604645,
+                        "z": 0.44999998807907104
+                    },
+                    "Frame": -1,
+                    "Layer": "Background",
+                    "Material": "",
+                    "OrderInLayer": 0,
+                    "Sheet": "",
+                    "Size": {
+                        "x": 1100.0,
+                        "y": 620.0
+                    },
+                    "Texture": "/Engine/Textures/T_Checker_128.png",
+                    "bVisible": true
+                },
+                "Transform": {
+                    "Position": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Rotation": 0.0,
+                    "Scale": {
+                        "x": 1.0,
+                        "y": 1.0
+                    }
+                }
+            },
+            "guid": "fce75475fedf471cb1b4463620bbd962",
+            "name": "Backdrop",
+            "ownerMap": "Prompts"
+        }
+    ],
+    "mapId": "Prompts",
+    "version": 4
+}

@@ -1,0 +1,21 @@
+{
+    "Class": "InputIconSet",
+    "Properties": {
+        "Icons": [
+            {
+                "Frame": "Cross",
+                "Key": "Gamepad_FaceButton_Bottom"
+            },
+            {
+                "Frame": "Circle",
+                "Key": "Gamepad_FaceButton_Right"
+            },
+            {
+                "Frame": "LeftStick",
+                "Key": "Gamepad_Left2D"
+            }
+        ],
+        "Sheet": "UI/Icons/PlayStationSheet.opaaxasset"
+    },
+    "Version": 1
+}
