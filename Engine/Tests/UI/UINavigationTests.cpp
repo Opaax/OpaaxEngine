@@ -537,3 +537,82 @@ TEST_CASE("UI navigation: its settings are saved; a file from before them keeps 
     REQUIRE(UICanvasFile::Deserialize(UICanvasFile::Serialize(lDoc), lClasses, lAgain));
     lCheck(*lAgain.Root);
 }
+
+// =============================================================================
+// A handler that removes its own menu
+// =============================================================================
+TEST_CASE("UI navigation: a click may remove the menu it is in, by the mouse or by Accept")
+{
+    MenuFixture lF;
+    lF.Canvas.FocusScreen(*lF.Menu);
+    lF.Nav(DOWN);
+
+    // The canvas was its only owner: removed, it is destroyed.
+    const TWeakObjectPtr<UIWidget> lMenu = lF.Menu;
+    const auto                     lRemove = [&lF, lMenu]()
+    {
+        if (lMenu.IsValid()) { lF.Canvas.Root().RemoveChild(*lF.Menu); }
+    };
+    const Vector2F lOnSecond = { 0.f, 0.f };
+
+    SUBCASE("a click of the mouse")
+    {
+        lF.Second->OnClick.Add(lRemove);
+        lF.Pointer(EUIPointerEventType::Move, lOnSecond);
+        lF.Pointer(EUIPointerEventType::Down, lOnSecond);
+        lF.Pointer(EUIPointerEventType::Up, lOnSecond);
+    }
+    SUBCASE("the start of a press of the mouse")
+    {
+        lF.Second->OnPressedStart.Add(lRemove);
+        lF.Pointer(EUIPointerEventType::Move, lOnSecond);
+        lF.Pointer(EUIPointerEventType::Down, lOnSecond);
+        lF.Pointer(EUIPointerEventType::Up, lOnSecond);
+    }
+    SUBCASE("the pointer coming on it")
+    {
+        lF.Second->OnHoveredStart.Add(lRemove);
+        lF.Pointer(EUIPointerEventType::Move, lOnSecond);
+    }
+    SUBCASE("the pointer leaving a button for the next")
+    {
+        lF.Second->OnHoveredStop.Add(lRemove);
+        lF.Pointer(EUIPointerEventType::Move, lOnSecond);
+        lF.Pointer(EUIPointerEventType::Move, { 0.f, 100.f });
+    }
+    SUBCASE("a click of Accept")
+    {
+        lF.Second->OnClick.Add(lRemove);
+        lF.Tap(ACCEPT);
+    }
+    SUBCASE("the start of a press of Accept")
+    {
+        lF.Second->OnPressedStart.Add(lRemove);
+        lF.Tap(ACCEPT);
+    }
+    SUBCASE("a press the next direction cancels")
+    {
+        lF.Second->OnPressedStop.Add(lRemove);
+        lF.Nav(ACCEPT);
+        lF.Nav(DOWN);
+    }
+
+    CHECK_FALSE(lMenu.IsValid());
+    CHECK(lF.Canvas.GetHovered() == nullptr);
+    CHECK(lF.Canvas.GetFocus() == nullptr);
+    CHECK(lF.Canvas.GetNavPressed() == nullptr);
+    CHECK(lF.Canvas.GetActiveScreen() == nullptr);
+    CHECK(lF.Canvas.RouteNav({ ACCEPT, EUINavPhase::Pressed }) == EUIReply::Unhandled);
+}
+
+TEST_CASE("UI navigation: names that lead round through disabled buttons end at the nearest one")
+{
+    MenuFixture lF;
+    lF.First->Navigation.Down   = "Second";
+    lF.Second->Navigation.Down  = "Second";
+    lF.Second->SetEnabled(false);
+    lF.Canvas.FocusScreen(*lF.Menu);
+
+    lF.Nav(DOWN);
+    CHECK(lF.Canvas.GetFocus() == lF.Third);
+}

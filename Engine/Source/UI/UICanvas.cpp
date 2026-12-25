@@ -4,7 +4,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Templates/TypeTraits.h"
 #include "Renderer/Renderer2D.h"
-#include "UI/Navigation/UIFocusSearch.h"
+#include "UI/Navigation/UIFocusTargets.h"
 #include "UI/UILayer.h"
 #include "UI/Widgets/UIPanel.h"
 
@@ -22,6 +22,37 @@ namespace Opaax
             InEvent.Position = InWidget.CanvasToLayout(InEvent.Position);
             return InEvent;
         }
+
+        /**
+         * Keeps a widget and those above it alive while they hear an event: a click may remove, and so
+         * destroy, the menu it is in.
+         */
+        class HeldChain
+        {
+        public:
+            explicit HeldChain(UIWidget* InFrom)
+            {
+                for (UIWidget* lNode = InFrom; lNode != nullptr; lNode = lNode->GetParent())
+                {
+                    m_Widgets.emplace_back(lNode);
+                }
+            }
+
+            /** The deepest first, each while its parent still lives. */
+            ~HeldChain()
+            {
+                for (TStrongObjectPtr<UIWidget>& lWidget : m_Widgets)
+                {
+                    lWidget.Reset();
+                }
+            }
+
+            HeldChain(const HeldChain&)            = delete;
+            HeldChain& operator=(const HeldChain&) = delete;
+
+        private:
+            TDynArray<TStrongObjectPtr<UIWidget>> m_Widgets;
+        };
 
         /** What the walk hands down: the parents' accumulated pose and the nearest clip. */
         struct UICollectState
@@ -127,6 +158,7 @@ namespace Opaax
     UICanvas::UICanvas(const float InReferenceHeight)
         : m_ReferenceHeight(InReferenceHeight)
         , m_Root(NewObject<UIPanel>())
+        , m_Screens(*this)
     {
         // The root covers the visible rect and is never hit (it covers the whole screen).
         m_Root->Name           = "Root";
@@ -321,71 +353,101 @@ namespace Opaax
 
     EUIReply UICanvas::RoutePointerTo(const UIPointerEvent& InEvent)
     {
-        if (InEvent.Type == EUIPointerEventType::Move)
+        switch (InEvent.Type)
         {
-            UIWidget* lHit = HitTest(InEvent.Position);
-            if (lHit != m_Hovered)
-            {
-                // Enter/Leave are sent to the widget, not bubbled.
-                if (m_Hovered != nullptr)
-                {
-                    m_Hovered->OnPointerEvent(InLayoutSpace(*m_Hovered, { EUIPointerEventType::Leave, InEvent.Position, InEvent.Button }));
-                }
-                m_Hovered = lHit;
-                FocusFromHover();
-                if (m_Hovered != nullptr)
-                {
-                    m_Hovered->OnPointerEvent(InLayoutSpace(*m_Hovered, { EUIPointerEventType::Enter, InEvent.Position, InEvent.Button }));
-                }
-            }
-
-            // A captured widget still gets the move.
-            if (m_Pressed != nullptr)
-            {
-                m_Pressed->OnPointerEvent(InLayoutSpace(*m_Pressed, InEvent));
-                return EUIReply::Handled;
-            }
-            return EUIReply::Unhandled;
-        }
-
-        if (InEvent.Type == EUIPointerEventType::Down)
-        {
-            UIWidget* lHit = HitTest(InEvent.Position);
-            SetFocusShown(false);
-            if (UIWidget* const lTarget = FindFocusTarget(lHit)) { SetFocus(lTarget); }
-
-            UIWidget* lHandler = BubblePointer(lHit, InEvent);
-            if (lHandler != nullptr)
-            {
-                m_Pressed     = lHandler;
-                m_PressButton = InEvent.Button;
-                return EUIReply::Handled;
-            }
-            return EUIReply::Unhandled;
-        }
-
-        if (InEvent.Type == EUIPointerEventType::Up)
-        {
-            // The capturing widget gets its Up even if released outside; else the widget under it.
-            UIWidget* lTarget  = (m_Pressed != nullptr) ? m_Pressed : HitTest(InEvent.Position);
-            UIWidget* lHandler = BubblePointer(lTarget, InEvent);
-
-            if (m_PressButton == InEvent.Button)
-            {
-                m_Pressed     = nullptr;
-                m_PressButton = EUIPointerButton::None;
-            }
-            return lHandler != nullptr ? EUIReply::Handled : EUIReply::Unhandled;
-        }
-
-        if (InEvent.Type == EUIPointerEventType::Scroll)
+        case EUIPointerEventType::Move: return RoutePointerMove(InEvent);
+        case EUIPointerEventType::Down: return RoutePointerDown(InEvent);
+        case EUIPointerEventType::Up:   return RoutePointerUp(InEvent);
+        case EUIPointerEventType::Scroll:
         {
             // From the widget under the pointer, like a press, but nothing is captured.
-            return BubblePointer(HitTest(InEvent.Position), InEvent) != nullptr ? EUIReply::Handled
-                                                                                : EUIReply::Unhandled;
+            UIWidget* const lHit = HitTest(InEvent.Position);
+            const HeldChain lHeld(lHit);
+            return BubblePointer(lHit, InEvent) != nullptr ? EUIReply::Handled : EUIReply::Unhandled;
+        }
+        default: return EUIReply::Unhandled;   // Enter and Leave are the canvas's to send
+        }
+    }
+
+    EUIReply UICanvas::RoutePointerMove(const UIPointerEvent& InEvent)
+    {
+        SetHovered(HitTest(InEvent.Position), InEvent.Position);
+
+        // A captured widget still gets the move.
+        if (m_Pressed == nullptr)
+        {
+            return EUIReply::Unhandled;
+        }
+        const HeldChain lHeld(m_Pressed);
+        m_Pressed->OnPointerEvent(InLayoutSpace(*m_Pressed, InEvent));
+        return EUIReply::Handled;
+    }
+
+    EUIReply UICanvas::RoutePointerDown(const UIPointerEvent& InEvent)
+    {
+        UIWidget* const lHit = HitTest(InEvent.Position);
+        const HeldChain lHeld(lHit);
+
+        SetFocusShown(false);
+        if (UIWidget* const lTarget = FindFocusTarget(lHit)) { SetFocus(lTarget); }
+
+        UIWidget* const lHandler = BubblePointer(lHit, InEvent);
+        if (lHandler == nullptr)
+        {
+            return EUIReply::Unhandled;
         }
 
-        return EUIReply::Unhandled;
+        // A press that removed its own widget has nothing to capture.
+        if (IsInCanvas(lHandler))
+        {
+            m_Pressed     = lHandler;
+            m_PressButton = InEvent.Button;
+        }
+        return EUIReply::Handled;
+    }
+
+    EUIReply UICanvas::RoutePointerUp(const UIPointerEvent& InEvent)
+    {
+        // The capturing widget gets its Up even if released outside; else the widget under it.
+        UIWidget* const lTarget = (m_Pressed != nullptr) ? m_Pressed : HitTest(InEvent.Position);
+        const HeldChain lHeld(lTarget);
+        const bool      bHandled = BubblePointer(lTarget, InEvent) != nullptr;
+
+        if (m_PressButton == InEvent.Button)
+        {
+            m_Pressed     = nullptr;
+            m_PressButton = EUIPointerButton::None;
+        }
+        return bHandled ? EUIReply::Handled : EUIReply::Unhandled;
+    }
+
+    void UICanvas::SetHovered(UIWidget* InWidget, const Vector2F& InCanvasPoint)
+    {
+        if (InWidget == m_Hovered)
+        {
+            return;
+        }
+
+        // Enter and Leave are sent to the widget, not bubbled.
+        const HeldChain lHeldLeft(m_Hovered);
+        const HeldChain lHeldEntered(InWidget);
+        const auto      lSend = [this, &InCanvasPoint](const EUIPointerEventType InType)
+        {
+            if (m_Hovered != nullptr)
+            {
+                m_Hovered->OnPointerEvent(InLayoutSpace(*m_Hovered, { InType, InCanvasPoint, EUIPointerButton::None }));
+            }
+        };
+
+        lSend(EUIPointerEventType::Leave);
+        m_Hovered = IsInCanvas(InWidget) ? InWidget : nullptr;   // what left may have removed it
+        FocusFromHover();
+        lSend(EUIPointerEventType::Enter);
+    }
+
+    bool UICanvas::IsInCanvas(const UIWidget* InWidget) const
+    {
+        return InWidget != nullptr && InWidget->GetCanvas() == this;
     }
 
     EUIReply UICanvas::RouteKey(const UIKeyEvent& InEvent)
@@ -400,22 +462,21 @@ namespace Opaax
         return EUIReply::Unhandled;
     }
 
-    void UICanvas::SetFocus(UIWidget* InWidget) noexcept
+    void UICanvas::SetFocus(UIWidget* InWidget)
     {
+        const HeldChain lHeld(InWidget);
         if (InWidget != m_Focused)
         {
             CancelNavPress();
         }
 
         const InteractionSnapshot lBefore = SnapshotInteraction();
-        m_Focused = InWidget;
+        m_Focused = IsInCanvas(InWidget) ? InWidget : nullptr;   // the cancelled press may have removed it
         RefreshStates(lBefore);
 
-        // Remembered by its screen, for when it opens again.
-        if (UIWidget* const lTree = GetActiveScreen(); lTree != nullptr && InWidget != nullptr && InWidget->IsInTreeOf(*lTree)
-                                                       && InWidget->CanTakeFocus())
+        if (m_Focused != nullptr && m_Focused->CanTakeFocus())
         {
-            FindScreen(*lTree)->Focus = InWidget;
+            m_Screens.RememberFocus(*m_Focused);
         }
     }
 
@@ -426,11 +487,7 @@ namespace Opaax
         // The button the pointer lit stays lit, as the focused one: a gamepad goes on from it.
         m_bFocusShown = m_bFocusShown || IsPointerOnFocus();
 
-        if (m_Hovered != nullptr)
-        {
-            m_Hovered->OnPointerEvent({ EUIPointerEventType::Leave, { 0.f, 0.f }, EUIPointerButton::None });
-            m_Hovered = nullptr;
-        }
+        SetHovered(nullptr, { 0.f, 0.f });
         m_Pressed     = nullptr;
         m_PressButton = EUIPointerButton::None;
         RefreshStates(lBefore);
@@ -444,8 +501,7 @@ namespace Opaax
         }
 
         const InteractionSnapshot lBefore = SnapshotInteraction();
-        m_Hovered->OnPointerEvent(InLayoutSpace(*m_Hovered, { EUIPointerEventType::Leave, InCanvasPoint, EUIPointerButton::None }));
-        m_Hovered = nullptr;
+        SetHovered(nullptr, InCanvasPoint);
         RefreshStates(lBefore);
     }
 
@@ -517,122 +573,37 @@ namespace Opaax
     // Screens
     // =============================================================================
 
-    namespace
-    {
-        void CollectFocusable(UIWidget& InWidget, TDynArray<UIWidget*>& OutWidgets)
-        {
-            if (InWidget.CanTakeFocus())
-            {
-                OutWidgets.push_back(&InWidget);
-            }
-            for (const TStrongObjectPtr<UIWidget>& lChild : InWidget.GetChildren())
-            {
-                CollectFocusable(*lChild, OutWidgets);
-            }
-        }
-
-        /** The widget named InName in InTree, said in the log when there is none; null for no name. */
-        UIWidget* FindNamed(UIWidget& InTree, const OpaaxString& InName, const char* InField)
-        {
-            if (InName.IsEmpty())
-            {
-                return nullptr;
-            }
-
-            UIWidget* const lFound = InTree.FindByName(InName);
-            if (lFound == nullptr)
-            {
-                OPAAX_LOG(LogUI, Warn, "Navigation.{} names '{}', which is not in the screen '{}'", InField,
-                          InName.CStr(), InTree.Name.CStr());
-            }
-            return lFound;
-        }
-    }
-
-    UICanvas::ScreenFocus* UICanvas::FindScreen(const UIWidget& InTree)
-    {
-        const auto lIt = Algo::FindIf(m_Screens, [&InTree](const ScreenFocus& InScreen) { return InScreen.Tree.Get() == &InTree; });
-        return lIt != m_Screens.end() ? &*lIt : nullptr;
-    }
-
-    bool UICanvas::IsScreenShown(const ScreenFocus& InScreen) const
-    {
-        const UIWidget* const lTree = InScreen.Tree.Get();
-        return lTree != nullptr && lTree->GetCanvas() == this && lTree->IsShownInTree() && !lTree->IsHidingInTree();
-    }
-
-    const UICanvas::ScreenFocus* UICanvas::FindActiveScreen() const
-    {
-        for (auto lIt = m_Screens.rbegin(); lIt != m_Screens.rend(); ++lIt)
-        {
-            if (lIt->bOpen && IsScreenShown(*lIt))
-            {
-                return &*lIt;
-            }
-        }
-        return nullptr;
-    }
-
-    UIWidget* UICanvas::GetActiveScreen() const
-    {
-        const ScreenFocus* const lActive = FindActiveScreen();
-        return lActive != nullptr ? lActive->Tree.Get() : nullptr;
-    }
-
     void UICanvas::FocusScreen(UIWidget& InTree)
     {
-        ScreenFocus lScreen;
-        if (const ScreenFocus* const lKnown = FindScreen(InTree))
-        {
-            lScreen = *lKnown;
-        }
-        lScreen.Tree  = &InTree;
-        lScreen.bOpen = true;
-
-        if (!IsScreenShown(lScreen))
+        if (!m_Screens.Open(InTree))
         {
             OPAAX_LOG(LogUI, Warn, "FocusScreen: '{}' is not shown in this canvas, so it takes no focus", InTree.Name.CStr());
             return;
         }
-
-        // Last in the list: on top of the others.
-        Algo::RemoveIf(m_Screens, [&InTree](const ScreenFocus& InScreen) { return InScreen.Tree.Get() == &InTree; });
-        m_Screens.push_back(lScreen);
         UpdateScreens();
     }
 
     void UICanvas::ReleaseScreen(const UIWidget& InTree)
     {
-        if (ScreenFocus* const lScreen = FindScreen(InTree))
+        if (m_Screens.Close(InTree))
         {
-            lScreen->bOpen = false;
             UpdateScreens();
         }
     }
 
     void UICanvas::UpdateScreens()
     {
-        Algo::RemoveIf(m_Screens, [this](const ScreenFocus& InScreen)
-        {
-            return InScreen.Tree.Get() == nullptr || InScreen.Tree->GetCanvas() != this;
-        });
-        for (ScreenFocus& lScreen : m_Screens)
-        {
-            // Hidden is closed: shown again, it waits for its FocusScreen.
-            lScreen.bOpen = lScreen.bOpen && IsScreenShown(lScreen);
-        }
+        m_Screens.Update();
 
-        const ScreenFocus* const lActive = FindActiveScreen();
-        UIWidget* const          lTree   = lActive != nullptr ? lActive->Tree.Get() : nullptr;
-        if (m_FocusedScreen.Get() == lTree && (lTree == nullptr || IsFocusUsable(*lTree)))
+        UIWidget* const lScreen = GetActiveScreen();
+        if (m_FocusedScreen.Get() == lScreen && (lScreen == nullptr || IsFocusUsable(*lScreen)))
         {
             return;
         }
 
         const InteractionSnapshot lBefore = SnapshotInteraction();
-        UIWidget* const           lFocus  = lActive != nullptr ? PickFocus(*lActive) : nullptr;
-        m_FocusedScreen = lTree;
-        SetFocus(lFocus);
+        m_FocusedScreen = lScreen;
+        SetFocus(lScreen != nullptr ? &PickFocus(*lScreen) : nullptr);
         m_bRevealFocus = true;
         RefreshStates(lBefore);
     }
@@ -650,42 +621,16 @@ namespace Opaax
         return m_Focused->IsShownInTree();   // given by the game to a widget the directions skip
     }
 
-    UIWidget* UICanvas::PickFocus(const ScreenFocus& InScreen) const
+    UIWidget& UICanvas::PickFocus(UIWidget& InScreen) const
     {
-        UIWidget&       lTree = *InScreen.Tree.Get();
-        UIWidget* const lLast = InScreen.Focus.Get();
-        if (lLast != nullptr && lLast->IsInTreeOf(lTree) && lLast->CanTakeFocus())
-        {
-            return lLast;
-        }
-
-        UIWidget* const lDefault = FindNamed(lTree, lTree.Navigation.DefaultFocus, "DefaultFocus");
-        if (lDefault != nullptr && lDefault->CanTakeFocus())
-        {
-            return lDefault;
-        }
-
-        TDynArray<UIWidget*> lWidgets;
-        CollectFocusable(lTree, lWidgets);
-        return !lWidgets.empty() ? lWidgets.front() : &lTree;
+        UIWidget* const lLast = m_Screens.GetRememberedFocus(InScreen);
+        return lLast != nullptr && lLast->CanTakeFocus() ? *lLast : UIFocusTargets::FindFirst(InScreen);
     }
 
     UIWidget* UICanvas::FindFocusTarget(UIWidget* InHit) const
     {
         const UIWidget* const lScreen = GetActiveScreen();
-        if (lScreen == nullptr || InHit == nullptr || !InHit->IsInTreeOf(*lScreen))
-        {
-            return nullptr;
-        }
-
-        for (UIWidget* lNode = InHit; lNode != lScreen->GetParent(); lNode = lNode->GetParent())
-        {
-            if (lNode->CanTakeFocus())
-            {
-                return lNode;
-            }
-        }
-        return nullptr;
+        return lScreen != nullptr ? UIFocusTargets::FindFrom(*lScreen, InHit) : nullptr;
     }
 
     void UICanvas::FocusFromHover()
@@ -754,6 +699,8 @@ namespace Opaax
         {
             return EUIReply::Unhandled;
         }
+        const HeldChain lHeldScreen(lScreen);
+        const HeldChain lHeldFocus(m_Focused);
 
         // The first press after the mouse says where the focus is, before anything moves or clicks. With the
         // mouse on the focused button it is lit already: the press acts.
@@ -784,7 +731,7 @@ namespace Opaax
         {
             return nullptr;
         }
-        for (UIWidget* lNode = m_Focused; lNode != InScreen.GetParent(); lNode = lNode->GetParent())
+        for (UIWidget* lNode = m_Focused; lNode != nullptr && lNode != InScreen.GetParent(); lNode = lNode->GetParent())
         {
             if (lNode->OnNavEvent(InEvent) == EUIReply::Handled)
             {
@@ -803,28 +750,22 @@ namespace Opaax
 
         const InteractionSnapshot lBefore = SnapshotInteraction();
 
-        NavPress lPress;
-        lPress.Asked  = InAsked;
-        lPress.Sent   = InAsked;
-        lPress.Widget = BubbleNav(InScreen, { InAsked, EUINavPhase::Pressed });
+        NavPress lPress{ BubbleNav(InScreen, { InAsked, EUINavPhase::Pressed }), InAsked, InAsked };
 
         // Back no widget took: the screen's button, pressed and clicked as Accept would.
-        if (lPress.Widget == nullptr && InAsked == EUINavAction::Back)
+        UIWidget* const lButton = lPress.Widget == nullptr && InAsked == EUINavAction::Back
+                                ? UIFocusTargets::FindBackButton(InScreen) : nullptr;
+        const HeldChain lHeld(lButton);
+        if (lButton != nullptr && lButton->OnNavEvent({ EUINavAction::Accept, EUINavPhase::Pressed }) == EUIReply::Handled)
         {
-            UIWidget* const lButton = FindNamed(InScreen, InScreen.Navigation.BackButton, "BackButton");
-            if (lButton != nullptr && lButton->IsInteractable() && lButton->IsShownInTree())
-            {
-                lPress.Sent = EUINavAction::Accept;
-                if (lButton->OnNavEvent({ lPress.Sent, EUINavPhase::Pressed }) == EUIReply::Handled)
-                {
-                    lPress.Widget = lButton;
-                }
-            }
+            lPress = NavPress{ lButton, InAsked, EUINavAction::Accept };
         }
 
-        m_NavPress = lPress;
+        // A press that removed its own widget has nothing to hold.
+        const bool bHandled = lPress.Widget != nullptr;
+        m_NavPress = IsInCanvas(lPress.Widget) ? lPress : NavPress{};
         RefreshStates(lBefore);
-        return m_NavPress.Widget != nullptr ? EUIReply::Handled : EUIReply::Unhandled;
+        return bHandled ? EUIReply::Handled : EUIReply::Unhandled;
     }
 
     EUIReply UICanvas::EndNavPress(const UINavEvent& InEvent)
@@ -837,6 +778,7 @@ namespace Opaax
         // Let go first: a click may open another screen, which would cancel a press still held.
         const InteractionSnapshot lBefore = SnapshotInteraction();
         const NavPress            lPress  = m_NavPress;
+        const HeldChain           lHeld(lPress.Widget);
         m_NavPress = {};
         lPress.Widget->OnNavEvent({ lPress.Sent, InEvent.Phase });
         RefreshStates(lBefore);
@@ -848,38 +790,6 @@ namespace Opaax
         EndNavPress({ m_NavPress.Asked, EUINavPhase::Cancelled });
     }
 
-    UIWidget* UICanvas::FindNeighbour(UIWidget& InScreen, UIWidget& InFrom, const EUINavAction InDirection) const
-    {
-        TDynArray<UIWidget*> lWidgets;
-        CollectFocusable(InScreen, lWidgets);
-        Algo::RemoveIf(lWidgets, [&InFrom](const UIWidget* InWidget) { return InWidget == &InFrom; });
-
-        // Named: that one, or past it the same way while it takes no focus (a disabled button). Naming
-        // itself, or a way back to it, stays.
-        UIWidget* lNamed = &InFrom;
-        for (Uint64 lStep = 0; lStep <= lWidgets.size() && lNamed != nullptr; ++lStep)
-        {
-            lNamed = FindNamed(InScreen, lNamed->Navigation.GetNeighbour(InDirection), ToString(InDirection));
-            if (lNamed == &InFrom)
-            {
-                return nullptr;
-            }
-            if (lNamed != nullptr && lNamed->CanTakeFocus())
-            {
-                return lNamed;
-            }
-        }
-
-        TDynArray<Bounds2D> lBounds;
-        lBounds.reserve(lWidgets.size());
-        for (const UIWidget* lWidget : lWidgets)
-        {
-            lBounds.push_back(lWidget->GetBounds());
-        }
-        const TOptional<Uint64> lNearest = UIFocusSearch::FindNearest(InFrom.GetBounds(), lBounds, InDirection);
-        return lNearest.has_value() ? lWidgets[*lNearest] : nullptr;
-    }
-
     bool UICanvas::MoveFocus(UIWidget& InScreen, const EUINavAction InDirection)
     {
         if (m_Focused == nullptr)
@@ -887,11 +797,12 @@ namespace Opaax
             return false;   // the next UpdateScreens gives it
         }
 
-        UIWidget* const lNext = FindNeighbour(InScreen, *m_Focused, InDirection);
+        UIWidget* const lNext = UIFocusTargets::FindNeighbour(InScreen, *m_Focused, InDirection);
         if (lNext == nullptr)
         {
             return false;
         }
+        const HeldChain lHeld(lNext);
 
         // A pointer resting on a button would keep a second one lit.
         if (m_Pressed == nullptr) { ClearPointer(); }
@@ -958,7 +869,7 @@ namespace Opaax
     {
         // The pointer first: the widgets hear Leave and let go of a press.
         ClearPointer();
-        m_Screens.clear();
+        m_Screens.Clear();
         m_FocusedScreen = nullptr;
         SetFocus(nullptr);
         m_bFocusShown = true;
@@ -1017,14 +928,16 @@ namespace Opaax
 
     void UICanvas::RefreshStates(const InteractionSnapshot& InBefore)
     {
-        if (InBefore.Hovered == m_Hovered && InBefore.Pressed == m_Pressed && InBefore.Focused == m_Focused
-            && InBefore.NavPressed == m_NavPress.Widget && InBefore.bFocusShown == IsFocusShown())
+        if (InBefore.Hovered.Get() == m_Hovered && InBefore.Pressed.Get() == m_Pressed
+            && InBefore.Focused.Get() == m_Focused && InBefore.NavPressed.Get() == m_NavPress.Widget
+            && InBefore.bFocusShown == IsFocusShown())
         {
             return;
         }
 
         // Only the widgets on the old and the new chains can have changed.
-        UIWidget* const lChains[] = { InBefore.Hovered, InBefore.Pressed, InBefore.Focused, InBefore.NavPressed,
+        UIWidget* const lChains[] = { InBefore.Hovered.Get(), InBefore.Pressed.Get(),
+                                      InBefore.Focused.Get(), InBefore.NavPressed.Get(),
                                       m_Hovered, m_Pressed, m_Focused, m_NavPress.Widget };
         for (UIWidget* lStart : lChains)
         {

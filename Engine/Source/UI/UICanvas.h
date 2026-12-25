@@ -5,6 +5,7 @@
 #include "Core/Maths/Bounds2D.h"
 #include "Core/Maths/MathTypes.h"
 #include "Renderer/CameraView.h"
+#include "UI/Navigation/UIOpenScreens.h"
 #include "UI/UIBinding.h"
 #include "UI/UIEvents.h"
 #include "UI/UILayerTable.h"
@@ -151,7 +152,7 @@ namespace Opaax
          * The keys go to InWidget; null, to nobody. In an open screen the focus stays in it: null or a
          * widget outside gives it back to one of the screen's at the next frame.
          */
-        void            SetFocus(UIWidget* InWidget) noexcept;
+        void            SetFocus(UIWidget* InWidget);
         UIWidget*       GetFocus()   const noexcept { return m_Focused; }
         const UIWidget* GetHovered() const noexcept { return m_Hovered; }
         const UIWidget* GetPressed() const noexcept { return m_Pressed; }
@@ -190,7 +191,7 @@ namespace Opaax
         void ReleaseScreen(const UIWidget& InTree);
 
         /** The screen opened last that still shows, or null: then the directions, Accept and Back do nothing. */
-        UIWidget* GetActiveScreen() const;
+        UIWidget* GetActiveScreen() const { return m_Screens.GetTop(); }
 
         /** Follows the screens that hid or left, and a focused widget that no longer takes it. Once per frame. */
         void UpdateScreens();
@@ -273,6 +274,15 @@ namespace Opaax
 
         /** RoutePointer's work; RoutePointer then tells the widgets whose state changed. */
         EUIReply RoutePointerTo(const UIPointerEvent& InEvent);
+        EUIReply RoutePointerMove(const UIPointerEvent& InEvent);
+        EUIReply RoutePointerDown(const UIPointerEvent& InEvent);
+        EUIReply RoutePointerUp(const UIPointerEvent& InEvent);
+
+        /** The pointer goes from the hovered widget to InWidget (null: to none); both are told. */
+        void SetHovered(UIWidget* InWidget, const Vector2F& InCanvasPoint);
+
+        /** False for null, and for a widget an event handler took out of this canvas. */
+        bool IsInCanvas(const UIWidget* InWidget) const;
 
         /** Ticked from the next Tick (once, whatever how many times it is woken). */
         void AddAwake(UIModifier& InModifier);
@@ -286,27 +296,20 @@ namespace Opaax
         /** Not ticked any more. */
         void RemoveAwake(const UIWidget& InWidget);
 
+        /** Weak: what the widgets do with an event may destroy some of them. */
         struct InteractionSnapshot
         {
-            UIWidget* Hovered = nullptr;
-            UIWidget* Pressed = nullptr;
-            UIWidget* Focused = nullptr;
-            UIWidget* NavPressed  = nullptr;
-            bool      bFocusShown = true;
+            TWeakObjectPtr<UIWidget> Hovered;
+            TWeakObjectPtr<UIWidget> Pressed;
+            TWeakObjectPtr<UIWidget> Focused;
+            TWeakObjectPtr<UIWidget> NavPressed;
+            bool                     bFocusShown = true;
         };
 
         InteractionSnapshot SnapshotInteraction() const;
 
         /** Tells every widget on the old and the new pointer and focus chains to work its state out again. */
         void RefreshStates(const InteractionSnapshot& InBefore);
-
-        // A screen opened once: kept while its tree lives, so opened again it finds its focus.
-        struct ScreenFocus
-        {
-            TWeakObjectPtr<UIWidget> Tree;
-            TWeakObjectPtr<UIWidget> Focus;
-            bool                     bOpen = false;
-        };
 
         /** The press of Accept or Back under way: who has it, what the player holds, what the widget was told. */
         struct NavPress
@@ -316,17 +319,11 @@ namespace Opaax
             EUINavAction Sent   = EUINavAction::Accept;
         };
 
-        ScreenFocus*       FindScreen(const UIWidget& InTree);
-        const ScreenFocus* FindActiveScreen() const;
-
-        /** Whether the tree is in this canvas, shown and not hiding. */
-        bool IsScreenShown(const ScreenFocus& InScreen) const;
-
         /** Whether the focus may stay where it is in InTree. */
         bool IsFocusUsable(const UIWidget& InTree) const;
 
-        /** The widget to focus in a screen: its last one, its DefaultFocus, its first; the tree when it has none. */
-        UIWidget* PickFocus(const ScreenFocus& InScreen) const;
+        /** The widget to focus in InScreen: the one it had, else UIFocusTargets::FindFirst. */
+        UIWidget& PickFocus(UIWidget& InScreen) const;
 
         /** InHit, or the nearest above it that takes the focus, in the active screen; null outside it. */
         UIWidget* FindFocusTarget(UIWidget* InHit) const;
@@ -336,9 +333,6 @@ namespace Opaax
 
         /** Whether the pointer is over the focused button of the active screen. */
         bool IsPointerOnFocus() const;
-
-        /** The active screen's widget InDirection goes to from InFrom, or null. */
-        UIWidget* FindNeighbour(UIWidget& InScreen, UIWidget& InFrom, EUINavAction InDirection) const;
 
         bool     MoveFocus(UIWidget& InScreen, EUINavAction InDirection);
         EUIReply BeginNavPress(UIWidget& InScreen, EUINavAction InAsked);
@@ -366,8 +360,8 @@ namespace Opaax
         EUIPointerButton m_PressButton  = EUIPointerButton::None;
         UIWidget*        m_Focused      = nullptr;
 
-        /** The screens opened, the last one on top, and the one the focus was last given to. */
-        TDynArray<ScreenFocus>   m_Screens;
+        UIOpenScreens            m_Screens;
+        /** The screen the focus was last given to. */
         TWeakObjectPtr<UIWidget> m_FocusedScreen;
         NavPress                 m_NavPress;
         bool                     m_bFocusShown  = true;
