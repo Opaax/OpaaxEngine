@@ -1,0 +1,27 @@
+{
+    "Class": "InputMappingContextAsset",
+    "Properties": {
+        "Mappings": [
+            {
+                "Action": "Input/Click.opaaxasset",
+                "Key": "Space",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "Input/Click.opaaxasset",
+                "Key": "Right",
+                "Modifiers": [],
+                "bConsume": true
+            },
+            {
+                "Action": "Input/Click.opaaxasset",
+                "Key": "Gamepad_FaceButton_Bottom",
+                "Modifiers": [],
+                "bConsume": true
+            }
+        ],
+        "Priority": 0
+    },
+    "Version": 1
+}

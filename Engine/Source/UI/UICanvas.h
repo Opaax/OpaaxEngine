@@ -5,6 +5,7 @@
 #include "Core/Maths/Bounds2D.h"
 #include "Core/Maths/MathTypes.h"
 #include "Renderer/CameraView.h"
+#include "UI/Navigation/UIOpenScreens.h"
 #include "UI/UIBinding.h"
 #include "UI/UIEvents.h"
 #include "UI/UILayerTable.h"
@@ -147,12 +148,16 @@ namespace Opaax
         /** Bubbles from the focused widget; Unhandled when none has focus. */
         EUIReply RouteKey(const UIKeyEvent& InEvent);
 
-        void            SetFocus(UIWidget* InWidget) noexcept;
+        /**
+         * The keys go to InWidget; null, to nobody. In an open screen the focus stays in it: null or a
+         * widget outside gives it back to one of the screen's at the next frame.
+         */
+        void            SetFocus(UIWidget* InWidget);
         UIWidget*       GetFocus()   const noexcept { return m_Focused; }
         const UIWidget* GetHovered() const noexcept { return m_Hovered; }
         const UIWidget* GetPressed() const noexcept { return m_Pressed; }
 
-        /** Leaves the hovered widget and releases capture. */
+        /** Leaves the hovered widget and releases capture. A focused button it was over stays lit. */
         void ClearPointer();
 
         /**
@@ -170,6 +175,50 @@ namespace Opaax
 
         /** A subtree is being removed: forget any pointer state under it. */
         void OnDetached(UIWidget& InSubtreeRoot);
+
+        // =============================================================================
+        // Screens — the menu the arrows and the gamepad move in (Docs/UI.md)
+        // =============================================================================
+    public:
+        /**
+         * Opens InTree, a shown tree of this canvas, for the arrows and the gamepad: focuses the widget it
+         * had last, else its DefaultFocus, else its first button. The directions stay in it. When it
+         * hides, is removed or is released, the screen opened before gets its focus back.
+         */
+        void FocusScreen(UIWidget& InTree);
+
+        /** Ends FocusScreen now: for a menu closing while it still shows (a fade of its own). */
+        void ReleaseScreen(const UIWidget& InTree);
+
+        /** The screen opened last that still shows, or null: then the directions, Accept and Back do nothing. */
+        UIWidget* GetActiveScreen() const { return m_Screens.GetTop(); }
+
+        /** Follows the screens that hid or left, and a focused widget that no longer takes it. Once per frame. */
+        void UpdateScreens();
+
+        /**
+         * A direction, Accept or Back, to the focused widget and its parents in the active screen; what
+         * none handles moves the focus, or clicks the screen's BackButton. While the focus is not shown,
+         * a direction or Accept only shows it.
+         * @return Unhandled when nothing came of it
+         */
+        EUIReply RouteNav(const UINavEvent& InEvent);
+
+        /** Ends a press of Accept or Back without its click. */
+        void CancelNavPress();
+
+        /** The widget Accept or Back holds, or null. */
+        const UIWidget* GetNavPressed() const noexcept { return m_NavPress.Widget; }
+
+        /**
+         * Whether the focused widget looks focused. Off while the mouse is used, so a menu played with it
+         * does not light two buttons; the keys still go to it. Without an open screen it always does.
+         */
+        bool IsFocusShown() const { return m_bFocusShown || !m_FocusedScreen.IsValid(); }
+        void SetFocusShown(bool bInShown);
+
+        /** True while a direction moves the focus (the Focus sound plays then, not when a menu opens). */
+        bool IsFocusMoving() const noexcept { return m_bFocusMoving; }
 
         // =============================================================================
         // Clock — the widgets and modifiers that animate (UIWidget::WakeUp, UIModifier::WakeUp)
@@ -225,6 +274,15 @@ namespace Opaax
 
         /** RoutePointer's work; RoutePointer then tells the widgets whose state changed. */
         EUIReply RoutePointerTo(const UIPointerEvent& InEvent);
+        EUIReply RoutePointerMove(const UIPointerEvent& InEvent);
+        EUIReply RoutePointerDown(const UIPointerEvent& InEvent);
+        EUIReply RoutePointerUp(const UIPointerEvent& InEvent);
+
+        /** The pointer goes from the hovered widget to InWidget (null: to none); both are told. */
+        void SetHovered(UIWidget* InWidget, const Vector2F& InCanvasPoint);
+
+        /** False for null, and for a widget an event handler took out of this canvas. */
+        bool IsInCanvas(const UIWidget* InWidget) const;
 
         /** Ticked from the next Tick (once, whatever how many times it is woken). */
         void AddAwake(UIModifier& InModifier);
@@ -238,17 +296,53 @@ namespace Opaax
         /** Not ticked any more. */
         void RemoveAwake(const UIWidget& InWidget);
 
+        /** Weak: what the widgets do with an event may destroy some of them. */
         struct InteractionSnapshot
         {
-            UIWidget* Hovered = nullptr;
-            UIWidget* Pressed = nullptr;
-            UIWidget* Focused = nullptr;
+            TWeakObjectPtr<UIWidget> Hovered;
+            TWeakObjectPtr<UIWidget> Pressed;
+            TWeakObjectPtr<UIWidget> Focused;
+            TWeakObjectPtr<UIWidget> NavPressed;
+            bool                     bFocusShown = true;
         };
 
-        InteractionSnapshot SnapshotInteraction() const noexcept;
+        InteractionSnapshot SnapshotInteraction() const;
 
         /** Tells every widget on the old and the new pointer and focus chains to work its state out again. */
         void RefreshStates(const InteractionSnapshot& InBefore);
+
+        /** The press of Accept or Back under way: who has it, what the player holds, what the widget was told. */
+        struct NavPress
+        {
+            UIWidget*    Widget = nullptr;
+            EUINavAction Asked  = EUINavAction::Accept;
+            EUINavAction Sent   = EUINavAction::Accept;
+        };
+
+        /** Whether the focus may stay where it is in InTree. */
+        bool IsFocusUsable(const UIWidget& InTree) const;
+
+        /** The widget to focus in InScreen: the one it had, else UIFocusTargets::FindFirst. */
+        UIWidget& PickFocus(UIWidget& InScreen) const;
+
+        /** InHit, or the nearest above it that takes the focus, in the active screen; null outside it. */
+        UIWidget* FindFocusTarget(UIWidget* InHit) const;
+
+        /** The focus follows the pointer to a button, dark: the pointer lights it. */
+        void FocusFromHover();
+
+        /** Whether the pointer is over the focused button of the active screen. */
+        bool IsPointerOnFocus() const;
+
+        bool     MoveFocus(UIWidget& InScreen, EUINavAction InDirection);
+        EUIReply BeginNavPress(UIWidget& InScreen, EUINavAction InAsked);
+        EUIReply EndNavPress(const UINavEvent& InEvent);
+
+        /** From the focused widget up to InScreen; the one that handled it, or null. */
+        UIWidget* BubbleNav(UIWidget& InScreen, const UINavEvent& InEvent);
+
+        /** Asks what is around the focused widget to show it (a scroll box), once its rect is known. */
+        void RevealFocus();
 
         float    m_ReferenceHeight;
         Uint32   m_TargetWidth  = 0;
@@ -265,6 +359,14 @@ namespace Opaax
         UIWidget*        m_Pressed      = nullptr;   // captured between Down and Up
         EUIPointerButton m_PressButton  = EUIPointerButton::None;
         UIWidget*        m_Focused      = nullptr;
+
+        UIOpenScreens            m_Screens;
+        /** The screen the focus was last given to. */
+        TWeakObjectPtr<UIWidget> m_FocusedScreen;
+        NavPress                 m_NavPress;
+        bool                     m_bFocusShown  = true;
+        bool                     m_bFocusMoving = false;
+        bool                     m_bRevealFocus = false;
 
         bool m_bTicked = true;
 

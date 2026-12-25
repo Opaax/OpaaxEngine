@@ -222,11 +222,7 @@ namespace Opaax
         /** Whether InNode is InWidget or under it. */
         bool IsSelfOrUnder(const UIWidget& InWidget, const UIWidget* InNode)
         {
-            for (; InNode != nullptr; InNode = InNode->GetParent())
-            {
-                if (InNode == &InWidget) { return true; }
-            }
-            return false;
+            return InNode != nullptr && InNode->IsInTreeOf(InWidget);
         }
     }
 
@@ -265,11 +261,16 @@ namespace Opaax
         {
             return EUIInteractionState::Pressed;
         }
+        const UIWidget* lNavPressed = m_Canvas->GetNavPressed();
+        if (IsSelfOrUnder(*this, lNavPressed) && lNavPressed->HoldsPress())
+        {
+            return EUIInteractionState::Pressed;
+        }
         if (bHovered)
         {
             return EUIInteractionState::Hovered;
         }
-        if (IsSelfOrUnder(*this, m_Canvas->GetFocus()))
+        if (m_Canvas->IsFocusShown() && IsSelfOrUnder(*this, m_Canvas->GetFocus()))
         {
             return EUIInteractionState::Focused;
         }
@@ -418,6 +419,29 @@ namespace Opaax
             if (!lNode->bVisible) { return false; }
         }
         return true;
+    }
+
+    bool UIWidget::IsHidingInTree() const noexcept
+    {
+        for (const UIWidget* lNode = this; lNode != nullptr; lNode = lNode->m_Parent)
+        {
+            if (lNode->m_bHiding) { return true; }
+        }
+        return false;
+    }
+
+    bool UIWidget::IsInTreeOf(const UIWidget& InAncestor) const noexcept
+    {
+        for (const UIWidget* lNode = this; lNode != nullptr; lNode = lNode->m_Parent)
+        {
+            if (lNode == &InAncestor) { return true; }
+        }
+        return false;
+    }
+
+    bool UIWidget::CanTakeFocus() const
+    {
+        return Navigation.bFocusable && IsInteractable() && IsShownInTree() && !IsHidingInTree();
     }
 
     const UIWidget& UIWidget::GetStateSourceWidget() const

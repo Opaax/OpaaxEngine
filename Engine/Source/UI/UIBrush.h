@@ -57,6 +57,12 @@ namespace Opaax
             return lBrush;
         }
 
+        bool operator==(const UIBrush& InOther) const noexcept
+        {
+            return Tint == InOther.Tint && Texture == InOther.Texture && Sheet == InOther.Sheet && Frame == InOther.Frame
+                && Animation == InOther.Animation && Border == InOther.Border && BorderScale == InOther.BorderScale;
+        }
+
         /** True when it names an image (a clip, a sheet or a texture); false for a plain colour. */
         bool HasImage() const noexcept { return !Animation.IsEmpty() || !Sheet.IsEmpty() || !Texture.IsEmpty(); }
 

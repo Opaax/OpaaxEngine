@@ -10,8 +10,8 @@ namespace Opaax
     // =============================================================================
     // UIScrollBox — a list that scrolls, like Unreal's UScrollBox: lays its children out one after
     //   another like a UIStack, shows them only inside its rect like a UIMask, and moves them by the
-    //   wheel (ScrollStep a notch) and by dragging. Hit-testable, so the wheel and a drag work on its
-    //   empty parts; a press a child takes (a button) does not drag. When all of its content shows, it
+    //   wheel (ScrollStep a notch), by dragging, and to show the widget the focus came to. Hit-testable,
+    //   so the wheel and a drag work on its empty parts; a press a child takes (a button) does not drag. When all of its content shows, it
     //   lets the wheel and presses through. Draws nothing itself.
     // =============================================================================
     class UIScrollBox final : public UIWidget
@@ -72,6 +72,9 @@ namespace Opaax
         UIScrollBox();
 
         EUIReply OnPointerEvent(const UIPointerEvent& InEvent) override;
+
+        /** Scrolls just enough to show InBounds; its start when it is larger than the box. */
+        void RevealBounds(const Bounds2D& InBounds) override;
 
     protected:
         void ArrangeChildren(TDynArray<Bounds2D>& OutSlots) const override;

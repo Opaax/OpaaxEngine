@@ -100,8 +100,19 @@ them in. The file stays a plain list.
 | `Gamepad.ReleaseAt` | `0.4` | Released below here, so it does not flicker around `PressAt` |
 | `Device.MouseTravel` | `10` | Pixels the mouse goes, without stopping, before the player is seen as using it |
 | `Device.StickTravel` | `0.25` | How far a stick or a trigger goes, past its dead zone, before the player is seen as using the gamepad |
+| `Navigation.Context` | `/Engine/Input/UINavigation.opaaxasset` | The keys that move in menus: a mapping context with the actions `UI.Up`, `UI.Down`, `UI.Left`, `UI.Right`, `UI.Accept`, `UI.Back` ([UI.md](UI.md#the-keys)) |
+| `Navigation.RepeatDelay` | `0.4` | Seconds a direction is held in a menu before it repeats |
+| `Navigation.RepeatInterval` | `0.1` | Seconds between repeats; 0: it does not repeat |
+| `Navigation.bSwapOnSwitch` | `true` | On a Switch gamepad, exchanges the bottom and right buttons in menus: Accept is on the right, as its players expect |
 
 Edited in the Config panel, they apply at once. A `DeadZone` modifier on a mapping comes on top.
+
+## Menus
+
+The arrows and the gamepad move in a menu once the game opens it with `UICanvas::FocusScreen`:
+[UI.md](UI.md#menus-with-the-keys-and-a-gamepad). The keys come from a mapping context like the game's, which the
+UI reads before the game's actions. It is not among the contexts a controls menu lists, so a player
+cannot unbind the menu's own keys.
 
 ## Testing
 
@@ -129,4 +140,4 @@ heard.
 
 ## Not there yet
 
-Menus moved through with a gamepad, button names and icons in texts, rumble, one gamepad per player.
+Button names and icons in texts, rumble, one gamepad per player.

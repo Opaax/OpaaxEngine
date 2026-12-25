@@ -284,8 +284,10 @@ A tree of widgets, designed at `ReferenceHeight` (the canvas scales to the scree
 ```
 
 `Type` is the widget's class and the other keys are its properties, the base's (`Name`, `Rect`,
-`Opacity`, `bVisible`, `bHitTestable`, `StateSource`, `Cursor`, which every widget has) then its own; `Children` holds the
-widgets under it. A game's widget class is written the same way, under its class name. A
+`Opacity`, `bVisible`, `bHitTestable`, `StateSource`, `Cursor`, `Navigation`, which every widget has) then its own; `Children` holds the
+widgets under it. `Navigation` is how the arrows and a gamepad use it (`bFocusable`, `Up`, `Down`, `Left`,
+`Right`, `DefaultFocus`, `BackButton`: [UI.md](UI.md#what-a-widget-says)); a missing key keeps the class's
+default, so a button of an older file is focusable. A game's widget class is written the same way, under its class name. A
 `Rect` anchors the widget in its parent (`AnchorMin`/`AnchorMax`, fractions; equal = a point, apart =
 stretch), places its `Pivot` at `AnchoredPosition` (canvas units, Y up) and gives its `SizeDelta`. A
 mounted canvas's root sits in the screen, so a HUD's root stretches over it (anchors 0 to 1, `SizeDelta`
@@ -415,7 +417,7 @@ keeps its own followers.
 
 A button written before it had brushes (version 1, with `Normal`... colours and `Frame`,
 `HoveredFrame`... frames) is read into them: each state takes its colour and frame (-1 is `Frame`),
-`Focused` takes Normal's, and `FadeDuration` is 0, so it looks as it did.
+`Focused` takes Normal's (so it shows Hovered's when focused), and `FadeDuration` is 0, so it looks as it did.
 
 A game's own button derives from `UIButtonBase` (`UI/UIButtonBase.h`), which takes the presses and
 fires the events. Its `Rebuild` draws what `GetInteractionState()` says, for instance a `UIBrush` per
@@ -649,8 +651,9 @@ declare it: [Customizing.md](Customizing.md#a-games-sprite-shader).
 ## UI presets (`UITransition`, `UITween`, `UIButtonStyle`, `UISoundSet`)
 
 Four asset classes hold what widgets share, made with New Asset > UI. A **UI Sounds** (`UISoundSet`)
-is what a `UISoundModifier` names as its `Preset`: `Sounds`, with `Hover`, `Press`, `Click`, `Show`,
-`Hide` (each a sound file or a clip definition, empty for none) and `Volume`. A **UI Button Style**
+is what a `UISoundModifier` names as its `Preset`: `Sounds`, with `Hover`, `Focus` (empty:
+`Hover`'s), `Press`, `Click`, `Show`, `Hide` (each a sound file or a clip definition, empty for none) and
+`Volume`. A **UI Button Style**
 (`UIButtonStyle`) is what a `UIButton` names as its `Style`: `Brushes`, the same fields as a button's
 own (a brush per state, `FadeDuration`, `FadeEase`; a state's `Tint` defaults to a new button's grey, so
 art meant to show as drawn gives it white). A button naming one draws it and not its own
@@ -793,7 +796,7 @@ text in the selected face and what a style request resolves to.
 backend, physics (gravity, world bounds) and audio settings; `Renderer.config` the renderer's;
 `Cursor.config` the game's mouse cursor (its default, when it hides, whether it stays in the window:
 [Customizing.md](Customizing.md#the-mouse-cursor)); `Input.config` how a gamepad's sticks and triggers are
-read ([Input.md](Input.md#settings-inputconfig)); `EditorImgui.config` the editor's look. They are edited in the editor's Config panel; a missing key
+read and which keys move in menus ([Input.md](Input.md#settings-inputconfig)); `EditorImgui.config` the editor's look. They are edited in the editor's Config panel; a missing key
 keeps its default. Automation reads them with `config.get` and changes one for a run with `config.set`.
 
 The audio settings name the mix tree under the master, `Audio.Bus` (a listed `Buses` replaces the

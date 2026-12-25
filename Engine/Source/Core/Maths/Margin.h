@@ -21,6 +21,8 @@ namespace Opaax
         /** All zero (no border, no inset). */
         bool IsZero() const noexcept { return Left == 0.f && Right == 0.f && Bottom == 0.f && Top == 0.f; }
 
+        bool operator==(const Margin& InOther) const noexcept = default;
+
         // _WITH_DEFAULT: a missing key keeps its default.
         NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(Margin, Left, Right, Bottom, Top)
 

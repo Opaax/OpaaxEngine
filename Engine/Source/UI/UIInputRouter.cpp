@@ -2,6 +2,7 @@
 
 #include "Input/InputCodes.h"
 #include "Input/InputManager.h"
+#include "UI/Navigation/UINavigator.h"
 #include "UI/UICanvas.h"
 #include "UI/UIEvents.h"
 
@@ -100,6 +101,42 @@ namespace Opaax::UIInputRouter
         }
     }
 
+    namespace
+    {
+        /** Keyboard and gamepad buttons to the focused widget; what it handled is consumed. */
+        void RouteKeys(const InputManager& InInput, UICanvas& InCanvas, InputKeyMask& OutConsumed)
+        {
+            for (Uint16 lIndex = 1; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
+            {
+                const EKeyCode lKey = KeyFromIndex(lIndex);
+                if (IsPointerCode(lKey)) { continue; }
+
+                const bool lPressed  = InInput.WasPressedThisFrame(lKey);
+                const bool lReleased = InInput.WasReleasedThisFrame(lKey);
+                if (!lPressed && !lReleased) { continue; }
+
+                if (InCanvas.RouteKey({ lKey, lPressed }) == EUIReply::Handled)
+                {
+                    Consume(OutConsumed, lKey);
+                }
+            }
+        }
+
+        /** The directions, Accept and Back; then a key or a gamepad's button shows where the focus is. */
+        void RouteNavigation(const InputManager& InInput, UICanvas& InCanvas, const bool bInActive,
+                             const RouteOptions& InOptions, InputKeyMask& InOutConsumed)
+        {
+            if (InOptions.Navigator != nullptr)
+            {
+                InOptions.Navigator->Route(InInput, InCanvas, bInActive, InOptions.DeltaTime, InOutConsumed);
+            }
+            if (InInput.WasKeyboardPressedThisFrame() || InInput.WasGamepadPressedThisFrame())
+            {
+                InCanvas.SetFocusShown(true);
+            }
+        }
+    }
+
     void Route(const InputManager& InInput, UICanvas& InCanvas, const EUIInputMode InMode, InputKeyMask& OutConsumed,
                const RouteOptions& InOptions)
     {
@@ -108,6 +145,7 @@ namespace Opaax::UIInputRouter
         if (InMode == EUIInputMode::GameOnly)
         {
             InCanvas.ClearPointer();
+            RouteNavigation(InInput, InCanvas, false, InOptions, OutConsumed);
             return;
         }
 
@@ -121,21 +159,9 @@ namespace Opaax::UIInputRouter
             InCanvas.ClearPointer();
         }
 
-        // Keyboard and gamepad buttons to the focused widget (mouse was handled above).
-        for (Uint16 lIndex = 1; lIndex < InputManager::KEY_STATE_COUNT; ++lIndex)
-        {
-            const EKeyCode lKey = KeyFromIndex(lIndex);
-            if (IsPointerCode(lKey)) { continue; }
-
-            const bool lPressed  = InInput.WasPressedThisFrame(lKey);
-            const bool lReleased = InInput.WasReleasedThisFrame(lKey);
-            if (!lPressed && !lReleased) { continue; }
-
-            if (InCanvas.RouteKey({ lKey, lPressed }) == EUIReply::Handled)
-            {
-                Consume(OutConsumed, lKey);
-            }
-        }
+        // The focused widget's keys first: a text field keeps the arrows it handles.
+        RouteKeys(InInput, InCanvas, OutConsumed);
+        RouteNavigation(InInput, InCanvas, true, InOptions, OutConsumed);
 
         if (InMode == EUIInputMode::UIOnly)
         {

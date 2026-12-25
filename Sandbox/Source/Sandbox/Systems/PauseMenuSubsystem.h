@@ -15,9 +15,9 @@ namespace Sandbox
 {
     /**
      * The pause menu: a "Menu" button on the HUD (GameAndUI: the game keeps its keys) and a dimmed modal
-     * with Resume (UIOnly: the mapping is muted, Escape closes it). The world keeps running underneath.
-     * The modal's content is UI/PauseMenu.opaaxui, under a code-built root that handles Escape; the
-     * buttons are found by name.
+     * with Resume (UIOnly: the mapping is muted). The world keeps running underneath. The modal's content
+     * is UI/PauseMenu.opaaxui; its buttons are found by name. The mouse, the arrows and a gamepad play it:
+     * the asset's Navigation says which button is focused first and which one Back clicks.
      */
     class PauseMenuSubsystem final : public Opaax::WorldSubsystem
     {
@@ -47,6 +47,7 @@ namespace Sandbox
     private:
         Opaax::UIButton* m_MenuButton = nullptr;   // owned by the canvas until Shutdown
         Opaax::UIWidget* m_Menu       = nullptr;   // the modal, hidden while closed
+        Opaax::UIWidget* m_Screen     = nullptr;   // its content: what takes the focus; null if it did not load
         bool             m_bOpen      = false;
         Opaax::Uint32    m_Opens      = 0;
     };

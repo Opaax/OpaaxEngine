@@ -57,7 +57,9 @@ state, `Normal`, `Hovered`, `Pressed`, `Focused` and `Disabled`, then `FadeDurat
 - **On a state change** the image swaps at once, the tint fades from the one on screen to the new
   state's over `FadeDuration` (0 jumps; an interrupted fade starts from the tint shown), and the new
   state's clip starts from its first step: a hover glow plays each time the pointer comes over.
-- **Focused** has its art for when focus can move between widgets; nothing focuses a button yet.
+- **Focused** shows where the arrows or a gamepad are ([UI.md](UI.md#menus-with-the-keys-and-a-gamepad)). Left
+  the same as `Normal`, `Hovered`'s brush is drawn instead, so a menu made for the mouse shows its focus.
+  That is the art only: a transition's `Focused` pose is always its own.
 
 ## Button styles
 
@@ -183,6 +185,5 @@ texture path, `runtime`, `none`), so a script checks a widget's art without a sc
 - A project-wide default style (Godot's theme, Unreal's default style set).
 - Styles for texts (font, size, colour per state) and for other widgets (a scroll bar, a toggle or a
   slider when they exist).
-- Focus moving between widgets (keys, gamepad): the `Focused` art waits for it.
 - Boxes drawn without a texture (rounded corners, borders: Godot's `StyleBoxFlat`).
 - A style editor showing the five states side by side.

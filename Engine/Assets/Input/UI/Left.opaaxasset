@@ -1,0 +1,11 @@
+{
+    "Class": "InputActionAsset",
+    "Properties": {
+        "Description": "In a menu: the focus goes left.",
+        "HoldSeconds": 0.5,
+        "Modifiers": [],
+        "Name": "UI.Left",
+        "ValueType": "Bool"
+    },
+    "Version": 1
+}

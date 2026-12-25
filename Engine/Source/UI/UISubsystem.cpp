@@ -12,7 +12,10 @@
 #include "Engine/GameInstance/GameInstance.h"
 #include "Engine/GameInstance/GameInstanceContext.h"
 #include "Engine/GameInstance/GameInstanceManager.h"
+#include "Input/Config_Input.h"
+#include "Input/Device/InputDeviceSubsystem.h"
 #include "Input/InputManager.h"
+#include "Input/Mapping/InputContextContent.h"
 #include "Input/Mapping/InputMappingSubsystem.h"
 #include "Engine/Registries/EngineRegistries.h"
 #include "Engine/Subsystems/EngineEventBus.h"
@@ -78,6 +81,7 @@ namespace Opaax
         if (GameInstance* lGame = OpaaxApplication::GetAppService<IEngine>().GetGameInstances().GetGameInstance())
         {
             m_Mapping = lGame->GetSubsystems().GetSubsystem<InputMappingSubsystem>();
+            m_Device  = lGame->GetSubsystems().GetSubsystem<InputDeviceSubsystem>();
         }
 
         // Every UI asset uses the project's reference height.
@@ -93,6 +97,10 @@ namespace Opaax
         m_EngineConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Engine>();
         ApplyLayers();
         m_EngineConfig->OnChanged().AddMember(this, &UISubsystem::ApplyLayers);
+
+        m_InputConfig = &OpaaxApplication::GetAppService<IConfigSystem>().Get<Config_Input>();
+        ApplyNavigation();
+        m_InputConfig->OnChanged().AddMember(this, &UISubsystem::ApplyNavigation);
 
         m_Audio = MakeUnique<UIAudioPlayer>(OpaaxApplication::GetAppService<IEngine>().GetAudio(),
                                             GetContext().Resources, GetContext().Paths);
@@ -373,6 +381,54 @@ namespace Opaax
         OPAAX_LOG(LogUISubsystem, Trace, "UI layers: {} listed", m_Canvas.GetLayers().GetLayers().size());
     }
 
+    void UISubsystem::ApplyNavigation()
+    {
+        const InputNavigationSettings& lSettings = m_InputConfig->GetData().Navigation;
+        m_Navigator.SetRepeat(lSettings.RepeatDelay, lSettings.RepeatInterval);
+
+        if (lSettings.Context.Path == m_NavigationContext)
+        {
+            return;
+        }
+        m_NavigationContext = lSettings.Context.Path;
+
+        const TOptional<InputContextContent> lContent =
+            ReadContextContent(GetContext().Resources, GetContext().Paths, m_NavigationContext);
+        if (!lContent.has_value())
+        {
+            OPAAX_LOG(LogUISubsystem, Error, "'{}' (Input.config Navigation.Context) did not load: no key moves in the menus",
+                      m_NavigationContext.CStr());
+        }
+        m_Navigator.SetContext(lContent.has_value() ? *lContent : InputContextContent{});
+    }
+
+    void UISubsystem::RouteInput(const double InDeltaTime)
+    {
+        // While a key capture holds the input (a controls menu's "press a key"), the UI gets none of it:
+        // the click that gives a key presses no button.
+        const bool bHeld = m_Mapping != nullptr && m_Mapping->IsHoldingInput();
+
+        m_Navigator.SetFaceButtonsSwapped(m_InputConfig != nullptr && m_InputConfig->GetData().Navigation.bSwapOnSwitch
+                                          && m_Device != nullptr && m_Device->GetGamepadType() == EGamepadType::Switch);
+
+        UIInputRouter::RouteOptions lOptions;
+        lOptions.bPointerEnabled = IsPointerEnabled();
+        lOptions.bMoveOnMotion   = m_EngineConfig == nullptr || m_EngineConfig->GetData().UI.bMoveOnMotion;
+        lOptions.bForceMove      = m_bRefreshPointer;
+        lOptions.Navigator       = &m_Navigator;
+        lOptions.DeltaTime       = InDeltaTime;
+        m_bRefreshPointer        = false;
+
+        InputKeyMask lConsumed{};
+        UIInputRouter::Route(GetContext().Input, m_Canvas, bHeld ? EUIInputMode::GameOnly : m_InputMode, lConsumed,
+                             lOptions);
+
+        if (m_Mapping != nullptr)
+        {
+            m_Mapping->ConsumeThisFrame(lConsumed);
+        }
+    }
+
     void UISubsystem::SetInputMode(const EUIInputMode InMode) noexcept
     {
         m_InputMode = InMode;
@@ -391,24 +447,8 @@ namespace Opaax
             }
         }
 
-        // Route the input to the canvas and report what the UI used, before input mapping runs. While a
-        // key capture holds the input (a controls menu's "press a key"), the UI gets none of it: the
-        // click that gives a key presses no button.
-        const bool bHeld = m_Mapping != nullptr && m_Mapping->IsHoldingInput();
-
-        InputKeyMask lConsumed{};
-        UIInputRouter::RouteOptions lOptions;
-        lOptions.bPointerEnabled = IsPointerEnabled();
-        lOptions.bMoveOnMotion   = m_EngineConfig == nullptr || m_EngineConfig->GetData().UI.bMoveOnMotion;
-        lOptions.bForceMove      = m_bRefreshPointer;
-        m_bRefreshPointer        = false;
-        UIInputRouter::Route(GetContext().Input, m_Canvas, bHeld ? EUIInputMode::GameOnly : m_InputMode, lConsumed,
-                             lOptions);
-
-        if (m_Mapping != nullptr)
-        {
-            m_Mapping->ConsumeThisFrame(lConsumed);
-        }
+        // Before input mapping runs, which skips what the UI used.
+        RouteInput(InDeltaTime);
 
         // Animations after the input, so a press shows from its own frame; on the frame's own time, so
         // menus animate while the game is paused or slowed.
@@ -433,6 +473,11 @@ namespace Opaax
         {
             m_EngineConfig->OnChanged().RemoveAll(this);
             m_EngineConfig = nullptr;
+        }
+        if (m_InputConfig != nullptr)
+        {
+            m_InputConfig->OnChanged().RemoveAll(this);
+            m_InputConfig = nullptr;
         }
 
         m_Canvas.SetAudio(nullptr);

@@ -1,0 +1,11 @@
+{
+    "Class": "InputActionAsset",
+    "Properties": {
+        "Description": "In a menu: clicks the screen's BackButton.",
+        "HoldSeconds": 0.5,
+        "Modifiers": [],
+        "Name": "UI.Back",
+        "ValueType": "Bool"
+    },
+    "Version": 1
+}

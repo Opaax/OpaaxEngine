@@ -396,4 +396,120 @@ namespace TestWorld
         Opaax::UIWidget* m_Pause      = nullptr;
         Opaax::UIButton* m_MenuButton = nullptr;
     };
+
+    // =============================================================================
+    // NavigationProbe — a menu played with the arrows and a gamepad: opens the Menu of Asset at the
+    //   start and again when bOpen is set, in GameAndUI. Its Options button opens the Popup over it, whose
+    //   buttons close it; Quit closes the menu. Clicked and Clicks say which button was clicked, GamePresses
+    //   what the game got of Space, Right and the gamepad's bottom button (Input/NavigationTest.opaaxasset).
+    // =============================================================================
+    class NavigationProbe : public Opaax::Behaviour
+    {
+        OPAAX_OBJECT(NavigationProbe, Opaax::Behaviour)
+
+    public:
+        Opaax::OpaaxString Asset = "UI/Navigation.opaaxui";
+
+        /** Set by a test: the next frame opens the menu, then it goes back to false. */
+        bool               bOpen       = false;
+        Opaax::OpaaxString Clicked;
+        Opaax::Int32       Clicks      = 0;
+        Opaax::Int32       GamePresses = 0;
+        Opaax::OpaaxString Focused;       // the focused widget
+        float              Scroll = 0.f;  // of the List
+
+        OPAAX_PROPERTIES(NavigationProbe, OPAAX_PROP(Asset), OPAAX_PROP(bOpen), OPAAX_PROP(Clicked), OPAAX_PROP(Clicks),
+                         OPAAX_PROP(GamePresses), OPAAX_PROP(Focused), OPAAX_PROP(Scroll))
+
+        void OnStart() override
+        {
+            Opaax::UISubsystem* const lUI = GetContext().UI;
+            m_Tree = lUI != nullptr ? lUI->MountAsset(Asset) : nullptr;
+            if (m_Tree == nullptr)
+            {
+                return;
+            }
+
+            m_Menu  = m_Tree->FindByName("Menu");
+            m_Popup = m_Tree->FindByName("Popup");
+            m_List  = dynamic_cast<Opaax::UIScrollBox*>(m_Tree->FindByName("List"));
+            BindButtons(*m_Tree);
+
+            if (Opaax::InputMappingSubsystem* const lActions = GetContext().Actions)
+            {
+                lActions->AddContextAsset(OPAAX_ID("NavigationTest"), Opaax::OpaaxString("Input/NavigationTest.opaaxasset"));
+            }
+            BindAction<&NavigationProbe::OnGamePress>(OPAAX_ID("Click"), Opaax::EInputTrigger::Started);
+            OpenMenu();
+        }
+
+        void OnUpdate(float) override
+        {
+            if (m_Tree == nullptr)
+            {
+                return;
+            }
+            if (bOpen)
+            {
+                bOpen = false;
+                OpenMenu();
+            }
+            const Opaax::UIWidget* const lFocus = GetContext().UI->GetCanvas().GetFocus();
+            Focused = lFocus != nullptr ? lFocus->Name : Opaax::OpaaxString();
+            Scroll  = m_List != nullptr ? m_List->GetScroll() : 0.f;
+        }
+
+        void OnDestroy() override
+        {
+            if (Opaax::InputMappingSubsystem* const lActions = GetContext().Actions)
+            {
+                lActions->RemoveContext(OPAAX_ID("NavigationTest"));
+            }
+            if (m_Tree != nullptr)
+            {
+                GetContext().UI->GetCanvas().Root().RemoveChild(*m_Tree);
+            }
+            m_Tree = m_Menu = m_Popup = nullptr;
+            m_List = nullptr;
+        }
+
+    private:
+        void Open(Opaax::UIWidget& InScreen)
+        {
+            InScreen.Show();
+            GetContext().UI->GetCanvas().FocusScreen(InScreen);
+        }
+
+        void OpenMenu() { Open(*m_Menu); }
+
+        /** Every button under InWidget tells its name when clicked. */
+        void BindButtons(Opaax::UIWidget& InWidget)
+        {
+            if (auto* const lButton = dynamic_cast<Opaax::UIButton*>(&InWidget))
+            {
+                lButton->OnClick.Add([this, lName = lButton->Name]() { OnClicked(lName); });
+            }
+            for (const Opaax::TStrongObjectPtr<Opaax::UIWidget>& lChild : InWidget.GetChildren())
+            {
+                BindButtons(*lChild);
+            }
+        }
+
+        void OnClicked(const Opaax::OpaaxString& InName)
+        {
+            Clicked = InName;
+            ++Clicks;
+
+            if (InName == "Options")                     { Open(*m_Popup); }
+            else if (InName == "Yes" || InName == "No")  { m_Popup->Hide(); }
+            else if (InName == "Quit")                   { m_Menu->Hide(); }
+        }
+
+        void OnGamePress(const Opaax::InputActionValue&) { ++GamePresses; }
+
+        Opaax::UIWidget*    m_Tree  = nullptr;   // owned by the game's canvas
+        Opaax::UIWidget*    m_Menu  = nullptr;
+        Opaax::UIWidget*    m_Popup = nullptr;
+        Opaax::UIScrollBox* m_List  = nullptr;
+    };
 }

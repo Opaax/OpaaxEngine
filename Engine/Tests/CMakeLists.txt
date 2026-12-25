@@ -275,11 +275,14 @@ set(OPAAX_TEST_SOURCES
     UI/UILayerTableTests.cpp
     UI/UICanvasTests.cpp
     UI/UIEventTests.cpp
+    UI/UIFocusSearchTests.cpp
     UI/UIImageSourceTests.cpp
     UI/UIInputRouterTests.cpp
     UI/UILayoutModifierTests.cpp
     UI/UIMaskTests.cpp
     UI/UIModifierTests.cpp
+    UI/UINavigationTests.cpp
+    UI/UINavigatorTests.cpp
     UI/UIPoseTests.cpp
     UI/UIQuadEffectTests.cpp
     UI/UITransitionTests.cpp
