@@ -522,6 +522,20 @@ namespace Opaax
 	}
 
 	// =============================================================================
+	// Keyboard
+	// =============================================================================
+
+	OpaaxString GlfwWindow::GetKeyName(const EKeyCode InKey) const
+	{
+		// The keyboard's codes are GLFW's own; with a code given, the scancode is not read.
+		constexpr int NO_SCANCODE = 0;
+
+		const bool        bKeyboard = InKey >= EKeyCode::Space && InKey <= EKeyCode::RightSuper;
+		const char* const lName     = bKeyboard ? glfwGetKeyName(static_cast<int>(InKey), NO_SCANCODE) : nullptr;
+		return lName != nullptr ? OpaaxString(lName) : OpaaxString();
+	}
+
+	// =============================================================================
 	// Decoration
 	// =============================================================================
 

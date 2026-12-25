@@ -115,8 +115,11 @@ namespace Opaax
         EGamepadType       GetGamepadType(Uint32 InPad) const noexcept;
         const OpaaxString& GetGamepadName(Uint32 InPad) const noexcept;
 
-        /** The gamepad that pressed something last (a trigger or a stick's direction counts); it may be gone. */
-        Uint32 GetLastGamepad() const noexcept { return m_LastGamepad; }
+        /**
+         * The gamepad the player holds: the one that pressed something last (a trigger or a stick's
+         * direction counts), else the first one connected. Empty when none is connected.
+         */
+        TOptional<Uint32> FindGamepadInUse() const noexcept;
 
         /** How the sticks and the triggers are read. */
         const GamepadSettings& GetGamepadSettings() const noexcept { return m_GamepadSettings; }
@@ -170,6 +173,9 @@ namespace Opaax
          * to 1 for a trigger. Presses and releases the trigger's or the stick's directions too.
          */
         void OnGamepadAxis(Uint32 InPad, EKeyCode InAxis, float InValue);
+
+        /** A gamepad's button or axis, from the event the platform sent; another event does nothing. */
+        void OnGamepadEvent(Event& InEvent);
 
         /** A character typed (the OS text input). Control characters and invalid codepoints are dropped. */
         void OnCharTyped(Uint32 InCodepoint);
@@ -230,6 +236,9 @@ namespace Opaax
 
         /** InButton of InPad, from a value: down at PressAt, up under ReleaseAt. */
         void SetGamepadButtonFrom(Uint32 InPad, EKeyCode InButton, float InValue);
+
+        /** The four directions of a stick of InPad, from where it is. */
+        void SetStickDirections(Uint32 InPad, bool bInRight);
 
         /** A stick of InPad past its dead zone, and a trigger. */
         Vector2F StickOf(const GamepadState& InPad, bool bInRight) const noexcept;

@@ -395,3 +395,24 @@ TEST_CASE("ToJsonText: a float is written as typed, not as the double it widens 
     // The value given is left alone.
     CHECK(lValues["Scale"].get<double>() == static_cast<double>(0.4f));
 }
+
+TEST_CASE("OpaaxString: Reserve keeps the text, and its end")
+{
+    // A new buffer holds whatever was there before: without its end, the text would run on into it.
+    for (int lTry = 0; lTry < 8; ++lTry)
+    {
+        { OpaaxString lJunk; for (int i = 0; i < 100; ++i) { lJunk += 'x'; } }
+
+        OpaaxString lEmpty;
+        lEmpty.Reserve(100);
+        CHECK(CString::Length(lEmpty.CStr()) == 0);
+        CHECK(lEmpty == "");
+
+        OpaaxString lText("abc");
+        lText.Reserve(100);
+        CHECK(CString::Length(lText.CStr()) == 3);
+        CHECK(lText == "abc");
+        lText.Reserve(400);   // from one heap buffer to another
+        CHECK(lText == "abc");
+    }
+}

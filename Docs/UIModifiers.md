@@ -17,6 +17,7 @@ and a game's own modifier class is one `OPAAX_REGISTER_OBJECT` line away.
 | `UISizeLimitModifier` | Keeps the size between a minimum and a maximum |
 | `UISoundModifier` | Plays sounds on hover, press, click, show and hide |
 | `UIDateModifier` | Today's date in a text: `{date} {month} {year}` |
+| `UIInputTextModifier` | The key that plays an action in a text: `Press {Jump}` |
 
 What a widget draws (its brush, a button's art per state, a shared button style) is not a modifier: it
 is in [UIStyles.md](UIStyles.md).
@@ -209,6 +210,17 @@ shows changes: once a day, or once a second when `Format` shows the time. An idl
 the UI panel, an edited `Format` shows at once; the preview is not ticked, so a clock in it moves only while
 **Play** runs.
 
+## Input prompts
+
+`UIInputTextModifier` replaces each `{Action}` of its text with the key that plays it on the device in use:
+`Press {Jump}` shows `Press Space`, `Press A` on an Xbox gamepad and `Press Cross` on a PlayStation one. The name is
+the action's own (`Jump`, `UI.Accept`). `Unbound` (`---`) shows for an action with no key on that device. `{{` and
+`}}` write a brace; an unknown action shows as written, and the log warns once.
+
+With a binding or a date on the same text, put it first in the list: they take the `{}`, and this one
+the names. It writes again only when the device or a key changes: an idle HUD rebuilds nothing. What an
+action shows, and how keys are named, is in [Input.md](Input.md#prompts-which-key-to-press).
+
 ## Layout
 
 `UIAspectRatioModifier` keeps the rect at `Ratio` (width / height) after it resolves, with Unity's
@@ -234,7 +246,10 @@ Play, the editor's canvas is not ticked and nothing animates in it by itself.
 **Preview state**, beside it, shows the selected widget in a state without the pointer: Normal,
 Hovered, Pressed, Focused or Disabled (a button's art for that state; its transitions and state tweens
 while Play runs). **Live** gives it back to the pointer; Stop clears it, and nothing saved changes.
-`ui.preview.play`, `ui.preview.hover` and `ui.preview.state` drive them.
+The list next to **Play** is the device the prompts are shown for: keyboard and mouse, Xbox,
+PlayStation or Switch. No game runs there, so an action is looked for in every mapping context of the
+project.
+`ui.preview.play`, `ui.preview.hover`, `ui.preview.state` and `ui.preview.device` drive them.
 
 ## Writing one
 

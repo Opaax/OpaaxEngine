@@ -5,6 +5,7 @@
 
 #include "Core/EngineAPI.h"
 #include "Core/String/Char.h"
+#include "Core/String/OpaaxTokenText.h"
 
 namespace Opaax
 {
@@ -164,62 +165,7 @@ namespace Opaax
 
     OpaaxString DateTime::Format(const OpaaxStringView InPattern, OpaaxString* OutUnknown) const
     {
-        if (OutUnknown != nullptr)
-        {
-            OutUnknown->Clear();
-        }
-
-        OpaaxString lResult;
-        lResult.Reserve(InPattern.GetLength() + 16);
-
-        const Uint32 lLength = InPattern.GetLength();
-        Uint32       lAt     = 0;
-        while (lAt < lLength)
-        {
-            const char lChar = InPattern[lAt];
-            const bool lDoubled = lAt + 1 < lLength && InPattern[lAt + 1] == lChar;
-
-            if (lChar == '}')
-            {
-                lResult += '}';
-                lAt += lDoubled ? 2 : 1;   // }} is one brace; a lone one stays
-                continue;
-            }
-            if (lChar != '{')
-            {
-                lResult += lChar;
-                ++lAt;
-                continue;
-            }
-            if (lDoubled)
-            {
-                lResult += '{';
-                lAt += 2;
-                continue;
-            }
-
-            // A token: up to the next }, or the brace stays as written when another { comes first.
-            const Int32 lClose = InPattern.FindFirstOf("{}", lAt + 1);
-            if (lClose < 0 || InPattern[static_cast<Uint32>(lClose)] == '{')
-            {
-                lResult += '{';
-                ++lAt;
-                continue;
-            }
-
-            const Uint32          lEnd  = static_cast<Uint32>(lClose);
-            const OpaaxStringView lName = InPattern.SubString(lAt + 1, lEnd - lAt - 1);
-            if (!AppendToken(*this, lName, lResult))
-            {
-                const OpaaxStringView lWritten = InPattern.SubString(lAt, lEnd - lAt + 1);
-                lResult += lWritten;
-                if (OutUnknown != nullptr && OutUnknown->IsEmpty())
-                {
-                    *OutUnknown = OpaaxString(lWritten);
-                }
-            }
-            lAt = lEnd + 1;
-        }
-        return lResult;
+        return ExpandTokens(InPattern, [this](const OpaaxStringView InName, OpaaxString& InOutText)
+                                       { return AppendToken(*this, InName, InOutText); }, OutUnknown);
     }
 }

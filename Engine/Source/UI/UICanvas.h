@@ -14,6 +14,7 @@
 namespace Opaax
 {
     class IUIAudio;
+    class IUIInputPrompts;
     class DateSource;
     class Renderer2D;
 
@@ -262,6 +263,13 @@ namespace Opaax
         const DateSource* GetDates() const noexcept { return m_Dates; }
         void              SetDates(const DateSource* InDates) noexcept { m_Dates = InDates; }
 
+        /**
+         * What the widgets write or draw for an action (an input text modifier, an action icon), set by the
+         * host (not owned); null leaves them as written. Every widget is built again when its revision changes.
+         */
+        const IUIInputPrompts* GetInputPrompts() const noexcept { return m_InputPrompts; }
+        void                   SetInputPrompts(IUIInputPrompts* InPrompts);
+
         // =============================================================================
         // Members
         // =============================================================================
@@ -283,6 +291,9 @@ namespace Opaax
 
         /** False for null, and for a widget an event handler took out of this canvas. */
         bool IsInCanvas(const UIWidget* InWidget) const;
+
+        /** Every widget is built again when an asset was reloaded or a prompt changed. */
+        void FollowRevisions();
 
         /** Ticked from the next Tick (once, whatever how many times it is woken). */
         void AddAwake(UIModifier& InModifier);
@@ -375,6 +386,8 @@ namespace Opaax
         Uint64            m_AssetsRevision = 0;   // its GetRevision when last seen
         IUIAudio*         m_Audio = nullptr;      // not owned
         const DateSource* m_Dates = nullptr;      // not owned
+        IUIInputPrompts*  m_InputPrompts = nullptr;   // not owned
+        Uint64            m_PromptsRevision = 0;      // its GetRevision when last seen
 
         /** The modifiers the next Tick runs. Weak: a destroyed one is skipped. */
         TDynArray<TWeakObjectPtr<UIModifier>> m_Awake;

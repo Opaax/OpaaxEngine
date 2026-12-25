@@ -46,6 +46,12 @@ namespace Opaax
         return (lWindow != nullptr) ? lWindow->GetDisplayModes() : TDynArray<DisplayMode>();
     }
 
+    OpaaxString IWindowManager::GetKeyName(const EKeyCode InKey) const
+    {
+        const Window* const lWindow = GetMainWindow();
+        return (lWindow != nullptr) ? lWindow->GetKeyName(InKey) : OpaaxString();
+    }
+
     // =========================================================================
     // Type tag + null object (defined here so there is one of each).
     // =========================================================================

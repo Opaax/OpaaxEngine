@@ -35,28 +35,6 @@ namespace Opaax
             const Vector2F lScroll = InInput.GetScrollDelta();
             return lScroll.x != 0.f || lScroll.y != 0.f;
         }
-
-        bool IsAnyGamepadConnected(const InputManager& InInput)
-        {
-            for (Uint32 lPad = 0; lPad < MAX_GAMEPADS; ++lPad)
-            {
-                if (InInput.IsGamepadConnected(lPad)) { return true; }
-            }
-            return false;
-        }
-
-        EGamepadType TypeInUse(const InputManager& InInput)
-        {
-            if (InInput.IsGamepadConnected(InInput.GetLastGamepad()))
-            {
-                return InInput.GetGamepadType(InInput.GetLastGamepad());
-            }
-            for (Uint32 lPad = 0; lPad < MAX_GAMEPADS; ++lPad)
-            {
-                if (InInput.IsGamepadConnected(lPad)) { return InInput.GetGamepadType(lPad); }
-            }
-            return EGamepadType::Generic;
-        }
     }
 
     bool InputDeviceTracker::WasMouseMovedFar(const InputManager& InInput, const float InTravel, const float InDeltaSeconds)
@@ -108,12 +86,12 @@ namespace Opaax
         else if (bGamepad) { m_Device = EInputDevice::Gamepad; }
 
         // The last one unplugged: only the keyboard is left to play with.
-        const bool bHasGamepad = IsAnyGamepadConnected(InInput);
-        if (m_bHadGamepad && !bHasGamepad) { m_Device = EInputDevice::KeyboardMouse; }
-        m_bHadGamepad = bHasGamepad;
+        const TOptional<Uint32> lPad = InInput.FindGamepadInUse();
+        if (m_bHadGamepad && !lPad.has_value()) { m_Device = EInputDevice::KeyboardMouse; }
+        m_bHadGamepad = lPad.has_value();
 
         // Kept while none is connected: the prompts of a gamepad that comes back do not change twice.
-        if (bHasGamepad) { m_GamepadType = TypeInUse(InInput); }
+        if (lPad.has_value()) { m_GamepadType = InInput.GetGamepadType(*lPad); }
 
         // The travel starts over once it has switched, so the next one asks for a real move too.
         if (m_Device != EInputDevice::Gamepad) { m_MouseTravel = 0.f; }

@@ -4,6 +4,7 @@
 #include "Core/OpaaxTypes.h"
 #include "Core/Reflection/OpaaxEnum.h"   // OPAAX_ENUM_VALUES
 #include "Core/String/OpaaxString.hpp"
+#include "Input/InputCodes.h"
 #include "Platform/Window/CursorTypes.h"
 #include "Platform/Window/DisplayMode.h"
 
@@ -184,6 +185,18 @@ namespace Opaax
         virtual bool IsMaximized() const = 0;
 
         // Placement
+        /*-------------------------------------------------------------------------*/
+
+        /*-------------------------------------------------------------------------*/
+        // Keyboard
+
+        /**
+         * What the system's keyboard layout prints on InKey, as UTF-8 ("z" for EKeyCode::W on an AZERTY
+         * keyboard). Empty for a key that prints nothing (Escape), or when the system does not say.
+         */
+        virtual OpaaxString GetKeyName(EKeyCode InKey) const = 0;
+
+        // Keyboard
         /*-------------------------------------------------------------------------*/
 
         /*-------------------------------------------------------------------------*/

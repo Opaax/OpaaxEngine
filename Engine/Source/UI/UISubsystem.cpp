@@ -6,6 +6,7 @@
 #include "Application/Services/IDates.h"
 #include "Application/Services/IPaths.h"
 #include "Application/Services/IProjectManager.h"
+#include "Application/Services/IWindowManager.h"
 #include "Engine/Config/Config_Engine.h"
 #include "Engine/Tags/TagRegistry.h"
 #include "Engine/EngineEvents.h"
@@ -112,6 +113,14 @@ namespace Opaax
         m_Canvas.SetDates(&lDates);
         m_LoadingCanvas.SetDates(&lDates);
         m_SplashCanvas.SetDates(&lDates);
+
+        const IWindowManager& lWindows = OpaaxApplication::GetAppService<IWindowManager>();
+        m_Prompts = MakeUnique<GameInputPrompts>(GameInputPrompts::Sources{
+            m_Mapping, m_Device, m_Navigator, *m_InputConfig,
+            [&lWindows](const EKeyCode InKey) { return lWindows.GetKeyName(InKey); } });
+        m_Canvas.SetInputPrompts(&*m_Prompts);
+        m_LoadingCanvas.SetInputPrompts(&*m_Prompts);
+        m_SplashCanvas.SetInputPrompts(&*m_Prompts);
 
         GetContext().Events.GetEventBus().Subscribe<LevelLoadRequested>(this, &UISubsystem::OnLevelLoadRequested);
         GetContext().Events.GetEventBus().Subscribe<LevelLoadFinished>(this, &UISubsystem::OnLevelLoadFinished);
@@ -469,6 +478,13 @@ namespace Opaax
     void UISubsystem::Shutdown()
     {
         GetContext().Events.GetEventBus().UnsubscribeAll(this);
+
+        // Before the config and the subsystems it reads.
+        m_Canvas.SetInputPrompts(nullptr);
+        m_LoadingCanvas.SetInputPrompts(nullptr);
+        m_SplashCanvas.SetInputPrompts(nullptr);
+        m_Prompts.reset();
+
         if (m_EngineConfig != nullptr)
         {
             m_EngineConfig->OnChanged().RemoveAll(this);

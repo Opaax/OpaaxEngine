@@ -61,9 +61,10 @@ namespace Opaax
 
         InputMappingContext lContext;
         lContext.Name     = OPAAX_ID("UINavigation");
-        lContext.Bindings = MakeBindings();
+        lContext.Bindings = GetBindings();
         m_Evaluator.AddContext(lContext);
         m_Held.reset();
+        ++m_Revision;
     }
 
     void UINavigator::SetFaceButtonsSwapped(const bool bInSwapped)
@@ -71,7 +72,8 @@ namespace Opaax
         if (m_bSwapped != bInSwapped)
         {
             m_bSwapped = bInSwapped;
-            m_Evaluator.SetContextBindings(OPAAX_ID("UINavigation"), MakeBindings());
+            m_Evaluator.SetContextBindings(OPAAX_ID("UINavigation"), GetBindings());
+            ++m_Revision;
         }
     }
 
@@ -81,14 +83,19 @@ namespace Opaax
         m_Interval = Maths::Max(InInterval, 0.f);
     }
 
-    TDynArray<InputKeyBinding> UINavigator::MakeBindings() const
+    EKeyCode UINavigator::KeyOf(const InputKeyBinding& InBinding) const noexcept
+    {
+        return m_bSwapped ? SwapFaceButton(InBinding.Key) : InBinding.Key;
+    }
+
+    TDynArray<InputKeyBinding> UINavigator::GetBindings() const
     {
         TDynArray<InputKeyBinding> lBindings = m_Bindings;
         for (InputKeyBinding& lBinding : lBindings)
         {
             // Consuming would let one direction of a stick hide the next one as it turns.
             lBinding.bConsume = false;
-            lBinding.Key      = m_bSwapped ? SwapFaceButton(lBinding.Key) : lBinding.Key;
+            lBinding.Key      = KeyOf(lBinding);
         }
         return lBindings;
     }
@@ -152,7 +159,7 @@ namespace Opaax
     {
         for (const InputKeyBinding& lBinding : m_Bindings)
         {
-            const EKeyCode lKey = m_bSwapped ? SwapFaceButton(lBinding.Key) : lBinding.Key;
+            const EKeyCode lKey = KeyOf(lBinding);
             if (IsHeld(InInput, lKey) && !InMasked[KeyIndex(lKey)])
             {
                 ConsumeKey(m_Used, lKey);

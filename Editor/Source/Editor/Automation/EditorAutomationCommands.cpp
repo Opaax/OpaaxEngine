@@ -45,6 +45,7 @@
 #include "Editor/Undo/ComponentUndoables.h"
 #include "Editor/Undo/EditorUndo.h"
 #include "Editor/Undo/UndoWorld.h"
+#include "Editor/UI/EditorInputPrompts.h"
 #include "Editor/UI/GuardedEditorDialogs.hpp"
 #include "RHI/Framebuffer.h"
 #include "Engine/Registries/EngineRegistries.h"
@@ -54,7 +55,6 @@
 #include "Resources/Asset/AssetFile.h"
 #include "Resources/ResourceFormat.h"   // NormalizeExtension
 #include "UI/UICanvasFile.h"
-#include "UI/Widgets/UIText.h"
 #include "World/Entity/Entity.h"
 #include "World/Level.h"
 #include "World/Prefab/PrefabFile.h"
@@ -1348,9 +1348,9 @@ namespace Opaax::Editor::EditorAutomation
                         {
                             lRow["brush"] = lBrush;
                         }
-                        if (const UIText* lText = Cast<UIText>(&InWidget))
+                        if (const TOptional<OpaaxString> lText = InWidget.DescribeText(); lText.has_value())
                         {
-                            lRow["text"] = lText->GetDisplayText();
+                            lRow["text"] = *lText;
                         }
                         lWidgets.push_back(Move(lRow));
 
@@ -1583,6 +1583,25 @@ namespace Opaax::Editor::EditorAutomation
                     lWidget->SetPreviewState(lState);
                     return AutomationResult::Ok(nlohmann::json{ { "interaction", ToString(lWidget->GetInteractionState()) },
                                                                 { "brush", lWidget->DescribeBrush() } });
+                });
+
+            InCommands.Register("ui.preview.device",
+                "The device the UI panel's preview shows the prompts for, as its toolbar's choice: {device} "
+                "KeyboardMouse, Xbox, PlayStation or Switch; left out, nothing changes. Answers {device}.",
+                [&InContext](const nlohmann::json& InParams)
+                {
+                    EditorInputPrompts& lPrompts = InContext.InputPrompts;
+
+                    const OpaaxString lName = InParams.value("device", OpaaxString(ToString(lPrompts.GetDevice())));
+                    for (const EUIPreviewDevice lDevice : TEnumValues<EUIPreviewDevice>::Values)
+                    {
+                        if (lName == ToString(lDevice))
+                        {
+                            lPrompts.SetDevice(lDevice);
+                            return AutomationResult::Ok(nlohmann::json{ { "device", lName } });
+                        }
+                    }
+                    return AutomationResult::Fail("device is KeyboardMouse, Xbox, PlayStation or Switch, not '" + lName + "'");
                 });
 
             InCommands.Register("ui.modifier.move",

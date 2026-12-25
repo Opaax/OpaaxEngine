@@ -20,11 +20,13 @@ namespace Opaax
     // =========================================================================
     bool InputMappingSubsystem::RegisterAction(const InputAction& InAction)
     {
+        ++m_KeysRevision;
         return m_Evaluator.RegisterAction(InAction);
     }
 
     bool InputMappingSubsystem::AddContext(const InputMappingContext& InContext)
     {
+        ++m_KeysRevision;
         return m_Evaluator.AddContext(InContext);
     }
 
@@ -43,6 +45,7 @@ namespace Opaax
         lContext.Priority = lKnown->Priority;
         lContext.Bindings = BuildBindings(*lKnown);
 
+        ++m_KeysRevision;
         if (!m_Evaluator.AddContext(lContext))
         {
             return false;
@@ -58,6 +61,7 @@ namespace Opaax
 
     bool InputMappingSubsystem::RemoveContext(OpaaxStringID InName)
     {
+        ++m_KeysRevision;
         Algo::RemoveIf(m_Added, [InName](const AddedContext& InAdded) { return InAdded.Name == InName; });
         return m_Evaluator.RemoveContext(InName);
     }
@@ -506,6 +510,8 @@ namespace Opaax
             return nullptr;
         }
 
+        ++m_KeysRevision;
+
         // Registered on first use, so a context needs no prior action declaration.
         for (const InputAction& lAction : lContent->Actions)
         {
@@ -593,8 +599,36 @@ namespace Opaax
         return lBindings;
     }
 
+    TDynArray<InputKeyBinding> InputMappingSubsystem::FindActionBindings(const OpaaxStringID InAction) const
+    {
+        TDynArray<InputKeyBinding> lFound;
+        const auto lTake = [&lFound, InAction](const TDynArray<InputKeyBinding>& InBindings)
+        {
+            for (const InputKeyBinding& lBinding : InBindings)
+            {
+                if (lBinding.Action == InAction) { lFound.push_back(lBinding); }
+            }
+        };
+
+        for (Uint64 lIndex = 0; lIndex < m_Evaluator.GetContextCount(); ++lIndex)
+        {
+            lTake(m_Evaluator.GetContextAt(lIndex)->Bindings);
+        }
+        if (!lFound.empty())
+        {
+            return lFound;
+        }
+
+        for (const KnownContext& lKnown : m_Known)
+        {
+            lTake(BuildBindings(lKnown));
+        }
+        return lFound;
+    }
+
     void InputMappingSubsystem::ApplyKeys()
     {
+        ++m_KeysRevision;
         for (const AddedContext& lAdded : m_Added)
         {
             if (const KnownContext* lKnown = FindKnown(lAdded.AssetPath))

@@ -18,6 +18,7 @@
 #include "Editor/EditorMapDocument.h"
 #include "Editor/EditorLevelDocument.h"
 #include "Editor/EditorUICanvasDocument.h"
+#include "Editor/UI/EditorInputPrompts.h"
 #include "Editor/Export/GameExport.h"
 #include "Editor/PIE/PlayInEditor.h"
 #include "Editor/UI/IEditorGui.h"
@@ -314,6 +315,9 @@ namespace Opaax::Editor
 
         /** The open .opaaxui and its canvas. */
         TUniquePtr<EditorUICanvasDocument>         m_UICanvasDocument;
+
+        /** The keys that canvas's prompts show. */
+        TUniquePtr<EditorInputPrompts>             m_InputPrompts;
 
         /** Exporting the edited game into a folder that runs elsewhere. */
         TUniquePtr<GameExport>                     m_Export;

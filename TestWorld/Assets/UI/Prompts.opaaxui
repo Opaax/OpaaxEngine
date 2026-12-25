@@ -1,0 +1,429 @@
+{
+    "ReferenceHeight": 1080.0,
+    "Root": {
+        "Name": "Root",
+        "Rect": {
+            "AnchorMax": {
+                "x": 1.0,
+                "y": 1.0
+            },
+            "AnchorMin": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "AnchoredPosition": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "Pivot": {
+                "x": 0.5,
+                "y": 0.5
+            },
+            "SizeDelta": {
+                "x": 0.0,
+                "y": 0.0
+            }
+        },
+        "Type": "UIPanel",
+        "bHitTestable": false,
+        "Children": [
+            {
+                "Brush": {
+                    "Texture": "",
+                    "Tint": {
+                        "w": 1.0,
+                        "x": 0.12,
+                        "y": 0.14,
+                        "z": 0.2
+                    }
+                },
+                "Name": "Backdrop",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 1600.0,
+                        "y": 900.0
+                    }
+                },
+                "Type": "UIImage",
+                "bHitTestable": false
+            },
+            {
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Left",
+                "Modifiers": [
+                    {
+                        "Name": "Prompt",
+                        "Type": "UIInputTextModifier",
+                        "Unbound": "---",
+                        "bEnabled": true
+                    }
+                ],
+                "Name": "ChargeText",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": -160.0,
+                        "y": 210.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 900.0,
+                        "y": 80.0
+                    }
+                },
+                "Size": 48.0,
+                "Text": "Hold {Charge} to charge",
+                "Type": "UIText",
+                "VAlign": "Middle",
+                "bHitTestable": false
+            },
+            {
+                "Action": "Charge",
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Center",
+                "Name": "ChargeIcon",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": 500.0,
+                        "y": 210.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 320.0,
+                        "y": 80.0
+                    }
+                },
+                "Size": 40.0,
+                "Spacing": 4.0,
+                "Tint": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Type": "UIActionIcon",
+                "bHitTestable": false
+            },
+            {
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Left",
+                "Modifiers": [
+                    {
+                        "Name": "Prompt",
+                        "Type": "UIInputTextModifier",
+                        "Unbound": "---",
+                        "bEnabled": true
+                    }
+                ],
+                "Name": "MoveText",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": -160.0,
+                        "y": 70.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 900.0,
+                        "y": 80.0
+                    }
+                },
+                "Size": 48.0,
+                "Text": "{Move} to walk",
+                "Type": "UIText",
+                "VAlign": "Middle",
+                "bHitTestable": false
+            },
+            {
+                "Action": "Move",
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Center",
+                "Name": "MoveIcon",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": 500.0,
+                        "y": 70.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 320.0,
+                        "y": 80.0
+                    }
+                },
+                "Size": 40.0,
+                "Spacing": 4.0,
+                "Tint": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Type": "UIActionIcon",
+                "bHitTestable": false
+            },
+            {
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Left",
+                "Modifiers": [
+                    {
+                        "Name": "Prompt",
+                        "Type": "UIInputTextModifier",
+                        "Unbound": "---",
+                        "bEnabled": true
+                    }
+                ],
+                "Name": "AcceptText",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": -160.0,
+                        "y": -70.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 900.0,
+                        "y": 80.0
+                    }
+                },
+                "Size": 48.0,
+                "Text": "{UI.Accept} to accept",
+                "Type": "UIText",
+                "VAlign": "Middle",
+                "bHitTestable": false
+            },
+            {
+                "Action": "UI.Accept",
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Center",
+                "Name": "AcceptIcon",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": 500.0,
+                        "y": -70.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 320.0,
+                        "y": 80.0
+                    }
+                },
+                "Size": 40.0,
+                "Spacing": 4.0,
+                "Tint": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Type": "UIActionIcon",
+                "bHitTestable": false
+            },
+            {
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Left",
+                "Modifiers": [
+                    {
+                        "Name": "Prompt",
+                        "Type": "UIInputTextModifier",
+                        "Unbound": "---",
+                        "bEnabled": true
+                    }
+                ],
+                "Name": "BackText",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": -160.0,
+                        "y": -210.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 900.0,
+                        "y": 80.0
+                    }
+                },
+                "Size": 48.0,
+                "Text": "{UI.Back} to go back",
+                "Type": "UIText",
+                "VAlign": "Middle",
+                "bHitTestable": false
+            },
+            {
+                "Action": "UI.Back",
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Center",
+                "Name": "BackIcon",
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": 500.0,
+                        "y": -210.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 320.0,
+                        "y": 80.0
+                    }
+                },
+                "Size": 40.0,
+                "Spacing": 4.0,
+                "Tint": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Type": "UIActionIcon",
+                "bHitTestable": false
+            }
+        ]
+    },
+    "Version": 2
+}

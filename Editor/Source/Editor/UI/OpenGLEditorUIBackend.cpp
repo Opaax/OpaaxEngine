@@ -1,6 +1,5 @@
 #include "Editor/UI/OpenGLEditorUIBackend.h"
 
-#include "Input/InputEvents.h"
 #include "Input/InputManager.h"
 #include "RHI/Framebuffer.h"   // IFramebuffer::GetColorAttachmentID
 #include "RHI/Texture.h"       // ITexture2D::GetRendererID
@@ -100,23 +99,7 @@ namespace Opaax::Editor
             InOutInput.OnMouseScrolled(lIO.MouseWheelH, lIO.MouseWheel);
         }
 
-        m_Gamepads.Poll(true, InOutInput.GetGamepadSettings().GetReadCount(), [&InOutInput](Event& InEvent)
-        {
-            if (InEvent.GetEventType() == GamepadButtonPressedEvent::GetStaticType())
-            {
-                const GamepadButton& lData = static_cast<const GamepadButtonPressedEvent&>(InEvent).GetPayload();
-                InOutInput.OnGamepadButtonPressed(lData.Pad, lData.Button);
-            }
-            else if (InEvent.GetEventType() == GamepadButtonReleasedEvent::GetStaticType())
-            {
-                const GamepadButton& lData = static_cast<const GamepadButtonReleasedEvent&>(InEvent).GetPayload();
-                InOutInput.OnGamepadButtonReleased(lData.Pad, lData.Button);
-            }
-            else if (InEvent.GetEventType() == GamepadAxisMovedEvent::GetStaticType())
-            {
-                const GamepadAxisMoved& lData = static_cast<const GamepadAxisMovedEvent&>(InEvent).GetPayload();
-                InOutInput.OnGamepadAxis(lData.Pad, lData.Axis, lData.Value);
-            }
-        });
+        m_Gamepads.Poll(true, InOutInput.GetGamepadSettings().GetReadCount(),
+                        [&InOutInput](Event& InEvent) { InOutInput.OnGamepadEvent(InEvent); });
     }
 }

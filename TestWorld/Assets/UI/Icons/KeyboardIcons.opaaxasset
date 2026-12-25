@@ -1,0 +1,45 @@
+{
+    "Class": "InputIconSet",
+    "Properties": {
+        "Icons": [
+            {
+                "Frame": "Space",
+                "Key": "Space"
+            },
+            {
+                "Frame": "Enter",
+                "Key": "Enter"
+            },
+            {
+                "Frame": "Escape",
+                "Key": "Escape"
+            },
+            {
+                "Frame": "W",
+                "Key": "W"
+            },
+            {
+                "Frame": "A",
+                "Key": "A"
+            },
+            {
+                "Frame": "S",
+                "Key": "S"
+            },
+            {
+                "Frame": "D",
+                "Key": "D"
+            },
+            {
+                "Frame": "Z",
+                "Key": "Z"
+            },
+            {
+                "Frame": "Q",
+                "Key": "Q"
+            }
+        ],
+        "Sheet": "UI/Icons/KeyboardSheet.opaaxasset"
+    },
+    "Version": 1
+}

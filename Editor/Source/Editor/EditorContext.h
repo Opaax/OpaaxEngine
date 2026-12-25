@@ -29,6 +29,7 @@ namespace Opaax
         class EditorMapDocument;        // the focused map
         class EditorLevelDocument;      // the open level and whether it changed
         class EditorUICanvasDocument;   // the open .opaaxui and its canvas
+        class EditorInputPrompts;       // the keys its prompts show
         class EditorExtensionRegistrar; // the sealed extension routes
         class EditorPaths;              // IPaths subclass: the editor directories
         class EditorPanels;             // live panels and visibility
@@ -97,6 +98,9 @@ namespace Opaax
 
             // The open .opaaxui. Owns a real UICanvas: the panel previews it by rendering it.
             EditorUICanvasDocument& UICanvasDocument;
+
+            // The keys that canvas's prompts show, for the device chosen in the panel's toolbar.
+            EditorInputPrompts& InputPrompts;
 
             // The sealed extension routes (Inspector: Drawers(), Resource Browser: AssetTypes()).
             // Const: registration is closed before this context is built.

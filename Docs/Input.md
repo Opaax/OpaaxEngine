@@ -103,6 +103,7 @@ them in. The file stays a plain list.
 | `Navigation.Context` | `/Engine/Input/UINavigation.opaaxasset` | The keys that move in menus: a mapping context with the actions `UI.Up`, `UI.Down`, `UI.Left`, `UI.Right`, `UI.Accept`, `UI.Back` ([UI.md](UI.md#the-keys)) |
 | `Navigation.RepeatDelay` | `0.4` | Seconds a direction is held in a menu before it repeats |
 | `Navigation.RepeatInterval` | `0.1` | Seconds between repeats; 0: it does not repeat |
+| `Icons.KeyboardMouse`, `Icons.Xbox`, `Icons.PlayStation`, `Icons.Switch` | none | The pictures of each device's keys ([Icon sets](#icon-sets)). Empty: its keys are written. A gamepad of no known type shows Xbox's |
 | `Navigation.bSwapOnSwitch` | `true` | On a Switch gamepad, exchanges the bottom and right buttons in menus: Accept is on the right, as its players expect |
 
 Edited in the Config panel, they apply at once. A `DeadZone` modifier on a mapping comes on top.
@@ -114,12 +115,49 @@ The arrows and the gamepad move in a menu once the game opens it with `UICanvas:
 UI reads before the game's actions. It is not among the contexts a controls menu lists, so a player
 cannot unbind the menu's own keys.
 
+## Prompts: which key to press
+
+A menu or a HUD says how an action is played on the device in the player's hands, with the key they gave it:
+
+- **In a text:** add a `UIInputTextModifier` to a `UIText` and name the action in braces. `Press {Jump}` shows
+  `Press Space`, `Press A` or `Press Cross`, in the text's own font ([UIModifiers.md](UIModifiers.md#input-prompts)).
+- **As a picture:** a `UIActionIcon` widget draws the key from the device's icon set ([UI.md](UI.md#action-icons)).
+
+Both change at once when the player takes another device, uses another type of gamepad or rebinds the key.
+
+| The action | Shows |
+|---|---|
+| A button | Its first key on the device: the order of the mapping context's list |
+| An axis | The whole stick when it has one (`Left Stick`), else one key a way: `WASD`, `D-pad`, `A/D` |
+| No key on the device | `---` in a text (`Unbound`), nothing for an icon |
+| Not known | Its name as written, so a typo is seen; a text also warns once in the log |
+
+An action is looked for in the menus' context (`UI.Accept`, `UI.Back`), then in the contexts in use, the highest
+priority first, then in those the game only registered.
+
+**Names.** A gamepad's button is called as its maker prints it: `A`, `Cross` or `B` for the bottom one. A
+letter or a sign is the one printed on the player's keyboard: the `W` code reads `Z` on an AZERTY one. A letter
+out of the Latin alphabet is written as on a US keyboard, since a game's font may not have it. The layout is
+read when a prompt is built: one changed while the game runs shows at the next change of device or key.
+
+### Icon sets
+
+An `InputIconSet` is the pictures of one device: a sprite sheet, and which of its frames shows which key.
+
+1. Import the picture and make a `SpriteSheet` of it, with a name on each frame.
+2. New asset, **Input Icons**: choose the sheet, then add a line per key with its frame's name. For a
+   letter, the key is the one printed on it: `Z` is the picture of a Z, whatever the layout.
+3. Name the set in `Input.config`, `Icons`: `KeyboardMouse`, `Xbox`, `PlayStation` or `Switch`.
+
+A key a set does not list is written instead, so a set may start with a few keys.
+
 ## Testing
 
 A script needs no gamepad: `input.gamepad` plugs one in, `input.key` presses its buttons, `input.stick` and
 `input.trigger` hold a value until they are moved again ([Automation.md](Automation.md#commands)).
 `input.device` answers the device the game thinks is used.
-`TestWorld/Tests/Gamepad.json` plays with one, `InputDevice.json` goes from a device to the other. While a script has the input, the real gamepads are not
+`TestWorld/Tests/Gamepad.json` plays with one, `InputDevice.json` goes from a device to the other, `Prompts.json`
+reads the prompts on each type of gamepad. While a script has the input, the real gamepads are not
 heard.
 
 ## How it is built
@@ -135,9 +173,13 @@ heard.
 - `InputDeviceTracker` finds the device from an `InputManager`, a frame at a time, and `KeyCapture` waits for a
   key: both are pure, and tested without a game. The editor's Listen runs a `KeyCapture` on an input of its
   own, fed by `IEditorUIBackend::FeedInput`: an asset's window can be an OS window the game never hears.
+- `Input/Prompts` holds what a prompt says, as pure functions: `FindPromptKeys` (which keys), `LabelOf` (what each
+  is called), `MakeInputPrompt` (both). The UI reads them through `IUIInputPrompts`, set on its canvas by the
+  host: `GameInputPrompts` in a game, `EditorInputPrompts` in the UI panel. Its revision tells the canvas when to
+  build its widgets again.
 - The type of a gamepad (`EGamepadType`) comes from the maker's USB id. Through Steam Input or an XInput
   adapter, every gamepad says it is an Xbox one.
 
 ## Not there yet
 
-Button names and icons in texts, rumble, one gamepad per player.
+Pictures inside a line of text, rumble, one gamepad per player.

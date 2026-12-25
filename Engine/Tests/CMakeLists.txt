@@ -91,6 +91,7 @@ set(OPAAX_TEST_SOURCES
     Core/TagRegistryTests.cpp
     Core/TagTests.cpp
     Core/DateTimeFormatTests.cpp
+    Core/TokenTextTests.cpp
     Core/TimeTests.cpp
     Core/TypesTests.cpp
     Core/TypeTraitsTests.cpp
@@ -204,6 +205,7 @@ set(OPAAX_TEST_SOURCES
     Input/InputManagerTests.cpp
     Input/InputMappingGroupsTests.cpp
     Input/InputMappingTests.cpp
+    Input/InputPromptTests.cpp
     Input/InputRebindingTests.cpp
 
     # Animation
@@ -277,6 +279,7 @@ set(OPAAX_TEST_SOURCES
     UI/UIEventTests.cpp
     UI/UIFocusSearchTests.cpp
     UI/UIImageSourceTests.cpp
+    UI/UIInputPromptTests.cpp
     UI/UIInputRouterTests.cpp
     UI/UILayoutModifierTests.cpp
     UI/UIMaskTests.cpp

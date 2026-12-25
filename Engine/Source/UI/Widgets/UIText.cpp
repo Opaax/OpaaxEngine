@@ -1,7 +1,6 @@
 #include "UI/Widgets/UIText.h"
 
 #include "Core/Reflection/OpaaxEnumJson.h"
-#include "Renderer/Text/Text2D.h"
 #include "UI/UIBinding.h"
 
 namespace Opaax
@@ -101,49 +100,14 @@ namespace Opaax
             return;
         }
 
-        const Bounds2D& lBounds = GetBounds();
-
-        TextDrawParams lParams;
-        lParams.Color           = Color;
-        lParams.Size            = Size;
-        lParams.LineHeightScale = LineHeightScale;
-        lParams.bKerning        = bKerning;
-        lParams.BoxWidth        = lBounds.Size().x;
-        lParams.HAlign          = HAlign;
-        lParams.bWrap           = bWrap;
-
-        const Uint64 lFirst = OutQuads.size();
-
-        // Text2D starts at the top-left and goes down.
-        const Vector2F lExtent = Text2D::Layout(lText.CStr(), { lBounds.Min().x, lBounds.Max().y }, lFace, lParams,
-            [this, &OutQuads, &lFace](const TextQuad& InQuad)
-            {
-                UIQuad& lQuad = OutQuads.emplace_back();
-                lQuad.Bounds  = Bounds2D::FromCenterSize(InQuad.Centre, InQuad.Size);
-                lQuad.Color   = Color;
-
-                if (InQuad.bTofu)
-                {
-                    lQuad.Outline = Size * Text2D::TOFU_THICKNESS_RATIO;
-                }
-                else
-                {
-                    lQuad.Texture = lFace.Atlas;
-                    lQuad.UVMin   = InQuad.UVMin;
-                    lQuad.UVMax   = InQuad.UVMax;
-                }
-            });
-
-        const float lFree  = lBounds.Size().y - lExtent.y;
-        const float lShift = VAlign == EUIVAlign::Middle ? lFree * 0.5f
-                           : VAlign == EUIVAlign::Bottom ? lFree : 0.f;
-
-        if (lShift != 0.f)
-        {
-            for (Uint64 lIndex = lFirst; lIndex < OutQuads.size(); ++lIndex)
-            {
-                OutQuads[lIndex].Bounds.Center.y -= lShift;
-            }
-        }
+        UITextStyle lStyle;
+        lStyle.Color           = Color;
+        lStyle.Size            = Size;
+        lStyle.HAlign          = HAlign;
+        lStyle.VAlign          = VAlign;
+        lStyle.bWrap           = bWrap;
+        lStyle.LineHeightScale = LineHeightScale;
+        lStyle.bKerning        = bKerning;
+        AppendTextQuads(lText, GetBounds(), lFace, lStyle, OutQuads);
     }
 }

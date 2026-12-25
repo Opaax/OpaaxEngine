@@ -1,0 +1,8 @@
+{
+    "maps": [
+        "Maps/Prompts.opaaxmap"
+    ],
+    "name": "Prompts",
+    "persistentMap": "Maps/Prompts.opaaxmap",
+    "version": 1
+}

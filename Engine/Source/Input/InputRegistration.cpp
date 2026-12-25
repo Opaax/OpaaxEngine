@@ -5,12 +5,16 @@
 #include "Input/Config_Input.h"
 #include "Input/Device/InputDeviceSubsystem.h"
 #include "Input/Mapping/InputMappingSubsystem.h"
+#include "Input/Prompts/InputIconSet.h"
 
 namespace Opaax
 {
     // Gameplay binds to actions; a mapping context says which keys trigger them.
     OPAAX_REGISTER_OBJECT(InputActionAsset);
     OPAAX_REGISTER_OBJECT(InputMappingContextAsset);
+
+    // The pictures of a device's keys, for the prompts.
+    OPAAX_REGISTER_OBJECT(InputIconSet);
 
     // How the gamepads are read.
     OPAAX_REGISTER_OBJECT(Config_Input);

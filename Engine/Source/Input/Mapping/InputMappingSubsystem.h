@@ -243,6 +243,18 @@ namespace Opaax
         /** This frame's state, or nullptr. */
         const InputActionState* FindState(OpaaxStringID InAction) const noexcept;
 
+        /** The action as declared, or null. */
+        const InputAction* FindAction(OpaaxStringID InAction) const noexcept { return m_Evaluator.FindAction(InAction); }
+
+        /**
+         * Every key that plays InAction, the player's: those of the contexts in use, the highest priority
+         * first; when none of them has the action, those of the other known context assets.
+         */
+        TDynArray<InputKeyBinding> FindActionBindings(OpaaxStringID InAction) const;
+
+        /** Changes when FindAction or FindActionBindings may answer otherwise: a prompt is written again. */
+        Uint64 GetKeysRevision() const noexcept { return m_KeysRevision; }
+
         Uint64 GetContextCount() const noexcept { return m_Evaluator.GetContextCount(); }
         Uint64 GetActionCount()  const noexcept { return m_Evaluator.GetActionCount(); }
 
@@ -370,6 +382,7 @@ namespace Opaax
         InputRebinds            m_Rebinds;
         TDynArray<KnownContext> m_Known;
         TDynArray<AddedContext> m_Added;
+        Uint64                  m_KeysRevision = 0;
 
         FInputKeyCheck      m_KeyCheck;
         FOnInputKeysChanged m_OnKeysChanged;

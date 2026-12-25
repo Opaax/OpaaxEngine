@@ -1,0 +1,546 @@
+[
+    {
+        "id": "play",
+        "command": "level.play",
+        "params": {
+            "path": "Levels/Prompts.opaaxlevel"
+        }
+    },
+    {
+        "command": "world.wait",
+        "params": {
+            "seconds": 0.3
+        }
+    },
+    {
+        "id": "keyboard-text",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold Space to charge"
+                }
+            ]
+        }
+    },
+    {
+        "id": "keyboard-picture",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "brush": "UI/Icons/KeyboardSheet.opaaxasset#0"
+                }
+            ]
+        }
+    },
+    {
+        "id": "menu-keys",
+        "command": "ui.list",
+        "params": {
+            "name": "AcceptText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Enter to accept"
+                }
+            ]
+        }
+    },
+    {
+        "id": "menu-back",
+        "command": "ui.list",
+        "params": {
+            "name": "BackText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Esc to go back"
+                }
+            ]
+        }
+    },
+    {
+        "id": "menu-picture",
+        "command": "ui.list",
+        "params": {
+            "name": "AcceptIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "brush": "UI/Icons/KeyboardSheet.opaaxasset#1"
+                }
+            ]
+        }
+    },
+    {
+        "id": "shot-Prompts",
+        "command": "screenshot",
+        "params": {
+            "path": "Prompts.png"
+        }
+    },
+    {
+        "id": "rebind",
+        "command": "input.rebind",
+        "params": {
+            "action": "Charge",
+            "default": "Space",
+            "key": "Enter"
+        },
+        "expect": {
+            "result": "Rebound"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "the-players-key",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold Enter to charge"
+                }
+            ]
+        }
+    },
+    {
+        "id": "and-its-picture",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "brush": "UI/Icons/KeyboardSheet.opaaxasset#1"
+                }
+            ]
+        }
+    },
+    {
+        "id": "no-picture-key",
+        "command": "input.rebind",
+        "params": {
+            "action": "Charge",
+            "default": "Space",
+            "key": "F6"
+        },
+        "expect": {
+            "result": "Rebound"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "written-without-a-picture",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "F6"
+                }
+            ]
+        }
+    },
+    {
+        "command": "input.rebind",
+        "params": {
+            "action": "Charge",
+            "default": "Space",
+            "key": "Space"
+        }
+    },
+    {
+        "id": "plug-xbox",
+        "command": "input.gamepad",
+        "params": {
+            "type": "Xbox"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "plugged-is-not-used",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold Space to charge"
+                }
+            ]
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Up"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "xbox-text",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold A to charge"
+                }
+            ]
+        }
+    },
+    {
+        "id": "xbox-stick",
+        "command": "ui.list",
+        "params": {
+            "name": "MoveText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Left Stick to walk"
+                }
+            ]
+        }
+    },
+    {
+        "id": "xbox-back",
+        "command": "ui.list",
+        "params": {
+            "name": "BackText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "B to go back"
+                }
+            ]
+        }
+    },
+    {
+        "id": "xbox-picture",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "brush": "UI/Icons/XboxSheet.opaaxasset#0"
+                }
+            ]
+        }
+    },
+    {
+        "id": "xbox-stick-picture",
+        "command": "ui.list",
+        "params": {
+            "name": "MoveIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "brush": "UI/Icons/XboxSheet.opaaxasset#2"
+                }
+            ]
+        }
+    },
+    {
+        "id": "shot-PromptsXbox",
+        "command": "screenshot",
+        "params": {
+            "path": "PromptsXbox.png"
+        }
+    },
+    {
+        "command": "input.gamepad",
+        "params": {
+            "connected": false
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "keyboard-before-playstation",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold Space to charge"
+                }
+            ]
+        }
+    },
+    {
+        "id": "plug-playstation",
+        "command": "input.gamepad",
+        "params": {
+            "type": "PlayStation"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Up"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "playstation-text",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold Cross to charge"
+                }
+            ]
+        }
+    },
+    {
+        "id": "playstation-back",
+        "command": "ui.list",
+        "params": {
+            "name": "BackText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Circle to go back"
+                }
+            ]
+        }
+    },
+    {
+        "id": "playstation-picture",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "brush": "UI/Icons/PlayStationSheet.opaaxasset#0"
+                }
+            ]
+        }
+    },
+    {
+        "id": "shot-PromptsPlayStation",
+        "command": "screenshot",
+        "params": {
+            "path": "PromptsPlayStation.png"
+        }
+    },
+    {
+        "command": "input.gamepad",
+        "params": {
+            "connected": false
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "keyboard-before-switch",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold Space to charge"
+                }
+            ]
+        }
+    },
+    {
+        "id": "plug-switch",
+        "command": "input.gamepad",
+        "params": {
+            "type": "Switch"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Up"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "switch-text",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold B to charge"
+                }
+            ]
+        }
+    },
+    {
+        "id": "switch-accept-is-swapped",
+        "command": "ui.list",
+        "params": {
+            "name": "AcceptText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "A to accept"
+                }
+            ]
+        }
+    },
+    {
+        "id": "switch-back-is-swapped",
+        "command": "ui.list",
+        "params": {
+            "name": "BackText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "B to go back"
+                }
+            ]
+        }
+    },
+    {
+        "id": "switch-accept-picture",
+        "command": "ui.list",
+        "params": {
+            "name": "AcceptIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "brush": "UI/Icons/SwitchSheet.opaaxasset#1"
+                }
+            ]
+        }
+    },
+    {
+        "id": "switch-stick-written",
+        "command": "ui.list",
+        "params": {
+            "name": "MoveIcon"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Left Stick"
+                }
+            ]
+        }
+    },
+    {
+        "id": "shot-PromptsSwitch",
+        "command": "screenshot",
+        "params": {
+            "path": "PromptsSwitch.png"
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Space"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "back-to-the-keyboard",
+        "command": "ui.list",
+        "params": {
+            "name": "ChargeText"
+        },
+        "expect": {
+            "widgets": [
+                {
+                    "text": "Hold Space to charge"
+                }
+            ]
+        }
+    },
+    {
+        "command": "settings.reset"
+    },
+    {
+        "id": "leave-no-file",
+        "command": "save.clear",
+        "params": {
+            "slot": "Settings"
+        }
+    }
+]

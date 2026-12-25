@@ -757,23 +757,7 @@ void OpaaxApplication::HandleAllInputEvent(EventDispatcher& Dispatcher, Event& I
         return false;
     });
 
-    Dispatcher.Dispatch<GamepadButtonPressedEvent>([&lInput](GamepadButtonPressedEvent& InButton)
-    {
-        lInput.OnGamepadButtonPressed(InButton.GetPayload().Pad, InButton.GetPayload().Button);
-        return false;
-    });
-
-    Dispatcher.Dispatch<GamepadButtonReleasedEvent>([&lInput](GamepadButtonReleasedEvent& InButton)
-    {
-        lInput.OnGamepadButtonReleased(InButton.GetPayload().Pad, InButton.GetPayload().Button);
-        return false;
-    });
-
-    Dispatcher.Dispatch<GamepadAxisMovedEvent>([&lInput](GamepadAxisMovedEvent& InAxis)
-    {
-        lInput.OnGamepadAxis(InAxis.GetPayload().Pad, InAxis.GetPayload().Axis, InAxis.GetPayload().Value);
-        return false;
-    });
+    lInput.OnGamepadEvent(InEvent);
 
     // Text entry, apart from the keys: the game's own text fields (the console) read it.
     Dispatcher.Dispatch<KeyTypedEvent>([&lInput](KeyTypedEvent& InTyped)
@@ -781,7 +765,6 @@ void OpaaxApplication::HandleAllInputEvent(EventDispatcher& Dispatcher, Event& I
         lInput.OnCharTyped(InTyped.GetPayload().Codepoint);
         return false;
     });
-    (void)InEvent;
 }
 
 void OpaaxApplication::UnknownEvent(EventDispatcher& Dispatcher, Event& InEvent)

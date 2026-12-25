@@ -7,32 +7,12 @@
 #include "Core/String/OpaaxString.hpp"
 #include "Core/String/OpaaxStringID.hpp"
 #include "Renderer/Text/FontFace.h"   // complete: a widget class visits its face reference
-#include "Renderer/Text/TextDrawParams.h"
 #include "Resources/Asset/AssetRef.h"
+#include "UI/UITextQuads.h"
 #include "UI/UIWidget.h"
 
 namespace Opaax
 {
-
-    /** Vertical position of the lines in the rect. */
-    enum class EUIVAlign : Uint8
-    {
-        Top,
-        Middle,
-        Bottom
-    };
-
-    inline const char* ToString(const EUIVAlign InAlign) noexcept
-    {
-        switch (InAlign)
-        {
-            case EUIVAlign::Top:    return "Top";
-            case EUIVAlign::Middle: return "Middle";
-            case EUIVAlign::Bottom: return "Bottom";
-        }
-        return "Top";
-    }
-
     // =============================================================================
     // UIText — text laid out in a rect (wraps at the width, aligns inside).
     //   The font is an asset path resolved through the host; while uploading it retries next frame.
@@ -98,6 +78,8 @@ namespace Opaax
             return m_bDisplayBuilt ? m_DisplayText : (m_bBound ? m_BoundText : Text);
         }
 
+        TOptional<OpaaxString> DescribeText() const override { return GetDisplayText(); }
+
     protected:
         void Rebuild(const UIBuildContext& InContext, TDynArray<UIQuad>& OutQuads) override;
 
@@ -111,5 +93,3 @@ namespace Opaax
         bool        m_bDisplayBuilt = false;
     };
 }
-
-OPAAX_ENUM_VALUES(Opaax::EUIVAlign, Top, Middle, Bottom);

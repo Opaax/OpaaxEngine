@@ -1,0 +1,240 @@
+[
+    {
+        "id": "new-canvas",
+        "command": "ui.new",
+        "params": {
+            "path": "Scratch/UIPrompts.opaaxui"
+        }
+    },
+    {
+        "id": "add-text",
+        "command": "ui.widget.add",
+        "params": {
+            "type": "UIText"
+        },
+        "expect": {
+            "name": "UIText"
+        }
+    },
+    {
+        "command": "ui.widget.select",
+        "params": {
+            "name": "UIText"
+        }
+    },
+    {
+        "command": "ui.widget.set",
+        "params": {
+            "values": {
+                "Text": "Hold {Charge}",
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "Size": 48.0,
+                "Rect": {
+                    "SizeDelta": {
+                        "x": 900.0,
+                        "y": 80.0
+                    }
+                }
+            }
+        }
+    },
+    {
+        "id": "add-modifier",
+        "command": "ui.modifier.add",
+        "params": {
+            "type": "UIInputTextModifier"
+        },
+        "expect": {
+            "index": 0
+        }
+    },
+    {
+        "command": "ui.widget.select",
+        "params": {
+            "name": "Root"
+        }
+    },
+    {
+        "id": "add-icon",
+        "command": "ui.widget.add",
+        "params": {
+            "type": "UIActionIcon"
+        },
+        "expect": {
+            "name": "UIActionIcon"
+        }
+    },
+    {
+        "command": "ui.widget.select",
+        "params": {
+            "name": "UIActionIcon"
+        }
+    },
+    {
+        "command": "ui.widget.set",
+        "params": {
+            "values": {
+                "Action": "UI.Accept",
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "Rect": {
+                    "AnchoredPosition": {
+                        "x": 0.0,
+                        "y": -120.0
+                    },
+                    "SizeDelta": {
+                        "x": 300.0,
+                        "y": 96.0
+                    }
+                }
+            }
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "keyboard",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                {
+                    "name": "Root",
+                    "parent": ""
+                },
+                {
+                    "name": "UIText",
+                    "text": "Hold Space"
+                },
+                {
+                    "name": "UIActionIcon",
+                    "brush": "UI/Icons/KeyboardSheet.opaaxasset#1"
+                }
+            ]
+        }
+    },
+    {
+        "id": "device-playstation",
+        "command": "ui.preview.device",
+        "params": {
+            "device": "PlayStation"
+        },
+        "expect": {
+            "device": "PlayStation"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "playstation",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                {
+                    "name": "Root",
+                    "parent": ""
+                },
+                {
+                    "name": "UIText",
+                    "text": "Hold Cross"
+                },
+                {
+                    "name": "UIActionIcon",
+                    "brush": "UI/Icons/PlayStationSheet.opaaxasset#0"
+                }
+            ]
+        }
+    },
+    {
+        "id": "device-switch",
+        "command": "ui.preview.device",
+        "params": {
+            "device": "Switch"
+        },
+        "expect": {
+            "device": "Switch"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "switch-accept-swapped",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                {
+                    "name": "Root",
+                    "parent": ""
+                },
+                {
+                    "name": "UIText",
+                    "text": "Hold B"
+                },
+                {
+                    "name": "UIActionIcon",
+                    "brush": "UI/Icons/SwitchSheet.opaaxasset#1"
+                }
+            ]
+        }
+    },
+    {
+        "id": "unknown-device",
+        "command": "ui.preview.device",
+        "params": {
+            "device": "Wii"
+        },
+        "expectFailure": true
+    },
+    {
+        "id": "device-keyboardmouse",
+        "command": "ui.preview.device",
+        "params": {
+            "device": "KeyboardMouse"
+        },
+        "expect": {
+            "device": "KeyboardMouse"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "keyboard-again",
+        "command": "ui.widget.list",
+        "expect": {
+            "widgets": [
+                {
+                    "name": "Root",
+                    "parent": ""
+                },
+                {
+                    "name": "UIText",
+                    "text": "Hold Space"
+                },
+                {
+                    "name": "UIActionIcon",
+                    "brush": "UI/Icons/KeyboardSheet.opaaxasset#1"
+                }
+            ]
+        }
+    },
+    {
+        "command": "ui.close",
+        "params": {
+            "discard": true
+        }
+    }
+]

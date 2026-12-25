@@ -1,0 +1,64 @@
+{
+    "Class": "SpriteSheet",
+    "Properties": {
+        "DefaultFrame": 0,
+        "Frames": [
+            {
+                "Border": {
+                    "Bottom": 0.0,
+                    "Left": 0.0,
+                    "Right": 0.0,
+                    "Top": 0.0
+                },
+                "Name": "A",
+                "Offset": {
+                    "x": 0.0,
+                    "y": 0.0
+                },
+                "Size": {
+                    "x": 64.0,
+                    "y": 64.0
+                },
+                "SliceMode": "Stretch"
+            },
+            {
+                "Border": {
+                    "Bottom": 0.0,
+                    "Left": 0.0,
+                    "Right": 0.0,
+                    "Top": 0.0
+                },
+                "Name": "B",
+                "Offset": {
+                    "x": 64.0,
+                    "y": 0.0
+                },
+                "Size": {
+                    "x": 64.0,
+                    "y": 64.0
+                },
+                "SliceMode": "Stretch"
+            },
+            {
+                "Border": {
+                    "Bottom": 0.0,
+                    "Left": 0.0,
+                    "Right": 0.0,
+                    "Top": 0.0
+                },
+                "Name": "LeftStick",
+                "Offset": {
+                    "x": 128.0,
+                    "y": 0.0
+                },
+                "Size": {
+                    "x": 64.0,
+                    "y": 64.0
+                },
+                "SliceMode": "Stretch"
+            }
+        ],
+        "Texture": "UI/Icons/Xbox.png"
+    },
+    "Version": 1
+}

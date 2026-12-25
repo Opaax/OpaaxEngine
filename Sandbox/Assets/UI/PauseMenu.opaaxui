@@ -454,6 +454,58 @@
                 "Type": "UIImage",
                 "bHitTestable": true,
                 "bVisible": true
+            },
+            {
+                "Binding": "",
+                "Color": {
+                    "w": 1.0,
+                    "x": 1.0,
+                    "y": 1.0,
+                    "z": 1.0
+                },
+                "Font": "/Engine/Fonts/Roboto/roboto-latin-700-normal.ttf",
+                "HAlign": "Center",
+                "LineHeightScale": 1.0,
+                "Name": "Hint",
+                "Opacity": 1.0,
+                "Rect": {
+                    "AnchorMax": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchorMin": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "AnchoredPosition": {
+                        "x": 0.0,
+                        "y": -190.0
+                    },
+                    "Pivot": {
+                        "x": 0.5,
+                        "y": 0.5
+                    },
+                    "SizeDelta": {
+                        "x": 900.0,
+                        "y": 48.0
+                    }
+                },
+                "Size": 26.0,
+                "Text": "{UI.Accept}: Select     {UI.Back}: Resume",
+                "Type": "UIText",
+                "VAlign": "Middle",
+                "bHitTestable": false,
+                "bKerning": true,
+                "bVisible": true,
+                "bWrap": true,
+                "Modifiers": [
+                    {
+                        "Name": "Prompt",
+                        "Type": "UIInputTextModifier",
+                        "Unbound": "---",
+                        "bEnabled": true
+                    }
+                ]
             }
         ],
         "Name": "Root",

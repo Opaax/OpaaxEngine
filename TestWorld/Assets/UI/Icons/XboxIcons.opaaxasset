@@ -1,0 +1,21 @@
+{
+    "Class": "InputIconSet",
+    "Properties": {
+        "Icons": [
+            {
+                "Frame": "A",
+                "Key": "Gamepad_FaceButton_Bottom"
+            },
+            {
+                "Frame": "B",
+                "Key": "Gamepad_FaceButton_Right"
+            },
+            {
+                "Frame": "LeftStick",
+                "Key": "Gamepad_Left2D"
+            }
+        ],
+        "Sheet": "UI/Icons/XboxSheet.opaaxasset"
+    },
+    "Version": 1
+}
