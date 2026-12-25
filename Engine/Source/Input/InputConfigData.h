@@ -5,6 +5,7 @@
 #include "Core/Reflection/OpaaxProperty.h"
 #include "Input/Assets/InputMappingContextAsset.h"   // complete: the config visits its context reference
 #include "Input/Gamepad/GamepadTypes.h"              // MAX_GAMEPADS
+#include "Input/Prompts/InputIconSet.h"               // and its icon sets
 #include "Resources/Asset/AssetRef.h"
 
 namespace Opaax
@@ -112,11 +113,15 @@ namespace Opaax
         InputDeviceSettings     Device;
         InputNavigationSettings Navigation;
 
-        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(InputConfigData, Gamepad, Device, Navigation)
+        /** The pictures of the keys a prompt shows (UIActionIcon), a set each device. */
+        InputIconSets Icons;
+
+        NLOHMANN_DEFINE_TYPE_INTRUSIVE_WITH_DEFAULT(InputConfigData, Gamepad, Device, Navigation, Icons)
 
         OPAAX_PROPERTIES(InputConfigData,
                          OPAAX_PROP(Gamepad),
                          OPAAX_PROP(Device),
-                         OPAAX_PROP(Navigation))
+                         OPAAX_PROP(Navigation),
+                         OPAAX_PROP(Icons).SetTooltip("The pictures a UIActionIcon shows, a set each device."))
     };
 }

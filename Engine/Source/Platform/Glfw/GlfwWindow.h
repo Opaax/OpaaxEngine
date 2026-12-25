@@ -67,6 +67,8 @@ namespace Opaax
         void                   SetWindowMode(EWindowMode InMode, Uint32 InWidth, Uint32 InHeight) override;
         TDynArray<DisplayMode> GetDisplayModes() const override;
 
+        OpaaxString GetKeyName(EKeyCode InKey) const override;
+
         // Window Mode
         /*-------------------------------------------------------------------------*/
 

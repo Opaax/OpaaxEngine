@@ -62,6 +62,9 @@ namespace Opaax
         /** The modes the main window's screen offers in fullscreen, smallest first; none without a window. */
         TDynArray<DisplayMode> GetDisplayModes() const;
 
+        /** What the keyboard's layout prints on InKey (Window::GetKeyName); empty without a window. */
+        OpaaxString GetKeyName(EKeyCode InKey) const;
+
         //----- null object ----------------------------------------------------
         static IWindowManager& Null();
     };

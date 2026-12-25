@@ -205,6 +205,7 @@ set(OPAAX_TEST_SOURCES
     Input/InputManagerTests.cpp
     Input/InputMappingGroupsTests.cpp
     Input/InputMappingTests.cpp
+    Input/InputPromptTests.cpp
     Input/InputRebindingTests.cpp
 
     # Animation

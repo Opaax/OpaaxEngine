@@ -30,6 +30,8 @@ namespace Opaax::Tests
         void                   SetWindowMode(const EWindowMode InMode, Uint32, Uint32) override { Mode = InMode; }
         TDynArray<DisplayMode> GetDisplayModes() const override { return {}; }
 
+        OpaaxString GetKeyName(EKeyCode) const override { return OpaaxString(); }
+
         void SetDecorated(bool) override {}
         bool IsDecorated() const override { return true; }
 
