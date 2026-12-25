@@ -169,9 +169,11 @@ gamepad's Menu button too. Its actions are named `UI.Up`, `UI.Down`, `UI.Left`, 
 
 ### Mouse and focus
 
-The focus shows only while the keys or a gamepad are used, so a menu never lights two buttons. The mouse
-coming over a button, or a click, hides it, and a click moves it to the button clicked. The first
-direction or Accept after that only shows where the focus is; Back works at once.
+One button is lit at a time: the focused one while the keys or a gamepad are used, the one under the
+pointer while the mouse is. The focus follows the mouse from button to button, so a gamepad goes on from
+the one it was on: that button stays lit, and the first press acts on it. With the mouse on no button,
+nothing is lit, and the first direction or Accept only shows where the focus is; Back works at once.
+Passing over a button does not take the keys from a widget the directions skip (a text field); a click does.
 
 A focused button draws its `Focused` brush, or `Hovered`'s when that one is left as `Normal`'s
 ([UIStyles.md](UIStyles.md#a-buttons-brushes)). A direction plays the `Focus` sound

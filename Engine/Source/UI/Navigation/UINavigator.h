@@ -43,8 +43,8 @@ namespace Opaax
         static OpaaxStringID ActionName(EUINavAction InAction);
 
     private:
-        /** The context's keys to the evaluator, exchanged when the buttons are swapped. */
-        void ApplyBindings();
+        /** The context's keys as the evaluator takes them, exchanged when the buttons are swapped. */
+        TDynArray<InputKeyBinding> MakeBindings() const;
 
         /** Every key down now asks nothing until released. */
         void BlockKeysDown(const InputManager& InInput);

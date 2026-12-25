@@ -60,9 +60,9 @@ namespace Opaax
         m_Bindings = InContext.Bindings;
 
         InputMappingContext lContext;
-        lContext.Name = OPAAX_ID("UINavigation");
+        lContext.Name     = OPAAX_ID("UINavigation");
+        lContext.Bindings = MakeBindings();
         m_Evaluator.AddContext(lContext);
-        ApplyBindings();
         m_Held.reset();
     }
 
@@ -71,7 +71,7 @@ namespace Opaax
         if (m_bSwapped != bInSwapped)
         {
             m_bSwapped = bInSwapped;
-            ApplyBindings();
+            m_Evaluator.SetContextBindings(OPAAX_ID("UINavigation"), MakeBindings());
         }
     }
 
@@ -81,7 +81,7 @@ namespace Opaax
         m_Interval = Maths::Max(InInterval, 0.f);
     }
 
-    void UINavigator::ApplyBindings()
+    TDynArray<InputKeyBinding> UINavigator::MakeBindings() const
     {
         TDynArray<InputKeyBinding> lBindings = m_Bindings;
         for (InputKeyBinding& lBinding : lBindings)
@@ -90,7 +90,7 @@ namespace Opaax
             lBinding.bConsume = false;
             lBinding.Key      = m_bSwapped ? SwapFaceButton(lBinding.Key) : lBinding.Key;
         }
-        m_Evaluator.SetContextBindings(OPAAX_ID("UINavigation"), lBindings);
+        return lBindings;
     }
 
     // =============================================================================

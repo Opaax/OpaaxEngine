@@ -332,10 +332,9 @@ namespace Opaax
                     m_Hovered->OnPointerEvent(InLayoutSpace(*m_Hovered, { EUIPointerEventType::Leave, InEvent.Position, InEvent.Button }));
                 }
                 m_Hovered = lHit;
+                FocusFromHover();
                 if (m_Hovered != nullptr)
                 {
-                    // One button lit at a time: the mouse came to one, the focus goes dark.
-                    if (m_Hovered->CanTakeFocus()) { SetFocusShown(false); }
                     m_Hovered->OnPointerEvent(InLayoutSpace(*m_Hovered, { EUIPointerEventType::Enter, InEvent.Position, InEvent.Button }));
                 }
             }
@@ -353,7 +352,7 @@ namespace Opaax
         {
             UIWidget* lHit = HitTest(InEvent.Position);
             SetFocusShown(false);
-            FocusFromPointer(lHit);
+            if (UIWidget* const lTarget = FindFocusTarget(lHit)) { SetFocus(lTarget); }
 
             UIWidget* lHandler = BubblePointer(lHit, InEvent);
             if (lHandler != nullptr)
@@ -423,6 +422,10 @@ namespace Opaax
     void UICanvas::ClearPointer()
     {
         const InteractionSnapshot lBefore = SnapshotInteraction();
+
+        // The button the pointer lit stays lit, as the focused one: a gamepad goes on from it.
+        m_bFocusShown = m_bFocusShown || IsPointerOnFocus();
+
         if (m_Hovered != nullptr)
         {
             m_Hovered->OnPointerEvent({ EUIPointerEventType::Leave, { 0.f, 0.f }, EUIPointerButton::None });
@@ -667,22 +670,47 @@ namespace Opaax
         return !lWidgets.empty() ? lWidgets.front() : &lTree;
     }
 
-    void UICanvas::FocusFromPointer(UIWidget* InHit)
+    UIWidget* UICanvas::FindFocusTarget(UIWidget* InHit) const
     {
         const UIWidget* const lScreen = GetActiveScreen();
         if (lScreen == nullptr || InHit == nullptr || !InHit->IsInTreeOf(*lScreen))
         {
-            return;
+            return nullptr;
         }
 
         for (UIWidget* lNode = InHit; lNode != lScreen->GetParent(); lNode = lNode->GetParent())
         {
             if (lNode->CanTakeFocus())
             {
-                SetFocus(lNode);
-                return;
+                return lNode;
             }
         }
+        return nullptr;
+    }
+
+    void UICanvas::FocusFromHover()
+    {
+        UIWidget* const lTarget = FindFocusTarget(m_Hovered);
+        if (lTarget == nullptr && (m_Hovered == nullptr || !m_Hovered->CanTakeFocus()))
+        {
+            return;
+        }
+
+        // One button lit at a time: the pointer lights this one.
+        SetFocusShown(false);
+
+        // A widget the directions skip was given the keys by the game (a text field): passing over a button
+        // does not take them.
+        const bool bHasKeys = m_Focused != nullptr && !m_Focused->Navigation.bFocusable && m_Focused != GetActiveScreen();
+        if (lTarget != nullptr && !bHasKeys)
+        {
+            SetFocus(lTarget);
+        }
+    }
+
+    bool UICanvas::IsPointerOnFocus() const
+    {
+        return m_Hovered != nullptr && m_Focused != nullptr && FindFocusTarget(m_Hovered) == m_Focused;
     }
 
     void UICanvas::SetFocusShown(const bool bInShown)
@@ -727,12 +755,16 @@ namespace Opaax
             return EUIReply::Unhandled;
         }
 
-        // The first press after the mouse says where the focus is, before anything moves or clicks.
+        // The first press after the mouse says where the focus is, before anything moves or clicks. With the
+        // mouse on the focused button it is lit already: the press acts.
         if (!IsFocusShown() && InEvent.Action != EUINavAction::Back)
         {
             ClearPointer();
-            SetFocusShown(true);
-            return EUIReply::Handled;
+            if (!IsFocusShown())
+            {
+                SetFocusShown(true);
+                return EUIReply::Handled;
+            }
         }
 
         if (!IsNavDirection(InEvent.Action))

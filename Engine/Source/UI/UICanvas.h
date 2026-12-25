@@ -156,7 +156,7 @@ namespace Opaax
         const UIWidget* GetHovered() const noexcept { return m_Hovered; }
         const UIWidget* GetPressed() const noexcept { return m_Pressed; }
 
-        /** Leaves the hovered widget and releases capture. */
+        /** Leaves the hovered widget and releases capture. A focused button it was over stays lit. */
         void ClearPointer();
 
         /**
@@ -210,7 +210,7 @@ namespace Opaax
         const UIWidget* GetNavPressed() const noexcept { return m_NavPress.Widget; }
 
         /**
-         * Whether the focused widget looks focused. Off after the mouse was used, so a menu played with it
+         * Whether the focused widget looks focused. Off while the mouse is used, so a menu played with it
          * does not light two buttons; the keys still go to it. Without an open screen it always does.
          */
         bool IsFocusShown() const { return m_bFocusShown || !m_FocusedScreen.IsValid(); }
@@ -328,8 +328,14 @@ namespace Opaax
         /** The widget to focus in a screen: its last one, its DefaultFocus, its first; the tree when it has none. */
         UIWidget* PickFocus(const ScreenFocus& InScreen) const;
 
-        /** A pressed widget, or the nearest above it that takes the focus, gets it when it is in the active screen. */
-        void FocusFromPointer(UIWidget* InHit);
+        /** InHit, or the nearest above it that takes the focus, in the active screen; null outside it. */
+        UIWidget* FindFocusTarget(UIWidget* InHit) const;
+
+        /** The focus follows the pointer to a button, dark: the pointer lights it. */
+        void FocusFromHover();
+
+        /** Whether the pointer is over the focused button of the active screen. */
+        bool IsPointerOnFocus() const;
 
         /** The active screen's widget InDirection goes to from InFrom, or null. */
         UIWidget* FindNeighbour(UIWidget& InScreen, UIWidget& InFrom, EUINavAction InDirection) const;

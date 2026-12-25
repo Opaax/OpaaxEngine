@@ -425,10 +425,57 @@
         }
     },
     {
-        "id": "the-focus-goes-dark",
+        "id": "the-focus-follows-it-dark",
         "command": "ui.focus",
         "expect": {
+            "focused": "Quit",
             "shown": false
+        }
+    },
+    {
+        "command": "input.key",
+        "params": {
+            "key": "Gamepad_DPad_Up"
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "id": "the-gamepad-goes-on-from-it",
+        "command": "ui.focus",
+        "expect": {
+            "focused": "Options",
+            "shown": true
+        }
+    },
+    {
+        "command": "input.mouse",
+        "params": {
+            "x": 5,
+            "y": 5
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
+        }
+    },
+    {
+        "command": "input.mouse",
+        "params": {
+            "x": 400,
+            "y": 300
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
         }
     },
     {
@@ -459,6 +506,19 @@
         "expect": {
             "focused": "Play",
             "shown": false
+        }
+    },
+    {
+        "command": "input.mouse",
+        "params": {
+            "x": 5,
+            "y": 5
+        }
+    },
+    {
+        "command": "frames.wait",
+        "params": {
+            "count": 4
         }
     },
     {

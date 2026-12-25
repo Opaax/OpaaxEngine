@@ -299,12 +299,55 @@ TEST_CASE("UI navigation: the focus goes dark with the mouse, and the first pres
     CHECK(lF.First->GetInteractionState() == EUIInteractionState::Normal);
     CHECK(lF.Third->GetInteractionState() == EUIInteractionState::Hovered);
 
-    lF.Tap(ACCEPT);
-    CHECK(lF.Canvas.GetFocus() == lF.First);
-    CHECK(lF.First->GetInteractionState() == EUIInteractionState::Focused);
-    CHECK(lF.Third->GetInteractionState() == EUIInteractionState::Normal);   // one lit at a time
+    lF.Pointer(EUIPointerEventType::Move, { 0.f, 350.f });   // on no button
+    CHECK(lF.Third->GetInteractionState() == EUIInteractionState::Normal);
 
-    lF.Nav(DOWN);
+    lF.Tap(UP);
+    CHECK(lF.Canvas.GetFocus() == lF.Third);
+    CHECK(lF.Third->GetInteractionState() == EUIInteractionState::Focused);
+
+    lF.Nav(UP);
+    CHECK(lF.Canvas.GetFocus() == lF.Second);
+}
+
+TEST_CASE("UI navigation: the keys go on from the button the mouse is on, at the first press")
+{
+    MenuFixture lF;
+    lF.Canvas.FocusScreen(*lF.Menu);
+    lF.Pointer(EUIPointerEventType::Move, { 0.f, 0.f });
+    CHECK(lF.Canvas.GetFocus() == lF.Second);
+
+    SUBCASE("a direction leaves it")
+    {
+        lF.Nav(DOWN);
+        CHECK(lF.Canvas.GetFocus() == lF.Third);
+        CHECK(lF.Second->GetInteractionState() == EUIInteractionState::Normal);   // one lit at a time
+    }
+    SUBCASE("Accept clicks it")
+    {
+        lF.Tap(ACCEPT);
+        CHECK(lF.Clicks == 1);
+    }
+    SUBCASE("lit all along when a gamepad hides the cursor")
+    {
+        lF.Canvas.ClearPointer();
+        CHECK(lF.Second->GetInteractionState() == EUIInteractionState::Focused);
+        lF.Nav(UP);
+        CHECK(lF.Canvas.GetFocus() == lF.First);
+    }
+}
+
+TEST_CASE("UI navigation: passing over a button does not take the keys from a text field")
+{
+    MenuFixture lF;
+    UIPanel* const lField = Add<UIPanel>(*lF.Menu, "Field", { 0.f, 300.f });   // not one the directions go to
+    lF.Canvas.Update();
+    lF.Canvas.FocusScreen(*lF.Menu);
+    lF.Canvas.SetFocus(lField);
+
+    lF.Pointer(EUIPointerEventType::Move, { 0.f, 0.f });
+    CHECK(lF.Canvas.GetFocus() == lField);
+    lF.Pointer(EUIPointerEventType::Down, { 0.f, 0.f });
     CHECK(lF.Canvas.GetFocus() == lF.Second);
 }
 
