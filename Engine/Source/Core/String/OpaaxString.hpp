@@ -243,6 +243,7 @@ namespace Opaax
             {
                 Memory::Copy(lNewHeap, SSOBuffer, Length);
             }
+            lNewHeap[Length] = OpaaxString_InvalidCharacter;   // Reserve writes nothing after me
 
             HeapData = lNewHeap;
             Capacity = lNewCapacity;
