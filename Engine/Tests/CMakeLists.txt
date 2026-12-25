@@ -279,6 +279,7 @@ set(OPAAX_TEST_SOURCES
     UI/UIEventTests.cpp
     UI/UIFocusSearchTests.cpp
     UI/UIImageSourceTests.cpp
+    UI/UIInputPromptTests.cpp
     UI/UIInputRouterTests.cpp
     UI/UILayoutModifierTests.cpp
     UI/UIMaskTests.cpp

@@ -4,6 +4,7 @@
 #include "Core/Log/Logger.h"
 #include "Engine/GameInstance/GameInstanceSubsystem.h"
 #include "UI/Navigation/UINavigator.h"
+#include "UI/Prompts/GameInputPrompts.h"
 #include "UI/UIInputMode.h"
 #include "UI/UIAudioPlayer.h"
 #include "UI/UICanvas.h"
@@ -183,6 +184,8 @@ namespace Opaax
         Config_Input*          m_InputConfig  = nullptr;   // resolved in Startup
         UINavigator            m_Navigator;
         OpaaxString            m_NavigationContext;        // the asset m_Navigator has
+        /** The keys the canvases' prompts show. */
+        TUniquePtr<GameInputPrompts> m_Prompts;
         /** The UI.Layers the canvas has, and the unlisted layers already warned about. */
         TDynArray<UILayerSettings> m_AppliedLayers;
         TUnorderedSet<OpaaxTag>    m_WarnedLayers;

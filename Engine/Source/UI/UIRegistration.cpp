@@ -9,6 +9,7 @@
 #include "UI/Animation/UITween.h"
 #include "UI/Modifiers/UIAspectRatioModifier.h"
 #include "UI/Modifiers/UIDateModifier.h"
+#include "UI/Modifiers/UIInputTextModifier.h"
 #include "UI/Modifiers/UIOutlineModifier.h"
 #include "UI/Modifiers/UIShadowModifier.h"
 #include "UI/Modifiers/UISizeLimitModifier.h"
@@ -19,6 +20,7 @@
 #include "UI/Sounds/UISoundSet.h"
 #include "UI/UICanvasAsset.h"
 #include "UI/UISubsystem.h"
+#include "UI/Widgets/UIActionIcon.h"
 #include "UI/Widgets/UIButton.h"
 #include "UI/Widgets/UIImage.h"
 #include "UI/Widgets/UIMask.h"
@@ -69,6 +71,12 @@ namespace Opaax
 
     // Text: today's date in a text widget.
     OPAAX_REGISTER_OBJECT(UIDateModifier);
+
+    // Text: the keys that play an action, on the device in use.
+    OPAAX_REGISTER_OBJECT(UIInputTextModifier);
+
+    // The picture of those keys.
+    OPAAX_REGISTER_OBJECT(UIActionIcon);
 
     // Masks its children: white shows, black hides.
     OPAAX_REGISTER_OBJECT(UIMask);

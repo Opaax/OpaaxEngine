@@ -5,6 +5,7 @@
 #include "Core/Templates/TypeTraits.h"
 #include "Renderer/Renderer2D.h"
 #include "UI/Navigation/UIFocusTargets.h"
+#include "UI/Prompts/UIInputPrompts.h"
 #include "UI/UILayer.h"
 #include "UI/Widgets/UIPanel.h"
 
@@ -246,16 +247,7 @@ namespace Opaax
         UICanvasStats lStats;
         m_Assets = InContext.Assets;
 
-        // An asset was saved and reloaded: every widget draws again, with what it names now.
-        if (m_Assets != nullptr)
-        {
-            const Uint64 lRevision = m_Assets->GetRevision();
-            if (lRevision != m_AssetsRevision)
-            {
-                m_AssetsRevision = lRevision;
-                m_Root->InvalidateContentRecursive();
-            }
-        }
+        FollowRevisions();
 
         // Read the bindings (widgets only invalidate on change). Skipped when there are no sources.
         if (m_Bindings.Count() > 0)
@@ -268,6 +260,27 @@ namespace Opaax
 
         RevealFocus();
         return lStats;
+    }
+
+    void UICanvas::FollowRevisions()
+    {
+        // An asset saved and reloaded shows what it holds; a prompt follows the player's device and keys.
+        const Uint64 lAssets  = m_Assets != nullptr ? m_Assets->GetRevision() : m_AssetsRevision;
+        const Uint64 lPrompts = m_InputPrompts != nullptr ? m_InputPrompts->GetRevision() : m_PromptsRevision;
+        if (lAssets == m_AssetsRevision && lPrompts == m_PromptsRevision)
+        {
+            return;
+        }
+        m_AssetsRevision  = lAssets;
+        m_PromptsRevision = lPrompts;
+        m_Root->InvalidateContentRecursive();
+    }
+
+    void UICanvas::SetInputPrompts(IUIInputPrompts* InPrompts)
+    {
+        m_InputPrompts    = InPrompts;
+        m_PromptsRevision = 0;   // read at the next Update
+        m_Root->InvalidateContentRecursive();
     }
 
     void UICanvas::BuildDrawList(TDynArray<UIDrawItem>& OutItems) const

@@ -39,13 +39,19 @@ namespace Opaax
         void Route(const InputManager& InInput, UICanvas& InCanvas, bool bInActive, double InDeltaTime,
                    InputKeyMask& InOutConsumed);
 
+        /** An action of the context, or null. */
+        const InputAction* FindAction(OpaaxStringID InAction) const noexcept { return m_Evaluator.FindAction(InAction); }
+
+        /** The context's keys as they work: exchanged when the buttons are swapped. */
+        TDynArray<InputKeyBinding> GetBindings() const;
+
+        /** Changes with the context and the swap: a prompt is written again. */
+        Uint64 GetRevision() const noexcept { return m_Revision; }
+
         /** The action's name in a mapping context: "UI.Up"... */
         static OpaaxStringID ActionName(EUINavAction InAction);
 
     private:
-        /** The context's keys as the evaluator takes them, exchanged when the buttons are swapped. */
-        TDynArray<InputKeyBinding> MakeBindings() const;
-
         /** Every key down now asks nothing until released. */
         void BlockKeysDown(const InputManager& InInput);
 
@@ -66,6 +72,7 @@ namespace Opaax
         InputActionEvaluator       m_Evaluator;
         TDynArray<InputKeyBinding> m_Bindings;   // as the asset has them
         bool                       m_bSwapped = false;
+        Uint64                     m_Revision = 0;
 
         /** The screen of the last frame: another one starts with the keys down blocked. */
         TWeakObjectPtr<UIWidget> m_Screen;
