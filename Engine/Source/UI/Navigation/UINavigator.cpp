@@ -83,6 +83,11 @@ namespace Opaax
         m_Interval = Maths::Max(InInterval, 0.f);
     }
 
+    EKeyCode UINavigator::KeyOf(const InputKeyBinding& InBinding) const noexcept
+    {
+        return m_bSwapped ? SwapFaceButton(InBinding.Key) : InBinding.Key;
+    }
+
     TDynArray<InputKeyBinding> UINavigator::GetBindings() const
     {
         TDynArray<InputKeyBinding> lBindings = m_Bindings;
@@ -90,7 +95,7 @@ namespace Opaax
         {
             // Consuming would let one direction of a stick hide the next one as it turns.
             lBinding.bConsume = false;
-            lBinding.Key      = m_bSwapped ? SwapFaceButton(lBinding.Key) : lBinding.Key;
+            lBinding.Key      = KeyOf(lBinding);
         }
         return lBindings;
     }
@@ -154,7 +159,7 @@ namespace Opaax
     {
         for (const InputKeyBinding& lBinding : m_Bindings)
         {
-            const EKeyCode lKey = m_bSwapped ? SwapFaceButton(lBinding.Key) : lBinding.Key;
+            const EKeyCode lKey = KeyOf(lBinding);
             if (IsHeld(InInput, lKey) && !InMasked[KeyIndex(lKey)])
             {
                 ConsumeKey(m_Used, lKey);

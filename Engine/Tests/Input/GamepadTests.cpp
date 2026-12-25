@@ -335,6 +335,51 @@ TEST_CASE("gamepad: the changes between two polls are sent, and an axis for as l
     CHECK(lGone.Axes.empty());
 }
 
+TEST_CASE("gamepad: the events sent for a gamepad drive the input manager")
+{
+    InputManager lInput;
+    const auto   lFeed = [&lInput](Event& InEvent) { lInput.OnGamepadEvent(InEvent); };
+
+    GamepadSnapshot lRest;
+    lRest.bConnected = true;
+    GamepadSnapshot lMoved = lRest;
+    lMoved.Buttons[GamepadKeyIndex(EKeyCode::Gamepad_FaceButton_Bottom)] = true;
+    lMoved.Axes[GamepadAxisIndex(EKeyCode::Gamepad_RightX)]              = -1.f;
+
+    SendGamepadChanges(0, lRest, lMoved, lFeed);
+    CHECK(lInput.IsKeyDown(EKeyCode::Gamepad_FaceButton_Bottom));
+    CHECK(lInput.IsKeyDown(EKeyCode::Gamepad_RightStick_Left));
+    CHECK_FALSE(lInput.IsKeyDown(EKeyCode::Gamepad_LeftStick_Left));
+    CHECK(lInput.GetKeyValue2D(EKeyCode::Gamepad_Right2D).x == doctest::Approx(-1.f));
+
+    SendGamepadChanges(0, lMoved, lRest, lFeed);
+    CHECK_FALSE(lInput.IsKeyDown(EKeyCode::Gamepad_FaceButton_Bottom));
+    CHECK_FALSE(lInput.IsKeyDown(EKeyCode::Gamepad_RightStick_Left));
+
+    KeyPressedEvent lKey(EKeyCode::Space, false);
+    lInput.OnGamepadEvent(lKey);
+    CHECK_FALSE(lInput.IsKeyDown(EKeyCode::Space));
+}
+
+TEST_CASE("gamepad: the one in use pressed last, else is the first one connected")
+{
+    InputManager lInput;
+    CHECK_FALSE(lInput.FindGamepadInUse().has_value());
+
+    lInput.OnGamepadConnected(1, EGamepadType::Xbox, "One");
+    lInput.OnGamepadConnected(2, EGamepadType::Switch, "Two");
+    CHECK(lInput.FindGamepadInUse() == TOptional<Uint32>(1u));
+
+    lInput.OnGamepadButtonPressed(2, EKeyCode::Gamepad_FaceButton_Bottom);
+    CHECK(lInput.FindGamepadInUse() == TOptional<Uint32>(2u));
+
+    lInput.OnGamepadDisconnected(2);
+    CHECK(lInput.FindGamepadInUse() == TOptional<Uint32>(1u));
+
+    lInput.OnGamepadDisconnected(1);
+    CHECK_FALSE(lInput.FindGamepadInUse().has_value());
+}
+
 TEST_CASE("gamepad: its type comes from the maker's id, else from its name")
 {
     CHECK(GamepadTypeOf("030000005e040000ea02000001030000", "") == EGamepadType::Xbox);

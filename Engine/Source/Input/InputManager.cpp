@@ -2,6 +2,7 @@
 
 #include "Core/Maths/Maths.h"
 #include "Core/String/OpaaxUtf8.h"
+#include "Input/InputEvents.h"
 #include "Input/Mapping/InputModifiers.h"
 
 namespace Opaax
@@ -168,6 +169,19 @@ namespace Opaax
     {
         static const OpaaxString s_None;
         return InPad < MAX_GAMEPADS ? m_Gamepads[InPad].Name : s_None;
+    }
+
+    TOptional<Uint32> InputManager::FindGamepadInUse() const noexcept
+    {
+        if (IsGamepadConnected(m_LastGamepad))
+        {
+            return m_LastGamepad;
+        }
+        for (Uint32 lPad = 0; lPad < MAX_GAMEPADS; ++lPad)
+        {
+            if (IsGamepadConnected(lPad)) { return lPad; }
+        }
+        return NullOpt;
     }
 
     Vector2F InputManager::StickOf(const GamepadState& InPad, const bool bInRight) const noexcept
@@ -370,27 +384,43 @@ namespace Opaax
             SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightTrigger, TriggerOf(lPad, true));
             break;
 
-        case EKeyCode::Gamepad_LeftX:
-        case EKeyCode::Gamepad_LeftY:
-        {
-            const Vector2F lStick = StickOf(lPad, false);
-            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftStick_Up,     lStick.y);
-            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftStick_Down,  -lStick.y);
-            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftStick_Right,  lStick.x);
-            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_LeftStick_Left,  -lStick.x);
-            break;
-        }
-
         default:
-        {
-            const Vector2F lStick = StickOf(lPad, true);
-            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightStick_Up,     lStick.y);
-            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightStick_Down,  -lStick.y);
-            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightStick_Right,  lStick.x);
-            SetGamepadButtonFrom(InPad, EKeyCode::Gamepad_RightStick_Left,  -lStick.x);
+            SetStickDirections(InPad, InAxis == EKeyCode::Gamepad_RightX || InAxis == EKeyCode::Gamepad_RightY);
             break;
         }
-        }
+    }
+
+    void InputManager::OnGamepadEvent(Event& InEvent)
+    {
+        EventDispatcher lDispatcher(InEvent);
+
+        lDispatcher.Dispatch<GamepadButtonPressedEvent>([this](const GamepadButtonPressedEvent& InButton)
+        {
+            OnGamepadButtonPressed(InButton.GetPayload().Pad, InButton.GetPayload().Button);
+            return false;
+        });
+
+        lDispatcher.Dispatch<GamepadButtonReleasedEvent>([this](const GamepadButtonReleasedEvent& InButton)
+        {
+            OnGamepadButtonReleased(InButton.GetPayload().Pad, InButton.GetPayload().Button);
+            return false;
+        });
+
+        lDispatcher.Dispatch<GamepadAxisMovedEvent>([this](const GamepadAxisMovedEvent& InAxis)
+        {
+            OnGamepadAxis(InAxis.GetPayload().Pad, InAxis.GetPayload().Axis, InAxis.GetPayload().Value);
+            return false;
+        });
+    }
+
+    void InputManager::SetStickDirections(const Uint32 InPad, const bool bInRight)
+    {
+        const Vector2F lStick = StickOf(m_Gamepads[InPad], bInRight);
+
+        SetGamepadButtonFrom(InPad, bInRight ? EKeyCode::Gamepad_RightStick_Up    : EKeyCode::Gamepad_LeftStick_Up,     lStick.y);
+        SetGamepadButtonFrom(InPad, bInRight ? EKeyCode::Gamepad_RightStick_Down  : EKeyCode::Gamepad_LeftStick_Down,  -lStick.y);
+        SetGamepadButtonFrom(InPad, bInRight ? EKeyCode::Gamepad_RightStick_Right : EKeyCode::Gamepad_LeftStick_Right,  lStick.x);
+        SetGamepadButtonFrom(InPad, bInRight ? EKeyCode::Gamepad_RightStick_Left  : EKeyCode::Gamepad_LeftStick_Left,  -lStick.x);
     }
 
     void InputManager::SetGamepadButtonFrom(const Uint32 InPad, const EKeyCode InButton, const float InValue)

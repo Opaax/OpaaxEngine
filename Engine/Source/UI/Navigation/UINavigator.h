@@ -52,6 +52,9 @@ namespace Opaax
         static OpaaxStringID ActionName(EUINavAction InAction);
 
     private:
+        /** InBinding's key as it works: exchanged when the buttons are swapped. */
+        EKeyCode KeyOf(const InputKeyBinding& InBinding) const noexcept;
+
         /** Every key down now asks nothing until released. */
         void BlockKeysDown(const InputManager& InInput);
 
