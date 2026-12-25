@@ -330,6 +330,9 @@ namespace Opaax
          */
         virtual OpaaxString DescribeBrush() const { return OpaaxString(); }
 
+        /** What I write now, for automation (ui.list's "text"). None for a widget that writes nothing. */
+        virtual TOptional<OpaaxString> DescribeText() const { return NullOpt; }
+
     protected:
         /**
          * Runs once per frame while I am awake and shown, with the frame's own time (the game's pause and

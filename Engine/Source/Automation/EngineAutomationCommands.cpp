@@ -56,7 +56,6 @@
 #include "UI/UICanvas.h"
 #include "UI/UISubsystem.h"
 #include "UI/UIWidget.h"
-#include "UI/Widgets/UIText.h"
 #include "World/Behaviour/BehaviourSubsystem.h"
 #include "World/Components/ComponentRegistry.h"
 #include "World/Components/TransformComponent.h"
@@ -206,10 +205,10 @@ namespace Opaax::EngineAutomation
                     lRow["brush"] = lBrush;
                 }
 
-                // What a text shows now, its binding and text modifiers applied.
-                if (const UIText* lText = Cast<UIText>(&InWidget))
+                // What it writes now, its binding and text modifiers applied.
+                if (const TOptional<OpaaxString> lText = InWidget.DescribeText(); lText.has_value())
                 {
-                    lRow["text"] = lText->GetDisplayText();
+                    lRow["text"] = *lText;
                 }
 
                 if (!InWidget.GetModifiers().empty())

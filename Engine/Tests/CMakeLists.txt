@@ -91,6 +91,7 @@ set(OPAAX_TEST_SOURCES
     Core/TagRegistryTests.cpp
     Core/TagTests.cpp
     Core/DateTimeFormatTests.cpp
+    Core/TokenTextTests.cpp
     Core/TimeTests.cpp
     Core/TypesTests.cpp
     Core/TypeTraitsTests.cpp
